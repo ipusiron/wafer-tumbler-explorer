@@ -554,7 +554,7 @@
   // the middle; fewer steps leave out ticks at the same spacing.
   // Every text is at least 20 units high, so that it stays readable when
   // the picture is made small on a narrow screen.
-  const COUNT = Object.freeze({ block: 160, blockH: 270, top: 292, tick: 9 });
+  const COUNT = Object.freeze({ block: 160, blockH: 284, top: 292, tick: 9 });
   function countWafer(parent, cx, top, side, steps, faded) {
     const g = el(parent, 'g', Object.assign({ 'data-part': 'count-wafer', 'data-side': side, 'data-strong': String(!faded) }, faded ? { opacity: .25 } : {}));
     const w = 34, h = 116, x = cx - w / 2;
@@ -621,13 +621,13 @@
       // A reversible key: the same key opens both, so the two are one way.
       if (joined) {
         text(g, x0 + 76, y0 + 90, '＝', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: C.selected, 'data-part': 'count-same' });
-        text(g, x0 + COUNT.block / 2, y0 + 210, en ? 'Same key' : '同じ鍵で開く', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.selected, 'data-part': 'count-same-key' });
+        text(g, x0 + COUNT.block / 2, y0 + 208, en ? 'Same key' : '同じ鍵で開く', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.selected, 'data-part': 'count-same-key' });
       }
       // What this wafer adds to the product: up or down only when both count.
       const two = count.sideChoices === 2;
       const ways = en ? (two ? '2 × ' + steps + ' steps' : steps + ' steps') : (two ? '出る側2 × 段' + steps : '');
-      if (ways) text(g, x0 + COUNT.block / 2, y0 + 236, ways, { 'text-anchor': 'middle', 'font-size': 20, 'data-part': 'count-ways' });
-      text(g, x0 + COUNT.block / 2, y0 + 262, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : '段' + steps + ' ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
+      if (ways) text(g, x0 + COUNT.block / 2, y0 + 234, ways, { 'text-anchor': 'middle', 'font-size': 20, 'data-part': 'count-ways' });
+      text(g, x0 + COUNT.block / 2, y0 + 260, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : '段' + steps + ' ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
     }
     text(svg, mid, formulaTop + 34, count.factors.join(' × '), { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, 'data-part': 'count-product' });
     text(svg, mid, formulaTop + 72, en ? '= ' + fmtNumber(count.total) + ' key differs' : '＝ ' + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });

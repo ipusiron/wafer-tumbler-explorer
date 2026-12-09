@@ -81,6 +81,7 @@ const text = (page, id) => page.elements.get(id).textContent;
 const insert = page => page.listeners.get('insertion:input')({ target: { value: '1000' } });
 const keyPanel = markup => markup.slice(markup.indexOf('<section id="panel-key"'), markup.indexOf('<section id="panel-tool"'));
 const countPanel = markup => markup.slice(markup.indexOf('<section id="panel-count"'), markup.indexOf('<section id="panel-learn"'));
+const comparePanel = markup => markup.slice(markup.indexOf('<section id="panel-compare"'), markup.indexOf('<section id="panel-count"'));
 // Controls inside <details> are folded away: a fold counts once when it
 // holds controls; one with only text is not counted. A radio group is one
 // stop for the Tab key and counts once.
@@ -94,9 +95,15 @@ const shownControls = panel => {
 for (const lang of ['ja', 'en']) {
   test('every element id used by app.js exists in the ' + lang + ' template', () => {
     const page = boot(lang, { reduce: true });
-    for (const tab of ['tool', 'count', 'learn', 'quiz']) page.listeners.get('tab-' + tab + ':click')();
+    for (const tab of ['tool', 'compare', 'count', 'learn', 'quiz']) page.listeners.get('tab-' + tab + ':click')();
     page.listeners.get('tab-count:click')();
-    for (const id of ['count-faces-single', 'count-faces-double', 'count-orientation-free', 'count-keyType-split', 'change-number-0', 'change-flip', 'change-lower', 'change-higher', 'change-original', 'count-keyType-reversible', 'count-orientation-fixed']) {
+    for (const id of ['count-faces-single', 'count-faces-double', 'count-orientation-free', 'count-keyType-split', 'count-keyType-reversible', 'count-orientation-fixed']) {
+      const handler = page.listeners.get(id + ':click');
+      assert.equal(typeof handler, 'function', id + ' has no click handler');
+      handler({ target: { closest() { return null; } } });
+    }
+    page.listeners.get('tab-compare:click')();
+    for (const id of ['change-kind-split', 'change-number-0', 'change-flip', 'change-lower', 'change-higher', 'change-original', 'change-kind-reversible']) {
       const handler = page.listeners.get(id + ':click');
       assert.equal(typeof handler, 'function', id + ' has no click handler');
       handler({ target: { closest() { return null; } } });
@@ -133,31 +140,36 @@ for (const lang of ['ja', 'en']) {
 
   test('the three tabs not built yet are there, each with one line saying it is coming soon, in ' + lang, () => {
     const markup = boot(lang).markup();
-    assert.doesNotMatch(countPanel(markup), /class="pending"/);
+    assert.doesNotMatch(countPanel(markup) + comparePanel(markup), /class="pending"/);
     for (const id of ['tool', 'learn', 'quiz']) {
       const panel = markup.slice(markup.indexOf('<section id="panel-' + id + '"'), markup.indexOf('</section>', markup.indexOf('<section id="panel-' + id + '"')));
       assert.match(panel, lang === 'ja' ? /<p class="pending">このタブは準備中です。<\/p>/ : /<p class="pending">This tab is coming soon.<\/p>/, id);
       assert.doesNotMatch(panel, /<(button|input|select|svg)\b/, id);
     }
-    assert.equal((markup.match(/role="tab"/g) || []).length, 5);
+    assert.equal((markup.match(/role="tab"/g) || []).length, 6);
   });
 }
 
-test('the third tab is "Count key differs", with "Count" as its short name', () => {
+test('six tabs: "Compare keys" third and "Count key differs" fourth, with short names', () => {
   const ja = boot('ja').markup(), en = boot('en').markup();
+  assert.match(ja, /<button role="tab" id="tab-compare"[^>]*aria-label="鍵を比べる"><span class="tab-long" aria-hidden="true">鍵を<wbr>比べる<\/span><span class="tab-short" aria-hidden="true">比べる<\/span><\/button>/);
   assert.match(ja, /<button role="tab" id="tab-count"[^>]*aria-label="鍵違いを数える"><span class="tab-long" aria-hidden="true">鍵違いを<wbr>数える<\/span><span class="tab-short" aria-hidden="true">数える<\/span><\/button>/);
+  assert.match(en, /id="tab-compare"[^>]*aria-label="Compare keys"><span class="tab-long" aria-hidden="true">Compare keys<\/span><span class="tab-short" aria-hidden="true">Compare<\/span>/);
   assert.match(en, /id="tab-count"[^>]*aria-label="Count key differs"><span class="tab-long" aria-hidden="true">Count key&nbsp;differs<\/span><span class="tab-short" aria-hidden="true">Count<\/span>/);
-  // It comes right after "Open with tools", where Day133 has "Compare keys".
-  assert.ok(ja.indexOf('id="tab-tool"') < ja.indexOf('id="tab-count"') && ja.indexOf('id="tab-count"') < ja.indexOf('id="tab-learn"'));
-  assert.doesNotMatch(ja, /tab-compare|panel-compare/);
+  const order = [...ja.matchAll(/role="tab" id="tab-(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(order, ['key', 'tool', 'compare', 'count', 'learn', 'quiz']);
+  assert.deepEqual([...ja.matchAll(/<span class="tab-short" aria-hidden="true">([^<]+)<\/span>/g)].map(m => m[1]), ['鍵', '道具', '比べる', '数える', '座学', '問題']);
+  assert.deepEqual([...en.matchAll(/<span class="tab-short" aria-hidden="true">([^<]+)<\/span>/g)].map(m => m[1]), ['Key', 'Tools', 'Compare', 'Count', 'Learn', 'Quiz']);
 });
 
 for (const lang of ['ja', 'en']) {
-  test('the count tab keeps to ten controls in ' + lang, () => {
-    // Lock, up or down, kind of key, steps, wafers; the wafer to change,
-    // upside down, lower, higher, back to the original lock = 10. The legend
-    // holds only text.
-    assert.equal(shownControls(countPanel(boot(lang).markup())), 10);
+  test('the compare and count tabs keep to ten controls in ' + lang, () => {
+    const markup = boot(lang).markup();
+    // Kind of key, wafer to change, upside down, lower, higher, back to the
+    // original lock = 6. The legend holds only text.
+    assert.equal(shownControls(comparePanel(markup)), 6);
+    // Lock, up or down, kind of key, steps, wafers = 5.
+    assert.equal(shownControls(countPanel(markup)), 5);
   });
 }
 
@@ -199,20 +211,16 @@ test('the count: the choices change the number and the status says why', () => {
   assert.equal(text(page, 'count-why'), '');
 });
 
-test('change one wafer: upside down needs another key only for the key cut on one edge per wafer', () => {
+test('compare keys: upside down needs another key only for the key cut on one edge per wafer', () => {
   const page = boot('ja');
-  click(page, 'tab-count');
-  const panel = page.elements.get('panel-count');
-  // At first nothing is changed, and up and down take turns, so a wafer cannot go in upside down.
-  assert.deepEqual([panel.dataset.changeIndex, panel.dataset.flip, panel.dataset.aligned], [3, false, 5]);
+  click(page, 'tab-compare');
+  const panel = page.elements.get('panel-compare');
+  // At first nothing is changed, with a reversible key.
+  assert.deepEqual([panel.dataset.keyType, panel.dataset.changeIndex, panel.dataset.flip, panel.dataset.aligned], ['reversible', 3, false, 5]);
   assert.equal(text(page, 'change-title'), 'もとの鍵でそろった板：5/5枚');
-  assert.equal(text(page, 'change-body'), 'いまは、もとの錠前と同じです。上のボタンで、3番の板の段を変えてみてください。');
+  assert.equal(text(page, 'change-body'), 'いまは、もとの錠前と同じです。上のボタンで、3番の板を逆さに入れるか、段を変えてみてください。');
   assert.equal(text(page, 'change-aha-text'), '同じ鍵で開く錠前どうしは、鍵違いとしては1通りと数えます。');
-  assert.equal(page.elements.get('change-flip').disabled, true);
   assert.equal(page.elements.get('change-original').disabled, true);
-  assert.equal(text(page, 'change-why'), '板の上下を「板ごとに選ぶ」にすると、板を逆さに入れられます。');
-  click(page, 'change-flip');
-  assert.equal(panel.dataset.flip, false);
   // A step: lowered by one.
   click(page, 'change-lower');
   assert.deepEqual([panel.dataset.window, panel.dataset.aligned], [1, 4]);
@@ -222,36 +230,47 @@ test('change one wafer: upside down needs another key only for the key cut on on
   assert.equal(text(page, 'change-after-name'), '変えた錠前');
   // Another number: the earlier change goes back, and the text says so.
   click(page, 'change-number-1');
-  assert.equal(text(page, 'change-body'), '3番の板は元に戻しました。変えられるのは1か所だけです。いまは、もとの錠前と同じです。上のボタンで、2番の板の段を変えてみてください。');
-  // Either way per wafer, a key cut on one edge per wafer: upside down does not open.
-  click(page, 'count-orientation-free');
-  click(page, 'count-keyType-split');
+  assert.equal(text(page, 'change-body'), '3番の板は元に戻しました。変えられるのは1か所だけです。いまは、もとの錠前と同じです。上のボタンで、2番の板を逆さに入れるか、段を変えてみてください。');
+  // A key cut on one edge per wafer: upside down does not open.
+  click(page, 'change-kind-split');
   click(page, 'change-flip');
-  assert.deepEqual([panel.dataset.flip, panel.dataset.aligned], [true, 4]);
+  assert.deepEqual([panel.dataset.keyType, panel.dataset.flip, panel.dataset.aligned], ['split', true, 4]);
   assert.equal(text(page, 'change-value-after'), '上・段5');
   assert.equal(text(page, 'change-body'), '2番の板を逆さに入れました。片側ずつ刻んだ鍵は、2番の鍵山を上の縁にだけ刻んであるので、逆さの板には刻んでいない縁が当たります。もとの鍵では開きません。');
   assert.equal(text(page, 'change-aha-text'), 'この錠前には、2番の鍵山を下の縁に刻んだ別の鍵が要ります。段が同じでも、上下が違えば鍵違いになります。');
   // The same lock, a reversible key: it opens.
-  click(page, 'count-keyType-reversible');
+  click(page, 'change-kind-reversible');
   assert.deepEqual([panel.dataset.flip, panel.dataset.aligned], [true, 5]);
   assert.equal(text(page, 'change-body'), '2番の板を逆さに入れました。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。');
   assert.equal(text(page, 'change-aha-text'), 'この模型のリバーシブルの鍵では、板を逆さに入れても、鍵違いは増えません。');
-  // Up and down fixed again: the wafer goes back the right way up.
-  click(page, 'count-orientation-fixed');
+  // Pressed again, the wafer goes back the right way up.
+  click(page, 'change-flip');
   assert.equal(panel.dataset.flip, false);
   click(page, 'change-higher');
   click(page, 'change-original');
   assert.deepEqual([panel.dataset.window, panel.dataset.aligned], [5, 5]);
+  // The count tab is not changed by any of this.
+  click(page, 'tab-count');
+  assert.equal(page.elements.get('panel-count').dataset.total, 3125);
 });
 
-test('the count texts in English', () => {
+test('the guides lead from one tab to the next', () => {
+  const markup = boot('ja').markup();
+  assert.match(comparePanel(markup), /<p class="guide">「鍵で開ける」では、鍵山が1か所違うだけで、錠前は開きませんでした。/);
+  assert.match(comparePanel(markup), /こうして作れる錠前が全部で何通りあるかは、「鍵違いを数える」のタブで数えます。/);
+  assert.match(countPanel(markup), /<p class="guide">「鍵を比べる」で見たように、板が1か所違えば、別の鍵が要る錠前になります。/);
+  assert.match(keyPanel(markup), /板を1枚逆さにした錠前で2種類の鍵がどう違うかは「鍵を比べる」、作れる錠前の種類の数は「鍵違いを数える」のタブで確かめられます。/);
+});
+
+test('the count and compare texts in English', () => {
   const page = boot('en');
   click(page, 'tab-count');
   assert.equal(text(page, 'count-title'), 'Key differs: 3,125');
   assert.equal(text(page, 'count-body'), 'This lock is double-sided, but which way each wafer sticks out is fixed: up, down, up, down, up, taking turns. Each wafer can be made in 5 ways, one for each step, so there are 5 × 5 × 5 × 5 × 5 = 3,125.');
   click(page, 'count-orientation-free'); click(page, 'count-keyType-split');
   assert.equal(text(page, 'count-body'), 'Each wafer can be put in to stick out upward or downward. A key cut on one edge per wafer tells the two apart by which edge the cut is on. Each wafer can be made in 2 × 5 = 10 ways, so there are 10 × 10 × 10 × 10 × 10 = 100,000.');
-  click(page, 'change-flip');
+  click(page, 'tab-compare');
+  click(page, 'change-kind-split'); click(page, 'change-flip');
   assert.equal(text(page, 'change-body'), 'Wafer 3 is now in upside down. The key cut on one edge per wafer has cut 3 only on its lower edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.');
 });
 

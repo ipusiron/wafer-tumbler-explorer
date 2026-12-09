@@ -114,35 +114,51 @@ function parts(svg, part) {
   return out;
 }
 
-test('the count chart has one column for each wafer and one cell for each way, with the rings of the two locks', () => {
+test('the count chart: a block for each wafer with its two ways up, the ticks for the steps, a note, and the product', () => {
   const context = load(), c = context.WaferCore;
-  const draw = (options, extra) => {
+  const draw = (options, lang = 'ja', columns = 0) => {
     const svg = node('svg');
-    context.WaferDiagrams.renderCount(svg, Object.assign({ count: c.countKeyDiffers(options), lang: 'ja' }, extra));
+    context.WaferDiagrams.renderCount(svg, { count: c.countKeyDiffers(options), lang, columns });
     return svg;
   };
-  // Double-sided, either way per wafer, split key: two sides of five steps.
-  let svg = draw({ orientation: 'free', keyType: 'split' }, { example: { sides: [...c.SIDES], windows: [...c.CORRECT] }, changed: { index: 2, side: 'down', window: 2 } });
-  assert.equal(parts(svg, 'count-column').length, 5);
-  assert.equal(parts(svg, 'count-cell').length, 50);
-  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), Array(5).fill('10通り'));
-  assert.equal(parts(svg, 'count-example').length, 5);
-  assert.equal(parts(svg, 'count-changed').length, 1);
-  // Reversible: the same cells, the downward ones pale; each wafer counts 5.
-  svg = draw({ orientation: 'free', keyType: 'reversible' }, {});
-  assert.equal(parts(svg, 'count-cell').length, 50);
-  assert.equal(parts(svg, 'count-side').filter(g => g.attrs.opacity).length, 5);
-  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), Array(5).fill('5通り'));
-  // Fixed up and down: one side per wafer, taking turns.
-  svg = draw({ steps: 3, wafers: 6 }, {});
-  assert.deepEqual(parts(svg, 'count-side').map(g => g.attrs['data-side']), ['up', 'down', 'up', 'down', 'up', 'down']);
-  assert.equal(parts(svg, 'count-cell').length, 18);
-  assert.equal(parts(svg, 'count-example').length, 0);
+  const counted = svg => parts(svg, 'count-wafer').map(g => g.attrs['data-side'] + ':' + g.attrs['data-counted']);
+  const texts = (svg, part) => parts(svg, part).map(t => t.textContent);
+  // Double-sided, either way per wafer, split key: both ways counted, 2 × 5 = 10.
+  let svg = draw({ orientation: 'free', keyType: 'split' });
+  assert.equal(parts(svg, 'count-block').length, 5);
+  assert.deepEqual(counted(svg), Array(5).fill(['up:true', 'down:true']).flat());
+  assert.equal(parts(svg, 'count-step').length, 5 * 2 * 5);
+  assert.deepEqual(texts(svg, 'count-ways'), Array(5).fill('上下2 × 段5'));
+  assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('＝ 10通り'));
+  assert.deepEqual([...texts(svg, 'count-product'), ...texts(svg, 'count-total')], ['10 × 10 × 10 × 10 × 10', '＝ 100,000通り']);
+  assert.deepEqual(texts(svg, 'count-why'), ['片側ずつ刻んだ鍵は上下を区別できるので、', '上と下の両方を数えます。']);
+  // The picture says what it shows: a title and the key to the colors.
+  assert.deepEqual(texts(svg, 'count-title'), ['板1枚ごとに選べる形と、全部の数']);
+  assert.deepEqual(texts(svg, 'count-legend'), ['青：上に出る板　橙：下に出る板', '横の目盛り：窓の高さ（段）　薄い板：数えない']);
+  // Reversible: the downward wafers are pale and not counted.
+  svg = draw({ orientation: 'free', keyType: 'reversible' });
+  assert.deepEqual(counted(svg), Array(5).fill(['up:true', 'down:false']).flat());
+  assert.deepEqual(texts(svg, 'count-ways'), Array(5).fill('上下1 × 段5'));
+  assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('＝ 5通り'));
+  assert.deepEqual(texts(svg, 'count-why'), ['リバーシブルの鍵では上下を区別できないので、', '薄い板は数えません。']);
+  // Fixed: the way each wafer has, taking turns; 3 steps, 6 wafers.
+  svg = draw({ steps: 3, wafers: 6 });
+  assert.deepEqual(counted(svg).filter(x => x.endsWith('true')), ['up:true', 'down:true', 'up:true', 'down:true', 'up:true', 'down:true']);
+  assert.equal(parts(svg, 'count-step').length, 6 * 2 * 3);
+  assert.deepEqual(texts(svg, 'count-why'), ['上下は交互に決めてあるので、', '1枚ごとに上か下の1通りだけです。']);
+  // Narrow: three or two blocks on a row, so six wafers take two or three rows.
+  const wide = draw({ wafers: 6 }), slim = draw({ wafers: 6 }, 'ja', 3), tiny = draw({ wafers: 6 }, 'ja', 2);
+  assert.deepEqual([wide, slim, tiny].map(g => g.attrs.viewBox.split(' ')[2]), ['990', '510', '480']);
+  assert.ok(Number(tiny.attrs.viewBox.split(' ')[3]) > Number(slim.attrs.viewBox.split(' ')[3]));
+  // Every text is at least 20 units high.
+  for (const g of [wide, tiny]) { const all = []; const walk = l => l.forEach(x => { if (x.tag === 'text') all.push(Number(x.attrs['font-size'])); walk(x.childNodes); }); walk(g.childNodes); assert.ok(Math.min(...all) >= 20); }
+  assert.ok(Number(slim.attrs.viewBox.split(' ')[3]) > Number(wide.attrs.viewBox.split(' ')[3]));
   // Single-sided, in English.
-  svg = node('svg');
-  context.WaferDiagrams.renderCount(svg, { count: c.countKeyDiffers({ faces: 'single', steps: 2, wafers: 3 }), lang: 'en' });
-  assert.deepEqual(parts(svg, 'count-side').map(g => g.attrs['data-side']), ['up', 'up', 'up']);
-  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), ['2 ways', '2 ways', '2 ways']);
+  svg = draw({ faces: 'single', steps: 2, wafers: 3 }, 'en');
+  assert.deepEqual(counted(svg), ['up:true', 'down:false', 'up:true', 'down:false', 'up:true', 'down:false']);
+  assert.deepEqual(texts(svg, 'count-ways'), Array(3).fill('1 × 2 steps'));
+  assert.deepEqual(texts(svg, 'count-each'), Array(3).fill('= 2 ways'));
+  assert.deepEqual(texts(svg, 'count-total'), ['= 8 key differs']);
 });
 
 test('the front view draws another lock when one is given', () => {

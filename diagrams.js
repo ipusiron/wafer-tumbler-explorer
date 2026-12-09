@@ -539,72 +539,95 @@
   }
 
   // How the key differs are counted, drawn so that the picture reads on
-  // its own: a title and a key to the colors at the top, then one block for
-  // each wafer with its two ways up (a small wafer that sticks out upward,
-  // in blue, and one that sticks out downward, in orange) and, beside each,
-  // a tick for every step where the window edge can be. A way that is not
-  // counted is pale, and a line under the key says why. Under the blocks,
-  // the product. state.count: the result of core.countKeyDiffers.
-  // state.columns: how many blocks on each row (all of them when not given).
+  // its own. It is a list of the ways each wafer can be made, not one lock:
+  // a title, a note saying so, a key to the colors, and why the ways count as
+  // they do; then one block for each wafer with its two ways up (a small
+  // wafer that sticks out upward, in blue, and one that sticks out
+  // downward, in orange) and, beside each, a tick for every step where the
+  // window edge can be. A way up this lock does not use is pale; with a
+  // reversible key both are drawn, joined by "=", since the same key opens
+  // both. Under the blocks, the product.
+  // state.count: the result of core.countKeyDiffers. state.columns: how many
+  // blocks on each row (all six when not given).
+  // The picture keeps one size for every choice: room for the most wafers
+  // (rows of state.columns) and a block for five steps. Fewer wafers sit in
+  // the middle; fewer steps leave out ticks at the same spacing.
   // Every text is at least 20 units high, so that it stays readable when
   // the picture is made small on a narrow screen.
-  const COUNT = Object.freeze({ block: 160, blockH: 250, top: 206 });
+  const COUNT = Object.freeze({ block: 160, blockH: 270, top: 292, tick: 9 });
   function countWafer(parent, cx, top, side, steps, faded) {
-    const g = el(parent, 'g', Object.assign({ 'data-part': 'count-wafer', 'data-side': side, 'data-counted': String(!faded) }, faded ? { opacity: .25 } : {}));
-    const w = 34, h = 116, x = cx - w / 2, gap = 9;
+    const g = el(parent, 'g', Object.assign({ 'data-part': 'count-wafer', 'data-side': side, 'data-strong': String(!faded) }, faded ? { opacity: .25 } : {}));
+    const w = 34, h = 116, x = cx - w / 2;
     el(g, 'rect', { x: n(x), y: top, width: w, height: h, rx: 6, fill: side === 'up' ? C.up : C.down, stroke: side === 'up' ? C.upEdge : C.downEdge, 'stroke-width': 1.6 });
     // Where the edge of the window that the key touches can be: one tick for
-    // each step. A wafer that sticks out upward rests on the key with the
-    // lower edge of its window; one that sticks out downward, with the upper
-    // edge. The window is drawn at the middle step.
+    // each step, always at the same spacing. A wafer that sticks out upward
+    // rests on the key with the lower edge of its window; one that sticks out
+    // downward, with the upper edge. The window is drawn at the middle step.
     const edges = [];
-    for (let k = 0; k < steps; k += 1) edges.push(side === 'up' ? top + 62 + k * gap : top + h - 62 - k * gap);
+    for (let k = 0; k < steps; k += 1) edges.push(side === 'up' ? top + 62 + k * COUNT.tick : top + h - 62 - k * COUNT.tick);
     const at = edges[Math.ceil(steps / 2) - 1];
     const win = side === 'up' ? [at - 40, at] : [at, at + 40];
     el(g, 'rect', { x: n(x + 8), y: n(win[0]), width: 18, height: 40, fill: C.chamber, stroke: side === 'up' ? C.upEdge : C.downEdge, 'stroke-width': 1.2 });
     line(g, x + 8, at, x + 26, at, { stroke: C.text, 'stroke-width': 3 });
-    edges.forEach(function (y) { line(g, x + w + 3, y, x + w + 17, y, { stroke: C.text, 'stroke-width': 2.2, 'data-part': 'count-step' }); });
+    // A ruler as long as five steps, so that it keeps one length: a
+    // vertical line with a tick for each step there is.
+    const far = side === 'up' ? top + 62 + 4 * COUNT.tick : top + h - 62 - 4 * COUNT.tick;
+    line(g, x + w + 5, edges[0], x + w + 5, far, { stroke: C.text, 'stroke-width': 1.6, 'data-part': 'count-ruler' });
+    edges.forEach(function (y) { line(g, x + w + 5, y, x + w + 17, y, { stroke: C.text, 'stroke-width': 2.2, 'data-part': 'count-step' }); });
     return g;
   }
   function fmtNumber(value) { return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function renderCount(svg, state) {
-    const count = state.count, en = state.lang === 'en', o = count.options;
-    const r = o.wafers, steps = o.steps;
-    const perRow = Math.min(r, state.columns || r), rows = Math.ceil(r / perRow);
+    const c = core(), count = state.count, en = state.lang === 'en', o = count.options;
+    const r = o.wafers, steps = o.steps, most = c.WAFER_RANGE[1];
+    const perRow = Math.min(most, state.columns || most), maxRows = Math.ceil(most / perRow);
     const width = Math.max(480, perRow * COUNT.block + 30);
-    const formulaTop = COUNT.top + rows * COUNT.blockH + 6;
+    const formulaTop = COUNT.top + maxRows * COUNT.blockH + 6;
     const height = formulaTop + 92;
     reset(svg, width, height,
       en ? 'How each wafer can be made, and the total' : '板1枚ごとに選べる形と、全部の数',
-      en ? 'For each wafer: whether it sticks out upward or downward, and the height of its window (the step). The numbers multiply.' : '板1枚ごとに、上に出すか下に出すかと、窓の高さ（段）を選べます。その数をかけ算します。');
+      en ? 'For each wafer: whether it sticks out upward or downward, and the height of its window (the step). The numbers multiply.' : '板1枚ごとに、上の溝と下の溝のどちらへ出すかと、窓の高さ（段）を選べます。その数をかけ算します。');
     const mid = width / 2;
+    const lines = function (list, y, part, extra) {
+      list.forEach(function (content, k) { text(svg, mid, y + k * 26, content, Object.assign({ 'text-anchor': 'middle', 'font-size': 20, 'data-part': part }, extra)); });
+    };
     text(svg, mid, 34, en ? 'How each wafer can be made, and the total' : '板1枚ごとに選べる形と、全部の数', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, 'data-part': 'count-title' });
-    const legend = en ? ['Blue: sticks out upward · Orange: downward', 'Ticks: heights the window can have (steps)', 'Pale: not counted']
-      : ['青：上に出る板　橙：下に出る板', '横の目盛り：窓の高さ（段）　薄い板：数えない'];
-    legend.forEach(function (content, k) { text(svg, mid, 66 + k * 26, content, { 'text-anchor': 'middle', 'font-size': 20, fill: C.muted, 'data-part': 'count-legend' }); });
-    // Why a way up is or is not counted: one short note for the whole picture.
-    const why = o.faces === 'single' ? (en ? ['Single-sided: every wafer', 'sticks out upward, one way only.'] : ['片面なので、どの板も上に出る', '1通りだけです。'])
-      : o.orientation === 'fixed' ? (en ? ['Up and down take turns,', 'so each wafer has one way only.'] : ['上下は交互に決めてあるので、', '1枚ごとに上か下の1通りだけです。'])
-      : o.keyType === 'reversible' ? (en ? ['A reversible key cannot tell up', 'from down: pale wafers are not counted.'] : ['リバーシブルの鍵では上下を区別できないので、', '薄い板は数えません。'])
-      : (en ? ['A key cut on one edge per wafer', 'tells up from down: both are counted.'] : ['片側ずつ刻んだ鍵は上下を区別できるので、', '上と下の両方を数えます。']);
-    why.forEach(function (content, k) { text(svg, mid, 158 + k * 26, content, { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.selected, 'data-part': 'count-why' }); });
-    const left = (width - perRow * COUNT.block) / 2;
+    lines(en ? ['This picture lists the ways', 'each wafer can be made. To turn a wafer', 'over, try \u201cCompare keys.\u201d']
+      : ['この図は、板1枚ごとに選べる形の一覧です。', '板を実際に逆さにするのは、', '「鍵を比べる」で試せます。'], 66, 'count-intro', { fill: C.text });
+    lines(en ? ['Blue: into the upper groove · Orange: lower', 'Ticks: heights the window can have (steps)', 'Pale: a side this lock does not use']
+      : ['青：上の溝へ出る板　橙：下の溝へ出る板', '横の目盛り：窓の高さ（段）', '薄い板：この錠前では使わない側'], 152, 'count-legend', { fill: C.muted });
+    // Why the ways count as they do: one short note for the whole picture.
+    lines(o.faces === 'single' ? (en ? ['Single-sided: every wafer sticks out', 'into the upper groove, one way only.'] : ['片面なので、どの板も上の溝へ出る', '1通りだけです。'])
+      : o.orientation === 'fixed' ? (en ? ['The sides take turns,', 'so each wafer has one way only.'] : ['出る側は交互に決めてあるので、', '1枚ごとに上か下の1通りだけです。'])
+      : o.keyType === 'reversible' ? (en ? ['With a reversible key, the same key opens', 'both ways up, so they count as one.'] : ['リバーシブルの鍵では上と下が', '同じ鍵で開くので、合わせて1通りです。'])
+      : (en ? ['A key cut on one edge per wafer', 'tells the sides apart: both are counted.'] : ['片側ずつ刻んだ鍵は出る側を区別できるので、', '上と下の両方を数えます。']), 238, 'count-why', { 'font-weight': 700, fill: C.selected });
+    // Fewer wafers sit in the middle of the room kept for the most.
+    const rows = Math.ceil(r / perRow), down = (maxRows - rows) * COUNT.blockH / 2;
+    const joined = count.sidesFree && count.sideChoices === 1;
     for (let i = 0; i < r; i += 1) {
-      const x0 = left + (i % perRow) * COUNT.block, y0 = COUNT.top + Math.floor(i / perRow) * COUNT.blockH;
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, r - row * perRow);
+      const x0 = (width - inRow * COUNT.block) / 2 + (i % perRow) * COUNT.block, y0 = COUNT.top + down + row * COUNT.blockH;
       const g = el(svg, 'g', { 'data-part': 'count-block', 'data-wafer': i + 1, 'data-ways': count.perPlace });
-      el(g, 'rect', { x: n(x0 + 4), y: y0, width: COUNT.block - 8, height: COUNT.blockH - 8, rx: 10, fill: 'none', stroke: '#c5d1d6', 'stroke-width': 1.2 });
+      el(g, 'rect', { x: n(x0 + 4), y: n(y0), width: COUNT.block - 8, height: COUNT.blockH - 8, rx: 10, fill: 'none', stroke: '#c5d1d6', 'stroke-width': 1.2 });
       text(g, x0 + COUNT.block / 2, y0 + 26, en ? 'Wafer ' + (i + 1) : (i + 1) + '番の板', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700 });
       ['up', 'down'].forEach(function (side, k) {
-        // Counted: both ways when the key can tell them apart; otherwise the
-        // way this lock has (fixed), or up (a reversible key on free sides).
-        const counted = count.sideChoices === 2 || (count.sidesFree ? side === 'up' : side === count.sides[i]);
+        // Strong: both ways when each wafer may go either way up; otherwise
+        // only the way this lock has.
+        const strong = count.sidesFree || side === count.sides[i];
         const cx = x0 + 44 + k * 64;
-        countWafer(g, cx, y0 + 40, side, steps, !counted);
-        text(g, cx, y0 + 182, side === 'up' ? (en ? 'Up' : '上') : (en ? 'Down' : '下'), Object.assign({ 'text-anchor': 'middle', 'font-size': 20, fill: C.text }, counted ? {} : { opacity: .35 }));
+        countWafer(g, cx, y0 + 40, side, steps, !strong);
+        text(g, cx, y0 + 182, side === 'up' ? (en ? 'Up' : '上') : (en ? 'Down' : '下'), Object.assign({ 'text-anchor': 'middle', 'font-size': 20, fill: C.text }, strong ? {} : { opacity: .35 }));
       });
-      // Up or down, times the steps: what this wafer adds to the product.
-      text(g, x0 + COUNT.block / 2, y0 + 210, en ? count.sideChoices + ' × ' + steps + ' steps' : '上下' + count.sideChoices + ' × 段' + steps, { 'text-anchor': 'middle', 'font-size': 20, 'data-part': 'count-ways' });
-      text(g, x0 + COUNT.block / 2, y0 + 236, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : '＝ ' + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
+      // A reversible key: the same key opens both, so the two are one way.
+      if (joined) {
+        text(g, x0 + 76, y0 + 90, '＝', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700, fill: C.selected, 'data-part': 'count-same' });
+        text(g, x0 + COUNT.block / 2, y0 + 210, en ? 'Same key' : '同じ鍵で開く', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.selected, 'data-part': 'count-same-key' });
+      }
+      // What this wafer adds to the product: up or down only when both count.
+      const two = count.sideChoices === 2;
+      const ways = en ? (two ? '2 × ' + steps + ' steps' : steps + ' steps') : (two ? '出る側2 × 段' + steps : '');
+      if (ways) text(g, x0 + COUNT.block / 2, y0 + 236, ways, { 'text-anchor': 'middle', 'font-size': 20, 'data-part': 'count-ways' });
+      text(g, x0 + COUNT.block / 2, y0 + 262, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : '段' + steps + ' ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
     }
     text(svg, mid, formulaTop + 34, count.factors.join(' × '), { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, 'data-part': 'count-product' });
     text(svg, mid, formulaTop + 72, en ? '= ' + fmtNumber(count.total) + ' key differs' : '＝ ' + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });

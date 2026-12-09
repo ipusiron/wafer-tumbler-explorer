@@ -16,7 +16,7 @@
   // value, name (Japanese, English).
   const COUNT_GROUPS = [
     ['faces','錠前','Lock',[['single','片面','Single-sided'],['double','両面','Double-sided']]],
-    ['orientation','板の上下','Up or down',[['fixed','交互に決める','Take turns'],['free','板ごとに選ぶ','Either way, per wafer']]],
+    ['orientation','板が出る側（上の溝か下の溝か）','Side the wafers stick out (upper or lower groove)',[['fixed','交互に決める','Take turns'],['free','板ごとに選ぶ','Either way, per wafer']]],
     ['keyType','鍵の種類','Kind of key',[['reversible','リバーシブルの鍵','Reversible key'],['split','片側ずつ<wbr>刻んだ鍵','Cut on one edge per wafer']]]
   ];
   // Numbers with a comma every three digits.
@@ -177,7 +177,7 @@
             <div class="legend"><span class="up">${U('青：上に出る板','Blue: wafer that sticks out upward')}</span><span class="down">${U('橙：下に出る板','Orange: wafer that sticks out downward')}</span><span class="key">${U('金：鍵（濃い縁＝板に当たる縁、淡い縁＝その板には当たらない縁）','Gold: key (dark edge = touches the wafer, pale edge = does not touch that wafer)')}</span><span class="shear">${U('紫の点線：シアライン（内筒と外筒の境目）','Purple dashes: shear lines (where the plug meets the housing)')}</span><span class="blocked-mark">${U('赤茶の×：内筒を止めている板','Red-brown ×: wafer stopping the plug')}</span></div>
           </div></details>
           <p class="small">${U('2つの図は、選んだ番号の板を正面から見た図です。錠前は「鍵で開ける」と同じ5枚・5段の両面型で、どちらにも、もとの錠前に合う鍵を奥まで入れています。変えられるのは1か所だけです。','The two diagrams show the chosen wafer from the front. The lock is the same double-sided, five-wafer, five-step lock as in “Open with a key,” and both have the key for the original lock all the way in. Only one wafer can be changed at a time.')}</p>
-          <p class="small">${U('板が1か所違えば、別の鍵が要る錠前になります。こうして作れる錠前が全部で何通りあるかは、「鍵違いを数える」のタブで数えます。','If one wafer differs, the lock needs another key. How many such locks can be made in all is counted in the “Count key differs” tab.')}</p>
+          <p class="small">${U('板が1か所違えば、別の鍵でないと開かない錠前、つまり鍵違いになります。こうして組める錠前が全部で何通りあるか（鍵違い数）は、「鍵違いを数える」のタブで数えます。','If one wafer differs, the lock opens only with another key: it is a key differ. How many such locks can be made in all (the number of key differs) is counted in the “Count key differs” tab.')}</p>
         </div>`;
   }
   // The "Count key differs" tab: the choices, the chart, and the count.
@@ -185,7 +185,17 @@
     const group = ([id,ja,en,options]) => `<div class="count-row"><span class="count-label" id="count-label-${id}">${U(ja,en)}</span><div id="count-${id}" class="kind-group count-group" role="radiogroup" aria-labelledby="count-label-${id}">${options.map(([value,vja,ven])=>`<button type="button" role="radio" id="count-${id}-${value}" aria-checked="${state.count[id]===value}" tabindex="-1">${U(vja,ven)}</button>`).join('')}</div></div>`;
     const range = (id,[lo,hi],ja,en,unitJa,unitEn) => `<label class="count-size"><span>${U(ja,en)}</span><select id="count-${id}">${Array.from({length:hi-lo+1},(_,i)=>lo+i).map(v=>`<option value="${v}">${U(v+unitJa,v+unitEn)}</option>`).join('')}</select></label>`;
     return `<div class="card flow">
-          <p class="guide">${U('「鍵を比べる」で見たように、板が1か所違えば、別の鍵が要る錠前になります。別の鍵が要る錠前の種類の数を、鍵違いの数と呼びます。下の選び方を変えて、鍵違いが全部で何通りになるかを数えてください。','As “Compare keys” showed, if one wafer differs, the lock needs another key. The number of kinds of lock that each need a different key is called the number of key differs. Change the choices below and count how many key differs there are in all.')}</p>
+          <div class="define" role="group" aria-labelledby="define-title">
+            <h3 id="define-title">${U('鍵違いとは','What a key differ is')}</h3>
+            <dl>${[['鍵違い','Key differ','鍵山の並びが違うために、別の鍵でないと開かない錠前どうしの違い。違う組み方1つを「1通り」と数える。','The difference between locks that open only with different keys, because the cuts are in a different order. Each different way of building the lock counts as one.'],
+              ['鍵違い数','Number of key differs','1つの作り方の錠前で組める、鍵違いの全部の数。多いほど、たまたま同じ鍵で開く錠前に当たりにくい。','How many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key.']].map(([ja,en,dja,den])=>`<dt>${U(ja,en)}</dt><dd>${U(dja,den)}</dd>`).join('')}</dl>
+            <h3>${U('3つの選び方と鍵違い','The three choices and key differs')}</h3>
+            <dl>${[['片面・両面','Single- or double-sided','板が内筒の上だけに出るか、上と下の両方に出るか。片面では、どの板も上の溝へ出る。','Whether the wafers stick out only above the plug, or both above and below. On a single-sided lock, every wafer sticks out into the upper groove.'],
+              ['板が出る側','Side the wafers stick out','両面のとき、それぞれの板を上の溝と下の溝のどちらへ出すか（板を表向きに入れるか、逆さに入れるか）。交互に決めた錠前では1通り、板ごとに選べる錠前では上と下の2通りがある。','On a double-sided lock, whether each wafer sticks out into the upper or the lower groove (whether it is put in one way up or upside down). A lock where they take turns has one way; a lock where each wafer can be chosen has two, upper and lower.'],
+              ['鍵の種類','Kind of key','片側ずつ刻んだ鍵は、上の溝へ出る板を下の縁で、下の溝へ出る板を上の縁で動かすので、板が出る側の違いも鍵違いになる。リバーシブルの鍵は上下の縁に同じ鍵山があるので、板がどちらへ出ても同じ高さで当たり、出る側の違いは鍵違いにならない。','A key cut on one edge per wafer moves a wafer that sticks out into the upper groove with its lower edge, and one that sticks out into the lower groove with its upper edge, so the side is a key differ too. A reversible key has the same cuts on both edges, so a wafer meets the same height whichever side it sticks out on, and the side is not a key differ.'],
+              ['数え方','How to count','1か所の選び方＝段の数×（出る側を選べて、鍵がそれを区別できるときだけ2）。鍵違い数は、それを板の枚数だけ掛けた数。','Ways for one wafer = the number of steps × (2, only when the side can be chosen and the key can tell it). The number of key differs is that, multiplied once for each wafer.']].map(([ja,en,dja,den])=>`<dt>${U(ja,en)}</dt><dd>${U(dja,den)}</dd>`).join('')}</dl>
+          </div>
+          <p class="guide">${U('「鍵を比べる」で見た「板が1か所違えば別の鍵」を、全部の組み方について数えます。下の選び方を変えて、鍵違い数が何通りになるかを見てください。','This counts, over every way of building the lock, what “Compare keys” showed: one wafer different means another key. Change the choices below and see how many key differs there are.')}</p>
           ${COUNT_GROUPS.map(group).join('')}
           <div class="count-sizes">${range('steps',C.STEP_RANGE,'段の数','Steps','段',' steps')}${range('wafers',C.WAFER_RANGE,'板の枚数','Wafers','枚',' wafers')}</div>
           <p id="count-why" class="small count-note"></p>
@@ -435,22 +445,22 @@
     const o=count.options,n=o.steps,r=o.wafers;
     const formula=nw(count.factors.join('×'))+nw(`＝${fmt(count.total)}通り`);
     const formulaEn=nw(count.factors.join(' × '))+' '+nw(`= ${fmt(count.total)}`);
-    const title=U(`鍵違い：${fmt(count.total)}通り`,`Key differs: ${fmt(count.total)}`);
+    const title=U(`鍵違い数：${fmt(count.total)}通り`,`Key differs: ${fmt(count.total)}`);
     if(o.faces==='single')return {title,
       body:U(`片面の錠前では、板はすべて上に出ます。1か所の選び方は段の${n}通りで、板が${r}枚なので、${formula}です。`,`On a single-sided lock, every wafer sticks out upward. Each wafer can be made in ${n} ways, one for each step. With ${r} wafers, that is ${formulaEn}.`),
-      aha:U('両面にして、板の上下を「板ごとに選ぶ」にすると、数はどう変わるでしょうか。','Make it double-sided and choose “Either way, per wafer.” How does the number change?')};
+      aha:U('両面にして、板が出る側を「板ごとに選ぶ」にすると、数はどう変わるでしょうか。','Make it double-sided and choose “Either way, per wafer.” How does the number change?')};
     if(o.orientation==='fixed'){
       const pattern=count.sides.map(sideName).join(U('・',', '));
       return {title,
-        body:U(`両面の錠前ですが、板の上下は${pattern}と交互に決めてあります。1か所の選び方は段の${n}通りなので、${formula}です。`,`This lock is double-sided, but which way each wafer sticks out is fixed: ${pattern}, taking turns. Each wafer can be made in ${n} ways, one for each step, so there are ${formulaEn}.`),
-        aha:U('板の上下を「板ごとに選ぶ」にすると、逆さに入れた板の分も数えられます。','Choose “Either way, per wafer” to count the wafers put in upside down as well.')};
+        body:U(`両面の錠前ですが、板が出る側は${pattern}と交互に決めてあります。1か所の選び方は段の${n}通りなので、${formula}です。`,`This lock is double-sided, but the side each wafer sticks out on is fixed: ${pattern}, taking turns. Each wafer can be made in ${n} ways, one for each step, so there are ${formulaEn}.`),
+        aha:U('板が出る側を「板ごとに選ぶ」にすると、逆さに入れた板の分も数えられます。','Choose “Either way, per wafer” to count the wafers put in upside down as well.')};
     }
     if(o.keyType==='split')return {title,
-      body:U(`板を上に出すか下に出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで上下を区別できます。1か所の選び方は${nw(`上下2通り×段${n}通り`)}${nw(`＝${2*n}通り`)}なので、${formula}です。`,`Each wafer can be put in to stick out upward or downward. A key cut on one edge per wafer tells the two apart by which edge the cut is on. Each wafer can be made in ${nw(`2 × ${n}`)} ${nw(`= ${2*n}`)} ways, so there are ${formulaEn}.`),
-      aha:U(`段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違いが${nw(`${2**r}倍`)}になります。`,`With the same steps and wafers, putting wafers in either way up makes ${nw(`${2**r} times`)} as many key differs.`)};
+      body:U(`板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は${nw(`出る側2通り×段${n}通り`)}${nw(`＝${2*n}通り`)}なので、${formula}です。`,`Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in ${nw(`2 × ${n}`)} ${nw(`= ${2*n}`)} ways, so there are ${formulaEn}.`),
+      aha:U(`段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が${nw(`${2**r}倍`)}になります。`,`With the same steps and wafers, putting wafers in either way up makes ${nw(`${2**r} times`)} as many key differs.`)};
     return {title,
-      body:U(`板の上下は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。上下の違いを鍵で区別できないため、1か所の選び方は段の${n}通りのままで、${formula}です。`,`Each wafer may go either way up, but a reversible key has the same cuts on its upper and lower edges, so a wafer meets the same height either way. The key cannot tell up from down, so each wafer still counts as ${n} ways, and there are ${formulaEn}.`),
-      aha:U('この模型の数え方では、リバーシブルの鍵は、裏返しても使える便利さの代わりに、上下を選べる分の鍵違いを手放しています。','Counted this way in this model, a reversible key gives up the key differs that up or down could add, in return for working either way up.')};
+      body:U(`板が出る側は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。出る側の違いを鍵で区別できないため、1か所の選び方は段の${n}通りのままで、${formula}です。`,`Each wafer may stick out on either side, but a reversible key has the same cuts on its upper and lower edges, so a wafer meets the same height either way. The key cannot tell the sides apart, so each wafer still counts as ${n} ways, and there are ${formulaEn}.`),
+      aha:U('この模型の数え方では、リバーシブルの鍵は、裏返しても使える便利さの代わりに、出る側を選べる分の鍵違いを手放しています。','Counted this way in this model, a reversible key gives up the key differs that the side could add, in return for working either way up.')};
   }
   // The lock with one wafer changed, and what it means for the count.
   function changeStatus(model) {
@@ -471,7 +481,7 @@
     const edge=base==='up'?U('下','lower'):U('上','upper'),other=base==='up'?U('上','upper'):U('下','lower');
     if(state.change.keyType==='split')return {tone:'warn',title,
       body:U(`${n}番の板を逆さに入れました。片側ずつ刻んだ鍵は、${n}番の鍵山を${edge}の縁にだけ刻んであるので、逆さの板には刻んでいない縁が当たります。もとの鍵では開きません。`,`Wafer ${n} is now in upside down. The key cut on one edge per wafer has cut ${n} only on its ${edge} edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.`),
-      aha:U(`この錠前には、${n}番の鍵山を${other}の縁に刻んだ別の鍵が要ります。段が同じでも、上下が違えば鍵違いになります。`,`This lock needs another key, with cut ${n} on the ${other} edge. Even with the same step, up or down makes a different key.`)};
+      aha:U(`この錠前には、${n}番の鍵山を${other}の縁に刻んだ別の鍵が要ります。段が同じでも、出る側が違えば鍵違いになります。`,`This lock needs another key, with cut ${n} on the ${other} edge. Even with the same step, a different side makes a key differ.`)};
     return {tone:'',title,
       body:U(`${n}番の板を逆さに入れました。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。`,`Wafer ${n} is now in upside down. A reversible key has the same cuts on both edges, so it meets the upside-down wafer at the same height. The original key opens it.`),
       aha:U('この模型のリバーシブルの鍵では、板を逆さに入れても、鍵違いは増えません。','With the reversible key of this model, putting a wafer in upside down does not add a key differ.')};
@@ -483,7 +493,7 @@
       b.disabled=id==='orientation'&&state.count.faces==='single';
     }));
     $('count-steps').value=String(state.count.steps);$('count-wafers').value=String(state.count.wafers);
-    setText('count-why',state.count.faces==='single'?U('片面の錠前では、板はすべて上に出るので、板の上下は選びません。','On a single-sided lock every wafer sticks out upward, so up or down is not a choice.'):'');
+    setText('count-why',state.count.faces==='single'?U('片面の錠前では、板はすべて上の溝へ出るので、板が出る側は選びません。','On a single-sided lock every wafer sticks out into the upper groove, so the side is not a choice.'):'');
     D.renderCount($('count-chart'),{count,lang:state.lang,columns:tiny.matches?2:slim.matches?3:0});
     const status=countStatus(count);
     setText('count-title',status.title);setRich('count-body',status.body);setRich('count-aha-text',status.aha);

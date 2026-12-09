@@ -208,3 +208,112 @@ test('bad input is refused', () => {
   assert.throws(() => core.sampleOn({ lower: [] }, 132, 1), TypeError);
   assert.throws(() => core.heightAt(B, 'lower', Infinity), TypeError);
 });
+
+// Counting key differs. Expected values worked out by hand.
+for (const [faces, orientation, keyType, steps, wafers, perPlace, total] of [
+  ['single', 'fixed', 'reversible', 5, 5, 5, 3125],
+  ['single', 'free', 'split', 5, 5, 5, 3125],
+  ['double', 'fixed', 'reversible', 5, 5, 5, 3125],
+  ['double', 'fixed', 'split', 5, 5, 5, 3125],
+  ['double', 'free', 'split', 5, 5, 10, 100000],
+  ['double', 'free', 'reversible', 5, 5, 5, 3125],
+  ['double', 'free', 'split', 2, 3, 4, 64],
+  ['double', 'free', 'split', 3, 4, 6, 1296],
+  ['double', 'free', 'split', 4, 3, 8, 512],
+  ['double', 'free', 'split', 3, 6, 6, 46656],
+  ['double', 'free', 'split', 5, 6, 10, 1000000],
+  ['double', 'free', 'reversible', 4, 6, 4, 4096],
+  ['single', 'fixed', 'split', 2, 6, 2, 64],
+  ['single', 'fixed', 'reversible', 3, 6, 3, 729],
+  ['double', 'fixed', 'split', 2, 3, 2, 8]
+]) test(`key differs: ${faces}, ${orientation}, ${keyType}, ${steps} steps, ${wafers} wafers = ${total}`, () => {
+  const count = core.countKeyDiffers({ faces, orientation, keyType, steps, wafers });
+  assert.equal(count.perPlace, perPlace);
+  assert.equal(count.total, total);
+  assert.deepEqual(count.factors, Array(wafers).fill(perPlace));
+});
+
+test('key differs: the defaults are this model, and the sides of a lock with up and down fixed take turns', () => {
+  const count = core.countKeyDiffers();
+  assert.deepEqual(count.options, { faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 });
+  assert.equal(count.total, 3125);
+  assert.deepEqual(count.sides, core.SIDES);
+  assert.deepEqual(core.fixedSides('double', 6), ['up', 'down', 'up', 'down', 'up', 'down']);
+  assert.deepEqual(core.fixedSides('single', 3), ['up', 'up', 'up']);
+});
+
+test('key differs over every choice: the product, and what changes it', () => {
+  let cases = 0;
+  for (const faces of core.FACES) for (const orientation of core.ORIENTATIONS) for (const keyType of core.KEY_TYPES)
+    for (let steps = core.STEP_RANGE[0]; steps <= core.STEP_RANGE[1]; steps++) for (let wafers = core.WAFER_RANGE[0]; wafers <= core.WAFER_RANGE[1]; wafers++) {
+      const count = core.countKeyDiffers({ faces, orientation, keyType, steps, wafers });
+      assert.equal(count.total, count.perPlace ** wafers);
+      const base = core.countKeyDiffers({ faces: 'single', steps, wafers }).total;
+      // Up or down doubles each wafer only on a double-sided lock with free
+      // sides and a key cut on one edge per wafer: 2 to the power of the wafers.
+      const doubles = faces === 'double' && orientation === 'free' && keyType === 'split';
+      assert.equal(count.total, doubles ? base * 2 ** wafers : base);
+      assert.equal(count.sidesFree, faces === 'double' && orientation === 'free');
+      cases++;
+    }
+  assert.equal(cases, 2 * 2 * 2 * 4 * 4);
+});
+
+test('key differs from the geometry: which of the 32 ways up of this lock each key opens', () => {
+  // All 2^5 ways to put the five wafers in, with this model's steps.
+  const ways = [];
+  for (let m = 0; m < 32; m++) ways.push([0, 1, 2, 3, 4].map(i => (m >> i) & 1 ? 'down' : 'up'));
+  let splitOpens = 0;
+  for (const made of ways) for (const lock of ways) {
+    const cut = { type: 'split', sides: made };
+    const opens = core.sample(B, 1, cut, { sides: lock }).canTurn;
+    // A key cut on one edge per wafer opens only the lock it was cut for.
+    assert.equal(opens, made.join() === lock.join(), made + ' / ' + lock);
+    if (opens) splitOpens++;
+    // A reversible key with the same cuts opens all 32.
+    assert.equal(core.sample(B, 1, { type: 'reversible', sides: made }, { sides: lock }).canTurn, true);
+  }
+  // So 32 different keys for 32 locks with a split key, and one key for
+  // all 32 with a reversible key: 32 = 100,000 / 3,125.
+  assert.equal(splitOpens, 32);
+  assert.equal(core.countKeyDiffers({ orientation: 'free', keyType: 'split' }).total / core.countKeyDiffers({ orientation: 'free' }).total, 32);
+});
+
+test('a lock with one wafer changed', () => {
+  assert.deepEqual(core.changedLock('double', 2, {}), { sides: ['up', 'down', 'up', 'down', 'up'], windows: [3, 5, 2, 4, 3] });
+  assert.deepEqual(core.changedLock('double', 0, { flip: true }).sides, ['down', 'down', 'up', 'down', 'up']);
+  assert.deepEqual(core.changedLock('single', 1, { window: 1 }), { sides: ['up', 'up', 'up', 'up', 'up'], windows: [3, 1, 2, 4, 3] });
+  const split = { type: 'split', sides: core.SIDES };
+  // Upside down, each wafer of a split key rests on an uncut edge (5.5 high)
+  // and is pulled in too far: out = window - 5.5.
+  for (let i = 0; i < 5; i++) {
+    const w = core.sample(B, 1, split, core.changedLock('double', i, { flip: true })).wafers[i];
+    assert.equal(w.out, core.CORRECT[i] - 5.5);
+    assert.equal(w.blocker, 'opposite');
+    assert.ok(Math.abs(w.out) < core.GROOVE);
+    // Reversible: the same height on both edges, so it still lines up.
+    assert.equal(core.sample(B, 1, { type: 'reversible' }, core.changedLock('double', i, { flip: true })).allAligned, true);
+  }
+  // Another step: the original key no longer lines that wafer up.
+  const low = core.sample(B, 1, split, core.changedLock('double', 2, { window: 1 })).wafers[2];
+  assert.deepEqual([low.out, low.blocker], [-1, 'opposite']);
+  const high = core.sample(B, 1, split, core.changedLock('double', 2, { window: 5 })).wafers[2];
+  assert.deepEqual([high.out, high.blocker], [2, 'spring']);
+  // A key cut for a single-sided lock has every cut on its lower edge, and its upper edge is uncut.
+  const single = { type: 'split', sides: core.fixedSides('single', 5) };
+  assert.deepEqual(core.edgeProfile(B, 'upper', single), [{ x: 0, y: 5.5 }, { x: 124, y: 5.5 }, { x: 132, y: 0 }]);
+  assert.equal(core.sample(B, 1, single, { sides: single.sides }).canTurn, true);
+});
+
+test('bad counting input is refused', () => {
+  assert.throws(() => core.countKeyDiffers({ faces: 'triple' }), RangeError);
+  assert.throws(() => core.countKeyDiffers({ orientation: 'any' }), RangeError);
+  assert.throws(() => core.countKeyDiffers({ steps: 1 }), RangeError);
+  assert.throws(() => core.countKeyDiffers({ steps: 6 }), RangeError);
+  assert.throws(() => core.countKeyDiffers({ wafers: 2 }), RangeError);
+  assert.throws(() => core.countKeyDiffers({ wafers: 4.5 }), RangeError);
+  assert.throws(() => core.changedLock('double', 5, {}), RangeError);
+  assert.throws(() => core.changedLock('double', 0, { window: 0 }), RangeError);
+  assert.throws(() => core.sample(B, 1, { sides: ['up'] }), RangeError);
+  assert.throws(() => core.sample(B, 1, {}, { windows: [1, 2, 3, 4, 6] }), RangeError);
+});

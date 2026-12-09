@@ -103,7 +103,57 @@ test('the side view and the keyway view use the same points, for the kind and th
   assert.match(src, /keyShape\(svg, m\.key, keyX, base, sx, sy, \{[^}]*cut: m\.cut \}\)/);
   assert.match(src, /c\.keySection\(m\.key, c\.TIP \* \(1 - m\.insertion\), m\.cut\)/);
   assert.match(src, /c\.keySection\(m\.key, wafer\.x - translation, m\.cut\)/);
-  assert.match(src, /core\(\)\.sample\(key, insertion, cut\)/);
+  assert.match(src, /core\(\)\.sample\(key, insertion, cut, state\.lock\)/);
+});
+
+// Every node below svg whose data-part is part.
+function parts(svg, part) {
+  const out = [];
+  const walk = list => list.forEach(c => { if (c.attrs['data-part'] === part) out.push(c); walk(c.childNodes); });
+  walk(svg.childNodes);
+  return out;
+}
+
+test('the count chart has one column for each wafer and one cell for each way, with the rings of the two locks', () => {
+  const context = load(), c = context.WaferCore;
+  const draw = (options, extra) => {
+    const svg = node('svg');
+    context.WaferDiagrams.renderCount(svg, Object.assign({ count: c.countKeyDiffers(options), lang: 'ja' }, extra));
+    return svg;
+  };
+  // Double-sided, either way per wafer, split key: two sides of five steps.
+  let svg = draw({ orientation: 'free', keyType: 'split' }, { example: { sides: [...c.SIDES], windows: [...c.CORRECT] }, changed: { index: 2, side: 'down', window: 2 } });
+  assert.equal(parts(svg, 'count-column').length, 5);
+  assert.equal(parts(svg, 'count-cell').length, 50);
+  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), Array(5).fill('10通り'));
+  assert.equal(parts(svg, 'count-example').length, 5);
+  assert.equal(parts(svg, 'count-changed').length, 1);
+  // Reversible: the same cells, the downward ones pale; each wafer counts 5.
+  svg = draw({ orientation: 'free', keyType: 'reversible' }, {});
+  assert.equal(parts(svg, 'count-cell').length, 50);
+  assert.equal(parts(svg, 'count-side').filter(g => g.attrs.opacity).length, 5);
+  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), Array(5).fill('5通り'));
+  // Fixed up and down: one side per wafer, taking turns.
+  svg = draw({ steps: 3, wafers: 6 }, {});
+  assert.deepEqual(parts(svg, 'count-side').map(g => g.attrs['data-side']), ['up', 'down', 'up', 'down', 'up', 'down']);
+  assert.equal(parts(svg, 'count-cell').length, 18);
+  assert.equal(parts(svg, 'count-example').length, 0);
+  // Single-sided, in English.
+  svg = node('svg');
+  context.WaferDiagrams.renderCount(svg, { count: c.countKeyDiffers({ faces: 'single', steps: 2, wafers: 3 }), lang: 'en' });
+  assert.deepEqual(parts(svg, 'count-side').map(g => g.attrs['data-side']), ['up', 'up', 'up']);
+  assert.deepEqual(parts(svg, 'count-ways').map(t => t.textContent), ['2 ways', '2 ways', '2 ways']);
+});
+
+test('the front view draws another lock when one is given', () => {
+  const context = load(), c = context.WaferCore;
+  const svg = node('svg');
+  const lock = c.changedLock('double', 0, { flip: true });
+  context.WaferDiagrams.renderFront(svg, { key: [...c.CORRECT], cut: { type: 'split', sides: [...c.SIDES] }, lock, insertion: 1, angle: 0, selected: 0, lang: 'ja', showBlockers: true, heading: '1番の板' });
+  assert.equal(parts(svg, 'front-heading')[0].textContent, '1番の板');
+  // Upside down, wafer 1 rests on the uncut upper edge and is pulled in too far.
+  assert.equal(parts(svg, 'wafer-front')[0].attrs['data-out'], '-2.5');
+  assert.equal(parts(svg, 'blocking-mark').length, 1);
 });
 
 test('the key has no wide invisible outline that could show around the neck', () => {

@@ -79,7 +79,8 @@
     const key = state.key || core().CORRECT;
     // cut: the kind of key and whether it goes in upside down.
     const cut = core().validateCut(state.cut);
-    return { key: key, insertion: insertion, cut: cut, wafers: core().sample(key, insertion, cut).wafers };
+    // lock: another lock than this model's (one wafer changed), when given.
+    return { key: key, insertion: insertion, cut: cut, wafers: core().sample(key, insertion, cut, state.lock).wafers };
   }
 
   // Half heights of the shoulder and the neck of the key (the blank is
@@ -323,7 +324,8 @@
     const labelSize = tight ? 24 : 23;
     const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };
     if (tight) svg.setAttribute('viewBox', '0 4 500 400');
-    text(svg, 20, 32, en ? 'Wafer ' + (selected + 1) + ' · ' + Math.round(angle) + '°' : (selected + 1) + '番の板　' + Math.round(angle) + '°', { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'front-heading' });
+    // heading: a heading of its own (the views that compare two locks).
+    text(svg, 20, 32, state.heading || (en ? 'Wafer ' + (selected + 1) + ' · ' + Math.round(angle) + '°' : (selected + 1) + '番の板　' + Math.round(angle) + '°'), { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'front-heading' });
 
     // The housing, its grooves, and the plug: the same as in the keyway view.
     const moving = faceBase(svg, angle, false);
@@ -536,5 +538,56 @@
     tag(382, [en ? 'Housing' : '外筒'], 'label-keyway-housing', [KX(-10), KY(-13)]);
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway });
+  // How the key differs are counted: one column for each wafer, with a cell
+  // for every way that wafer can be made (its up or down, and its step).
+  // state.count: the result of core.countKeyDiffers. state.example: this
+  // model's lock (drawn as rings) when the counting has five wafers and five
+  // steps. state.changed: { index, side, window } for the lock with one
+  // wafer changed (a dashed ring).
+  const COUNT = Object.freeze({ width: 560, height: 300, top: 76, cell: 34, gap: 18 });
+  function renderCount(svg, state) {
+    const count = state.count, en = state.lang === 'en';
+    const r = count.options.wafers, steps = count.options.steps;
+    const colW = Math.min(100, (COUNT.width - 40 - (r - 1) * COUNT.gap) / r);
+    const left = (COUNT.width - r * colW - (r - 1) * COUNT.gap) / 2;
+    const columns = count.sidesFree ? ['up', 'down'] : null;
+    reset(svg, COUNT.width, COUNT.height,
+      en ? 'The ways each wafer can be made' : '板ごとの選び方の図',
+      en ? 'One column for each wafer, with one cell for each way it can be made. Up or down, and the step.' : '板ごとに1列で、選べる組み合わせを1マスずつ並べています。上に出すか下に出すかと、段の数です。');
+    // Pale cells: ways of building the lock that the key cannot tell apart.
+    const pale = count.sidesFree && count.sideChoices === 1;
+    for (let i = 0; i < r; i += 1) {
+      const x = left + i * (colW + COUNT.gap);
+      const g = el(svg, 'g', { 'data-part': 'count-column', 'data-wafer': i + 1, 'data-ways': count.perPlace });
+      el(g, 'circle', { cx: n(x + colW / 2), cy: 24, r: 15, fill: C.bg, stroke: C.selected, 'stroke-width': 1.4 });
+      text(g, x + colW / 2, 31, String(i + 1), { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700 });
+      const sides = columns || [count.sides[i]];
+      const subW = (colW - (sides.length - 1) * 4) / sides.length;
+      sides.forEach(function (side, j) {
+        const sx = x + j * (subW + 4), faded = pale && side === 'down';
+        const sub = el(g, 'g', Object.assign({ 'data-part': 'count-side', 'data-side': side }, faded ? { opacity: .45 } : {}));
+        // ▲ up, ▼ down, in the colors of the wafers.
+        const mid = sx + subW / 2;
+        el(sub, 'path', { d: side === 'up' ? 'M ' + n(mid - 8) + ' 62 L ' + n(mid + 8) + ' 62 L ' + n(mid) + ' 48 Z' : 'M ' + n(mid - 8) + ' 48 L ' + n(mid + 8) + ' 48 L ' + n(mid) + ' 62 Z', fill: side === 'up' ? C.up : C.down, stroke: side === 'up' ? C.upEdge : C.downEdge, 'stroke-width': 1.2 });
+        for (let k = 1; k <= steps; k += 1) {
+          const y = COUNT.top + (k - 1) * COUNT.cell;
+          el(sub, 'rect', Object.assign({ x: n(sx), y: y, width: n(subW), height: COUNT.cell - 4, rx: 4, fill: side === 'up' ? '#d9e8f5' : '#f8e4cc', stroke: side === 'up' ? C.upEdge : C.downEdge, 'stroke-width': 1, 'data-part': 'count-cell', 'data-step': k }, faded ? { 'stroke-dasharray': '4 3' } : {}));
+          text(sub, mid, y + 22, String(k), { 'text-anchor': 'middle', 'font-size': 18, fill: C.text });
+        }
+      });
+      const ring = function (mark, side, step, part) {
+        if (!mark || step > steps) return;
+        const j = columns ? columns.indexOf(side) : side === sides[0] ? 0 : -1;
+        if (j < 0) return;
+        const sx = x + j * (subW + 4), y = COUNT.top + (step - 1) * COUNT.cell;
+        el(g, 'rect', Object.assign({ x: n(sx - 3), y: y - 3, width: n(subW + 6), height: COUNT.cell + 2, rx: 6, fill: 'none', 'stroke-width': 3, 'data-part': part }, mark));
+      };
+      if (state.example) ring({ stroke: C.text }, state.example.sides[i], state.example.windows[i], 'count-example');
+      if (state.example && state.changed && state.changed.index === i) ring({ stroke: C.blocked, 'stroke-dasharray': '5 3' }, state.changed.side, state.changed.window, 'count-changed');
+      text(g, x + colW / 2, 284, en ? count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-ways' });
+      if (i) text(svg, x - COUNT.gap / 2, 284, '×', { 'text-anchor': 'middle', 'font-size': 20, fill: C.muted });
+    }
+  }
+
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount });
 }(typeof globalThis === 'object' ? globalThis : this));

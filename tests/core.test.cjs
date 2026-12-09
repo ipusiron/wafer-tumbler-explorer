@@ -1,0 +1,210 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+const core = require('../core.js');
+
+const B = [3, 5, 2, 4, 3];
+// The key cut on one edge per wafer (the default is the reversible key).
+const SPLIT = { type: 'split' };
+
+function closeList(actual, expected, description) {
+  assert.equal(actual.length, expected.length, description);
+  actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-9,
+    `${description} [${i}]: expected ${expected[i]}, got ${value}`));
+}
+
+test('the model values', () => {
+  assert.deepEqual(core.CORRECT, [3, 5, 2, 4, 3]);
+  assert.deepEqual(core.WINDOWS, [3, 5, 2, 4, 3]);
+  assert.deepEqual(core.POSITIONS, [24, 48, 72, 96, 120]);
+  assert.deepEqual(core.SIDES, ['up', 'down', 'up', 'down', 'up']);
+  assert.deepEqual([core.R, core.WAFER, core.WINDOW_HEIGHT, core.REST, core.GROOVE, core.SPRING_BASE, core.TURN, core.TIP, core.CUT_FLAT],
+    [12, 24, 12, 2, 4, 6, 90, 132, 4]);
+  assert.deepEqual(core.POSITIONS.map((x, i) => core.edgeOf(i)), ['lower', 'upper', 'lower', 'upper', 'lower']);
+});
+
+test('key cut on one edge per wafer: each edge of key B is cut only for the wafers it touches', () => {
+  const pairs = points => points.map(point => [point.x, point.y]);
+  // The blank is 5.5 high; each cut has a flat bottom (±4) and slopes 2 wide
+  // per step of depth; between cuts the edge stays at 5.5.
+  assert.deepEqual(pairs(core.edgeProfile(B, 'lower', SPLIT)), [[0, 5.5], [15, 5.5], [20, 3], [28, 3], [33, 5.5], [61, 5.5], [68, 2], [76, 2], [83, 5.5], [111, 5.5], [116, 3], [124, 3], [132, 0]]);
+  assert.deepEqual(pairs(core.edgeProfile(B, 'upper', SPLIT)), [[0, 5.5], [43, 5.5], [44, 5], [52, 5], [53, 5.5], [89, 5.5], [92, 4], [100, 4], [103, 5.5], [124, 5.5], [132, 0]]);
+  // Keys A and C differ from B only in the cut for wafer 3 (lower edge).
+  assert.deepEqual(pairs(core.edgeProfile([3, 5, 1, 4, 3], 'lower', SPLIT)).slice(5, 9), [[59, 5.5], [68, 1], [76, 1], [85, 5.5]]);
+  assert.deepEqual(pairs(core.edgeProfile([3, 5, 3, 4, 3], 'lower', SPLIT)).slice(5, 9), [[63, 5.5], [68, 3], [76, 3], [81, 5.5]]);
+  assert.deepEqual(core.edgeProfile([3, 5, 1, 4, 3], 'upper', SPLIT), core.edgeProfile(B, 'upper', SPLIT));
+  // Where a wafer of the other edge sits, the edge is at full height.
+  for (const [edge, xs] of [['lower', [48, 96]], ['upper', [24, 72, 120]]]) {
+    for (const x of xs) assert.equal(core.heightAt([1, 1, 1, 1, 1], edge, x, SPLIT), core.BLADE, edge + ' ' + x);
+  }
+  assert.throws(() => core.edgeProfile(B, 'middle'), RangeError);
+  assert.throws(() => core.edgeProfile([3, 5, 2, 4], 'lower'), TypeError);
+  assert.throws(() => core.edgeProfile([3, 5, 2, 4, 6], 'lower'), RangeError);
+  assert.equal(core.heightAt(B, 'lower', 72), 2);
+  assert.equal(core.heightAt(B, 'upper', 140), 0);
+});
+
+// Reference cases worked out by hand.
+const cases = [
+  { name: 'no key', key: B, p: 0, out: [2, 2, 2, 2, 2], count: 0, turn: false,
+    grooves: ['up', 'down', 'up', 'down', 'up'], blockers: ['spring', 'spring', 'spring', 'spring', 'spring'], springs: [8, 8, 8, 8, 8] },
+  { name: 'key B (fits)', key: B, p: 1, out: [0, 0, 0, 0, 0], count: 5, turn: true,
+    grooves: [null, null, null, null, null], blockers: [null, null, null, null, null], springs: [6, 6, 6, 6, 6] },
+  { name: 'key A (cut 3 low)', key: [3, 5, 1, 4, 3], p: 1, out: [0, 0, 1, 0, 0], count: 4, turn: false,
+    grooves: [null, null, 'up', null, null], blockers: [null, null, 'spring', null, null], springs: [6, 6, 7, 6, 6] },
+  { name: 'key C (cut 3 high)', key: [3, 5, 3, 4, 3], p: 1, out: [0, 0, -1, 0, 0], count: 4, turn: false,
+    grooves: [null, null, 'down', null, null], blockers: [null, null, 'opposite', null, null], springs: [6, 6, 5, 6, 6] },
+  { name: 'cut 2 low', key: [3, 4, 2, 4, 3], p: 1, out: [0, 1, 0, 0, 0], count: 4, turn: false,
+    grooves: [null, 'down', null, null, null], blockers: [null, 'spring', null, null, null], springs: [6, 7, 6, 6, 6] },
+  { name: 'cut 4 high', key: [3, 5, 2, 5, 3], p: 1, out: [0, 0, 0, -1, 0], count: 4, turn: false,
+    grooves: [null, null, null, 'up', null], blockers: [null, null, null, 'opposite', null], springs: [6, 6, 6, 5, 6] },
+  { name: 'all 1', key: [1, 1, 1, 1, 1], p: 1, out: [2, 2, 1, 2, 2], count: 0, turn: false,
+    grooves: ['up', 'down', 'up', 'down', 'up'], blockers: ['spring', 'spring', 'spring', 'spring', 'spring'], springs: [8, 8, 7, 8, 8],
+    touching: [true, false, true, false, true] },
+  { name: 'all 5', key: [5, 5, 5, 5, 5], p: 1, out: [-2, 0, -3, -1, -2], count: 1, turn: false,
+    grooves: ['down', null, 'down', 'up', 'down'], blockers: ['opposite', null, 'opposite', 'opposite', 'opposite'], springs: [4, 6, 3, 5, 4] },
+  // Partway in, the uncut parts of the blade (5.5) pass under the wafers
+  // and pull them further in than any cut does (worked out by hand from the
+  // profiles above).
+  { name: 'key B halfway (cut on one edge per wafer)', key: B, p: 0.5, cut: SPLIT, out: [-2.5, -0.5, 2, 2, 2], count: 0, turn: false,
+    touching: [true, true, false, false, false] },
+  { name: 'key B at 90% (cut on one edge per wafer)', key: B, p: 0.9, cut: SPLIT, out: [-2.5, -0.5, -3.5, -1.5, 2], count: 0, turn: false,
+    grooves: ['down', 'up', 'down', 'up', 'up'] },
+  // Upside down, a key cut on one side per wafer brings its uncut parts
+  // (5.5) under every wafer: all five are pulled too far, each into the
+  // groove on the side away from its spring.
+  { name: 'key B upside down (cut on one side per wafer)', key: B, p: 1, cut: { type: 'split', flipped: true }, out: [-2.5, -0.5, -3.5, -1.5, -2.5], count: 0, turn: false,
+    grooves: ['down', 'up', 'down', 'up', 'down'], blockers: ['opposite', 'opposite', 'opposite', 'opposite', 'opposite'] },
+  { name: 'key A upside down (cut on one side per wafer)', key: [3, 5, 1, 4, 3], p: 1, cut: { type: 'split', flipped: true }, out: [-2.5, -0.5, -3.5, -1.5, -2.5], count: 0, turn: false },
+  // A reversible key has the same cuts on both edges.
+  { name: 'reversible key B', key: B, p: 1, cut: { type: 'reversible' }, out: [0, 0, 0, 0, 0], count: 5, turn: true },
+  { name: 'reversible key B upside down', key: B, p: 1, cut: { type: 'reversible', flipped: true }, out: [0, 0, 0, 0, 0], count: 5, turn: true },
+  { name: 'reversible key A', key: [3, 5, 1, 4, 3], p: 1, cut: { type: 'reversible' }, out: [0, 0, 1, 0, 0], count: 4, turn: false,
+    grooves: [null, null, 'up', null, null] },
+  { name: 'reversible key A upside down', key: [3, 5, 1, 4, 3], p: 1, cut: { type: 'reversible', flipped: true }, out: [0, 0, 1, 0, 0], count: 4, turn: false },
+  { name: 'reversible key C upside down', key: [3, 5, 3, 4, 3], p: 1, cut: { type: 'reversible', flipped: true }, out: [0, 0, -1, 0, 0], count: 4, turn: false,
+    grooves: [null, null, 'down', null, null] },
+  { name: 'reversible key B halfway', key: B, p: 0.5, cut: { type: 'reversible' }, out: [-2, 1, 2, 2, 2], count: 0, turn: false }
+];
+
+// A case with no kind given uses the default (the reversible key). With no
+// key or all the way in, the wafers rest on the same cuts with either kind,
+// so those cases are checked with the key cut on one edge per wafer too.
+const expanded = cases.flatMap(fixture => fixture.cut ? [fixture] : [fixture, { ...fixture, name: fixture.name + ' (cut on one edge per wafer)', cut: SPLIT }]);
+for (const fixture of expanded) {
+  test('expected values: ' + fixture.name, () => {
+    if (!fixture.cut) assert.ok(fixture.p === 0 || fixture.p === 1, 'a case partway in names its kind of key');
+    const state = core.sample(fixture.key, fixture.p, fixture.cut);
+    closeList(state.wafers.map(w => w.out), fixture.out, 'out');
+    assert.deepEqual(state.wafers.map(w => w.index), [1, 2, 3, 4, 5]);
+    assert.equal(state.alignedCount, fixture.count);
+    assert.equal(state.allAligned, fixture.count === 5);
+    assert.equal(state.canTurn, fixture.turn);
+    if (fixture.grooves) assert.deepEqual(state.wafers.map(w => w.groove), fixture.grooves);
+    if (fixture.blockers) assert.deepEqual(state.wafers.map(w => w.blocker), fixture.blockers);
+    if (fixture.springs) closeList(state.wafers.map(w => w.springLength), fixture.springs, 'spring');
+    if (fixture.touching) assert.deepEqual(state.wafers.map(w => w.touching), fixture.touching);
+    // The center follows the side the wafer sticks out to.
+    state.wafers.forEach(w => assert.ok(Math.abs(w.center - (w.side === 'up' ? w.out : -w.out)) < 1e-12));
+  });
+}
+
+test('key B halfway: wafers 1 and 2 ride on the uncut blade', () => {
+  const state = core.sample(B, 0.5, SPLIT);
+  assert.deepEqual(state.wafers.map(w => w.contactHeight), [5.5, 5.5, 0, 0, 0]);
+});
+
+test('key B at 90%: wafer 3 is pulled past the center on the way in', () => {
+  const w = core.sample(B, 0.9, SPLIT).wafers[2];
+  assert.equal(w.blocker, 'opposite');
+  assert.ok(w.out < 0);
+});
+
+// Every key (3,125) at many insertion steps.
+function everyKey(fn) {
+  for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (let c = 1; c <= 5; c++)
+    for (let d = 1; d <= 5; d++) for (let e = 1; e <= 5; e++) fn([a, b, c, d, e]);
+}
+const STEPS = Array.from({ length: 67 }, (_, i) => i / 66).concat([0.25, 0.5, 0.75, 0.999]);
+
+test('the two kinds of key: edges, upside down, and the same points for any one key', () => {
+  const pairs = points => points.map(point => [point.x, point.y]);
+  // Reversible: both edges have all five cuts; upside down it is the same key.
+  const reversible = [[0, 5.5], [15, 5.5], [20, 3], [28, 3], [33, 5.5], [43, 5.5], [44, 5], [52, 5], [53, 5.5], [61, 5.5], [68, 2], [76, 2], [83, 5.5], [89, 5.5], [92, 4], [100, 4], [103, 5.5], [111, 5.5], [116, 3], [124, 3], [132, 0]];
+  for (const edge of ['lower', 'upper']) for (const flipped of [false, true]) {
+    assert.deepEqual(pairs(core.edgeProfile(B, edge, { type: 'reversible', flipped })), reversible, edge + ' ' + flipped);
+  }
+  // Neighbouring deep cuts: their slopes meet in a point below the blank.
+  assert.deepEqual(pairs(core.edgeProfile([1, 1, 1, 1, 1], 'lower', { type: 'reversible' })).slice(0, 7), [[0, 5.5], [11, 5.5], [20, 1], [28, 1], [36, 5], [44, 1], [52, 1]]);
+  // Seen from the front: the blade fits through the keyway, wards included.
+  const outline = core.keywayOutline();
+  assert.equal(outline.length, 12);
+  assert.ok(core.KEY_HALF_THICKNESS < core.KEYWAY.halfWidth - core.KEYWAY.ward);
+  assert.ok(core.BLADE < core.KEYWAY.halfHeight && core.KEYWAY.halfHeight < core.R && core.R + core.GROOVE < core.HOUSING);
+  assert.deepEqual(core.keySection(B, 0), { left: -1.6, right: 1.6, top: 5.5, bottom: -5.5 });
+  assert.deepEqual(core.keySection(B, 72, SPLIT), { left: -1.6, right: 1.6, top: 5.5, bottom: -2 });
+  assert.deepEqual(core.keySection(B, 72), { left: -1.6, right: 1.6, top: 2, bottom: -2 });
+  assert.equal(core.keySection(B, 132), null);
+  // Cut on one side per wafer: upside down, the edges change places.
+  assert.deepEqual(core.edgeProfile(B, 'lower', { type: 'split', flipped: true }), core.edgeProfile(B, 'upper', SPLIT));
+  assert.deepEqual(core.edgeProfile(B, 'upper', { type: 'split', flipped: true }), core.edgeProfile(B, 'lower', SPLIT));
+  // The default is the reversible key, the right way up.
+  assert.deepEqual(core.edgeProfile(B, 'lower'), core.edgeProfile(B, 'lower', { type: 'reversible', flipped: false }));
+  assert.deepEqual(core.validateCut(), { type: 'reversible', flipped: false });
+  assert.throws(() => core.edgeProfile(B, 'lower', { type: 'double' }), RangeError);
+  assert.throws(() => core.edgeProfile(B, 'lower', { flipped: 'yes' }), TypeError);
+});
+
+for (const [name, cut, openers] of [
+  ['cut on one side per wafer', { type: 'split', flipped: false }, 1],
+  ['cut on one side per wafer, upside down', { type: 'split', flipped: true }, 0],
+  ['reversible', { type: 'reversible', flipped: false }, 1],
+  ['reversible, upside down', { type: 'reversible', flipped: true }, 1]
+]) test('invariants over all 3,125 keys and many insertion steps: ' + name, () => {
+  let checked = 0, fits = 0;
+  everyKey(key => {
+    const profiles = { lower: core.edgeProfile(key, 'lower', cut), upper: core.edgeProfile(key, 'upper', cut) };
+    for (const p of STEPS) {
+      const state = core.sampleOn(profiles, core.TIP, p);
+      const translation = core.TIP * (p - 1);
+      state.wafers.forEach((w, i) => {
+        // The end stays inside the groove, and the spring is never crushed.
+        // (The uncut blade, 5.5 high, pulls wafer 3 in by up to 3.5.)
+        assert.ok(Math.abs(w.out) <= 3.5 + 1e-9 && Math.abs(w.out) < core.GROOVE, key + ' ' + p);
+        assert.ok(w.springLength > 0);
+        // The other edge passes through the window without touching it.
+        assert.ok((w.window - w.out) + w.otherHeight < core.WINDOW_HEIGHT, key + ' ' + p + ' wafer ' + (i + 1));
+        // A wafer the key has not reached stays where its spring holds it.
+        if (core.POSITIONS[i] - translation > core.TIP) {
+          assert.equal(w.out, core.REST);
+          assert.equal(w.touching, false);
+        }
+        assert.equal(w.aligned, w.groove === null);
+      });
+      if (p !== 1) assert.equal(state.canTurn, false);
+      checked++;
+    }
+    if (core.sample(key, 1, cut).canTurn) fits++;
+  });
+  assert.equal(checked, 3125 * STEPS.length);
+  // Only one key of the 3,125 opens this lock (none when a key cut on one
+  // side per wafer goes in upside down).
+  assert.equal(fits, openers);
+  assert.equal(core.sample(B, 1, cut).canTurn, openers === 1);
+});
+
+test('the model has no randomness and makes no requests', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8');
+  assert.doesNotMatch(source, /Math\.random|fetch\(|XMLHttpRequest/);
+  assert.equal(JSON.stringify(core.sample(B, 0.37)), JSON.stringify(core.sample(B, 0.37)));
+});
+
+test('bad input is refused', () => {
+  assert.throws(() => core.sample(B, 1.1), RangeError);
+  assert.throws(() => core.sample(B, NaN), RangeError);
+  assert.throws(() => core.sampleOn({ lower: [] }, 132, 1), TypeError);
+  assert.throws(() => core.heightAt(B, 'lower', Infinity), TypeError);
+});

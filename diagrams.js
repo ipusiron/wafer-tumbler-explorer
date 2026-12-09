@@ -1,0 +1,540 @@
+(function (root) {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const C = Object.freeze({
+    bg: 'var(--diagram-bg, #ffffff)', text: 'var(--diagram-text, #172e36)',
+    muted: 'var(--diagram-muted, #4b6169)', housing: 'var(--diagram-housing, #dce5e9)',
+    plug: 'var(--diagram-plug, #f2f6f7)', chamber: 'var(--diagram-chamber, #ffffff)',
+    stroke: 'var(--diagram-stroke, #637b86)', up: '#4788c2', upEdge: '#245578',
+    down: '#e49a4b', downEdge: '#81501d', key: '#e6be5b', keyEdge: '#6f5010', keyPale: '#e9d8a6',
+    hatch: '#8a9ba3', spring: '#6b7a82',
+    shear: '#7753a3', good: '#087767', goodEdge: '#04483f', selected: '#075f76', blocked: '#a94025'
+  });
+  // Visible windows of the side view: the lock with the end of the blade for
+  // narrow layouts, and the whole key for wide ones.
+  // tall: on the narrowest screens the strip of numbers is deeper, so each
+  // number is still a full-size tap target.
+  const KEY_VIEW = Object.freeze({ crop: '362 14 562 396', tall: '362 14 562 416', full: '-110 14 1110 396' });
+  const KEY_LABEL = 23;
+  // The strip of numbers starts below the housing, so a touch on the key is
+  // never taken for a number.
+  const NUMBER_STRIP_TOP = 338;
+  const NUMBER_Y = 374;
+  let titleSequence = 0;
+
+  function core() { return root.WaferCore; }
+  function n(value) { return Number(value.toFixed(3)); }
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || 0)); }
+  function el(parent, tag, attrs, content) {
+    const node = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, String(attrs[key])); });
+    if (content !== undefined) node.textContent = content;
+    parent.appendChild(node);
+    return node;
+  }
+  function text(parent, x, y, content, extra) {
+    return el(parent, 'text', Object.assign({ x: n(x), y: n(y), fill: C.text, 'font-size': 18 }, extra), content);
+  }
+  function line(parent, x1, y1, x2, y2, extra) {
+    return el(parent, 'line', Object.assign({ x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), stroke: C.stroke, 'stroke-width': 2 }, extra));
+  }
+  function reset(svg, width, height, title, description, preserved) {
+    // preserved: one node, or a list of nodes, kept in place (and so keeping
+    // their listeners, pointer capture, and keyboard focus).
+    const kept = (Array.isArray(preserved) ? preserved : [preserved]).filter(Boolean);
+    if (kept.length) {
+      Array.from(svg.childNodes).forEach(function (node) { if (kept.indexOf(node) < 0) node.remove(); });
+    } else svg.replaceChildren();
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('font-family', "Meiryo, 'Yu Gothic', sans-serif");
+    const titleId = 'wafer-diagram-title-' + (++titleSequence);
+    svg.setAttribute('aria-labelledby', titleId);
+    el(svg, 'title', { id: titleId }, title);
+    if (description) el(svg, 'desc', {}, description);
+    el(svg, 'rect', { width: width, height: height, fill: C.bg });
+  }
+  // A coil spring drawn as a zigzag between top and bottom (top < bottom).
+  function spring(parent, x, top, bottom, halfWidth) {
+    const span = bottom - top;
+    const steps = 10;
+    const points = [[x, top], [x, top + span * .08]];
+    for (let i = 1; i < steps; i += 1) {
+      points.push([x + (i % 2 ? -halfWidth : halfWidth), top + span * (.08 + .84 * i / steps)]);
+    }
+    points.push([x, top + span * .92], [x, bottom]);
+    return el(parent, 'polyline', { points: points.map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' '), fill: 'none', stroke: C.spring, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'data-part': 'spring' });
+  }
+  // Diagonal lines that mark a groove in the housing.
+  function hatch(svg, id) {
+    const defs = el(svg, 'defs', {});
+    const pattern = el(defs, 'pattern', { id: id, patternUnits: 'userSpaceOnUse', width: 9, height: 9 });
+    el(pattern, 'rect', { width: 9, height: 9, fill: C.chamber });
+    el(pattern, 'path', { d: 'M -1 10 L 10 -1 M -1 1 L 1 -1 M 8 10 L 10 8', stroke: C.hatch, 'stroke-width': 1.4 });
+    return 'url(#' + id + ')';
+  }
+  function model(state) {
+    const insertion = clamp(state.insertion, 0, 1);
+    const key = state.key || core().CORRECT;
+    // cut: the kind of key and whether it goes in upside down.
+    const cut = core().validateCut(state.cut);
+    return { key: key, insertion: insertion, cut: cut, wafers: core().sample(key, insertion, cut).wafers };
+  }
+
+  // Half heights of the shoulder and the neck of the key (the blank is
+  // core.BLADE). The keyway is core.KEYWAY.halfHeight on each side of the middle.
+  const SHOULDER = 6.6, NECK = 4.2;
+  // A double-bitted key: cuts on the upper and the lower edge of the blade.
+  // center: where height 0 (the middle of the blade) is drawn.
+  function keyShape(parent, key, x, center, sx, sy, options) {
+    const shape = options.existing || el(parent, 'g', { 'data-part': options.part || 'key-shape' });
+    const part = function (tag, name, attributes) {
+      const existing = shape.querySelector('[data-part="' + name + '"]');
+      if (!existing) return el(shape, tag, Object.assign({ 'data-part': name }, attributes));
+      Object.keys(attributes).forEach(function (k) { existing.setAttribute(k, String(attributes[k])); });
+      return existing;
+    };
+    const c = core();
+    // The same points as the core, for the kind of key and the way up it goes in.
+    const upper = c.edgeProfile(key, 'upper', options.cut);
+    const lower = c.edgeProfile(key, 'lower', options.cut);
+    const tip = c.TIP;
+    const xAt = function (p) { return n(x + p * sx); };
+    const yAt = function (p) { return n(center - p * sy); };
+    // The two edges above are exactly the core profiles. Bow, neck and
+    // shoulder are outside x=0, so they never alter the sampled heights.
+    // Bow dimensions use sx on both axes to avoid distorting the key head.
+    const top = upper.map(function (p, i) { return (i ? 'L ' : 'M ') + xAt(p.x) + ' ' + yAt(p.y); }).join(' ');
+    const bottom = lower.slice(0, -1).reverse().map(function (p) { return 'L ' + xAt(p.x) + ' ' + yAt(-p.y); }).join(' ');
+    const bowLeft = xAt(-62), bowRight = xAt(-12), bowCenterY = yAt(0);
+    const bowTop = n(bowCenterY - 25 * sx), bowBottom = n(bowCenterY + 25 * sx);
+    const corner = 10 * sx;
+    // From the blade: the shoulder (wider than the keyway, so it stops the
+    // key at the face of the lock), a straight neck, then the bow. Only
+    // straight lines and the rounded corners of the bow.
+    const outline = top + ' ' + bottom +
+      ' L ' + xAt(0) + ' ' + yAt(-SHOULDER) +
+      ' L ' + xAt(-3) + ' ' + yAt(-SHOULDER) +
+      ' L ' + xAt(-3) + ' ' + yAt(-NECK) +
+      ' L ' + bowRight + ' ' + yAt(-NECK) +
+      ' L ' + bowRight + ' ' + n(bowBottom - corner) +
+      ' Q ' + bowRight + ' ' + bowBottom + ' ' + n(bowRight - corner) + ' ' + bowBottom +
+      ' L ' + n(bowLeft + corner) + ' ' + bowBottom +
+      ' Q ' + bowLeft + ' ' + bowBottom + ' ' + bowLeft + ' ' + n(bowBottom - corner) +
+      ' L ' + bowLeft + ' ' + n(bowTop + corner) +
+      ' Q ' + bowLeft + ' ' + bowTop + ' ' + n(bowLeft + corner) + ' ' + bowTop +
+      ' L ' + n(bowRight - corner) + ' ' + bowTop +
+      ' Q ' + bowRight + ' ' + bowTop + ' ' + bowRight + ' ' + n(bowTop + corner) +
+      ' L ' + bowRight + ' ' + yAt(NECK) +
+      ' L ' + xAt(-3) + ' ' + yAt(NECK) +
+      ' L ' + xAt(-3) + ' ' + yAt(SHOULDER) +
+      ' L ' + xAt(0) + ' ' + yAt(SHOULDER) + ' Z';
+    part('path', 'key-blade', {
+      d: outline, fill: C.key, stroke: C.keyEdge, 'stroke-width': options.small ? 1.1 : 2, 'stroke-linejoin': 'round',
+      'data-shoulder-x': xAt(0), 'data-tip-x': xAt(tip), 'data-tip-y': yAt(0)
+    });
+    part('circle', 'key-bow-hole', { cx: xAt(-48), cy: bowCenterY, r: 7 * sx, fill: C.bg, stroke: C.keyEdge, 'stroke-width': options.small ? .8 : 1.5 });
+    part('line', 'key-groove', { x1: xAt(3), y1: yAt(0), x2: xAt(tip - 14), y2: yAt(0), stroke: '#b48b32', 'stroke-width': options.small ? .65 : 1.3 });
+    if (options.draggable) {
+      shape.setAttribute('class', 'key-drag-target');
+      shape.setAttribute('data-key-drag', 'true');
+      shape.setAttribute('data-key-interactive', String(Boolean(options.interactive)));
+      shape.setAttribute('aria-disabled', String(!options.interactive));
+      // The key itself (blade, neck, and bow) takes a touch. The blade alone is thinner than a finger on a narrow screen. This
+      // band covers the blade and a little above and below it.
+      part('rect', 'key-hit-band', { x: xAt(-3), y: yAt(9), width: n((tip + 3) * sx), height: n(18 * sy), fill: 'transparent', 'pointer-events': 'all', 'data-key-drag': 'true', 'data-key-interactive': String(Boolean(options.interactive)), 'aria-hidden': 'true' });
+    }
+    return shape;
+  }
+
+  function crossBadge(parent, x, y, radius, part) {
+    const badge = el(parent, 'g', { 'data-part': part, 'aria-hidden': 'true' });
+    const arm = radius * .45;
+    el(badge, 'circle', { cx: n(x), cy: n(y), r: radius, fill: C.blocked, stroke: '#ffffff', 'stroke-width': 1.5 });
+    line(badge, x - arm, y - arm, x + arm, y + arm, { stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+    line(badge, x - arm, y + arm, x + arm, y - arm, { stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
+    return badge;
+  }
+
+  // One wafer seen from the side: a band from one end to the other, cut
+  // where the window is, so the key can pass.
+  function waferSide(parent, x, Y, wafer, halfWidth) {
+    const c = core();
+    const bottomEnd = wafer.center - c.R, topEnd = wafer.center + c.R;
+    // The window, in heights: for a wafer that sticks out upward, its lower
+    // edge is where the key touches; for one that sticks out downward, its
+    // upper edge.
+    const windowLow = wafer.side === 'up' ? wafer.out - wafer.window : wafer.window - wafer.out - c.WINDOW_HEIGHT;
+    const windowHigh = windowLow + c.WINDOW_HEIGHT;
+    const fill = wafer.side === 'up' ? C.up : C.down, edge = wafer.side === 'up' ? C.upEdge : C.downEdge;
+    const group = el(parent, 'g', { 'data-part': 'wafer', 'data-side': wafer.side });
+    [[topEnd, windowHigh], [windowLow, bottomEnd]].forEach(function (span) {
+      el(group, 'rect', { x: n(x - halfWidth), y: n(Y(span[0])), width: halfWidth * 2, height: n(Y(span[1]) - Y(span[0])), rx: 2, fill: fill, stroke: edge, 'stroke-width': 1.6 });
+    });
+    return group;
+  }
+
+  function renderSide(svg, state) {
+    const c = core();
+    const m = model(state);
+    const en = state.lang === 'en';
+    const previousKey = svg.querySelector('[data-part="key-shape"]');
+    const rotated = clamp(state.angle, 0, c.TURN) > 0;
+    const x0 = 492, base = 190, sx = 3, sy = 8;
+    const selected = Number(state.selected || 0);
+    // The chosen wafer is framed only while that choice is on screen.
+    const marked = state.markSelected !== false;
+    const X = function (x) { return x0 + x * sx; };
+    const Y = function (y) { return base - y * sy; };
+    reset(svg, 1000, 430,
+      en ? 'Five wafers seen from the side' : '5枚の板を横から見た図',
+      en ? 'The key enters from the left. Wafers 1, 3, and 5 stick out upward and touch the lower edge of the key. Wafers 2 and 4 stick out downward and touch its upper edge.' : '左から鍵が入ります。1・3・5番の板は上に出ていて、鍵の下の縁に当たります。2・4番の板は下に出ていて、鍵の上の縁に当たります。', previousKey);
+    svg.setAttribute('role', 'group');
+    // Narrow layouts show the lock and what is just outside it, so the wafers
+    // stay large. Everything is drawn in both cases; only the window differs.
+    const cropped = state.crop !== false;
+    const tall = cropped && Boolean(state.tall);
+    svg.setAttribute('viewBox', tall ? KEY_VIEW.tall : cropped ? KEY_VIEW.crop : KEY_VIEW.full);
+    svg.setAttribute('data-window', cropped ? 'crop' : 'full');
+    const background = svg.querySelector(':scope > rect');
+    background.setAttribute('x', '-110');
+    background.setAttribute('width', '1110');
+    svg.setAttribute('data-key-scale-x', sx);
+    svg.setAttribute('data-key-travel', c.TIP);
+    svg.setAttribute('data-key-x', n(X(c.TIP * (m.insertion - 1))));
+    svg.setAttribute('data-key-bottom', NUMBER_STRIP_TOP);
+    const fillHatch = hatch(svg, 'groove-hatch-side');
+    const lockLength = 140, outer = c.R + c.GROOVE + 2;
+    el(svg, 'rect', { x: X(0), y: Y(outer), width: lockLength * sx, height: n(Y(-outer) - Y(outer)), rx: 12, fill: C.housing, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'housing-side' });
+    // The two grooves run along the housing, above and below, past all five wafers.
+    [[c.R + c.GROOVE, c.R], [-c.R, -c.R - c.GROOVE]].forEach(function (span, i) {
+      el(svg, 'rect', { x: X(18), y: Y(span[0]), width: (128 - 18) * sx, height: n(Y(span[1]) - Y(span[0])), fill: fillHatch, stroke: C.hatch, 'stroke-width': 1, 'data-part': i ? 'groove-lower-side' : 'groove-upper-side' });
+    });
+    el(svg, 'rect', { x: X(0), y: Y(c.R), width: lockLength * sx, height: n(Y(-c.R) - Y(c.R)), fill: C.plug, stroke: C.stroke, 'stroke-width': 1.4, 'data-part': 'plug-side' });
+    // The slots the wafers slide in go right across the plug.
+    m.wafers.forEach(function (wafer, i) {
+      const x = X(wafer.x);
+      el(svg, 'rect', { x: x - 11, y: Y(c.R), width: 22, height: n(Y(-c.R) - Y(c.R)), fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1 });
+      if (i === selected && marked) el(svg, 'rect', { x: x - 20, y: Y(c.R + c.GROOVE) - 6, width: 40, height: n(Y(-c.R - c.GROOVE) - Y(c.R + c.GROOVE) + 12), rx: 7, fill: 'none', stroke: C.selected, 'stroke-width': 2, 'stroke-dasharray': '4 4', 'pointer-events': 'none' });
+    });
+    el(svg, 'rect', { x: X(0), y: Y(c.KEYWAY.halfHeight), width: lockLength * sx - 8, height: n(Y(-c.KEYWAY.halfHeight) - Y(c.KEYWAY.halfHeight)), fill: C.chamber, 'data-part': 'keyway-side', opacity: .85 });
+    // Labels never take a touch meant for the key.
+    const label = { 'font-size': KEY_LABEL, 'pointer-events': 'none' };
+    // The top right corner is left free for the switch between the views.
+    text(svg, 496, 40, en ? 'Housing' : '外筒', Object.assign({ fill: C.muted }, label));
+    text(svg, 498, 272, en ? 'Plug' : '内筒', label);
+    (en ? [['Upper', 56], ['shear line', 86], ['Lower', 314], ['shear line', 342]] : [['上の', 56], ['シアライン', 86], ['下の', 314], ['シアライン', 342]]).forEach(function (row) {
+      text(svg, 366, row[1], row[0], Object.assign({ fill: C.shear, 'font-weight': en ? 400 : 700, 'data-part': 'shear-label' }, label));
+    });
+    if (rotated) {
+      (en ? ['Before', 'turning'] : ['回す前の', '位置（参考）']).forEach(function (content, i) {
+        text(svg, 366, 376 + i * 28, content, Object.assign({ fill: '#5b3c81', 'data-part': 'before-turning-note' }, label));
+      });
+    }
+    // Behind the key, each whole wafer is drawn faintly: the window is a
+    // hole in one plate, which the cut through the middle splits in two.
+    m.wafers.forEach(function (wafer) {
+      el(svg, 'rect', { x: X(wafer.x) - 9, y: n(Y(wafer.center + c.R)), width: 18, height: 2 * c.R * sy, rx: 2, fill: wafer.side === 'up' ? C.up : C.down, 'fill-opacity': .22, stroke: wafer.side === 'up' ? C.upEdge : C.downEdge, 'stroke-opacity': .55, 'stroke-width': 1.2, 'pointer-events': 'none', 'data-part': 'wafer-outline' });
+    });
+    if (state.hint) {
+      const hint = el(svg, 'g', { 'data-part': 'drag-hint', 'aria-hidden': 'true', 'pointer-events': 'none' });
+      text(hint, 420, 268, en ? 'Drag' : '右へ', { 'font-size': KEY_LABEL, 'text-anchor': 'end', fill: C.selected, 'font-weight': 700 });
+      line(hint, 428, 260, 462, 260, { stroke: C.selected, 'stroke-width': 4 });
+      el(hint, 'polygon', { points: '462,251 462,269 480,260', fill: C.selected });
+    }
+
+    const keyX = X(c.TIP * (m.insertion - 1));
+    const interactive = state.keyInteractive !== false && !rotated;
+    keyShape(svg, m.key, keyX, base, sx, sy, { small: false, existing: previousKey, draggable: true, interactive: interactive, cut: m.cut });
+    if (previousKey) {
+      // Keep the touched key and its hit path connected; only their drawing
+      // attributes change. The rebuilt background stays behind the key.
+      Array.from(svg.childNodes).forEach(function (node) { if (node !== previousKey) svg.insertBefore(node, previousKey); });
+    }
+    // The key is also a slider, so the arrow keys can move it.
+    const percent = Math.round(m.insertion * 100);
+    const slider = {
+      role: 'slider', tabindex: 0, 'aria-orientation': 'horizontal', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent,
+      'aria-valuetext': percent === 0 ? (en ? 'Outside the lock' : '錠前の外') : percent === 100 ? (en ? 'Fully inserted' : '奥まで入った') : percent + '%',
+      'aria-label': en ? 'Key. Drag it, or use the left and right arrow keys.' : '鍵。ドラッグか、左右の矢印キーで動かす'
+    };
+    const keyGroup = svg.querySelector('[data-part="key-shape"]');
+    Object.keys(slider).forEach(function (name) { keyGroup.setAttribute(name, String(slider[name])); });
+
+    const translation = c.TIP * (m.insertion - 1);
+    m.wafers.forEach(function (wafer, i) {
+      const x = X(wafer.x);
+      // The wafers are only looked at. A touch on them goes to the key; the
+      // numbers below have their own tap areas.
+      const group = el(svg, 'g', { 'data-wafer': i + 1, 'pointer-events': 'none' });
+      // A wafer is marked as blocking only once the key has stopped at the back.
+      const blocked = Boolean(state.showBlockers) && !wafer.aligned;
+      group.setAttribute('data-aligned', String(wafer.aligned));
+      group.setAttribute('data-blocked', String(blocked));
+      group.setAttribute('data-out', n(wafer.out));
+      // Where the key is under this wafer: the edge that touches it is dark,
+      // the other edge, which only passes through the window, is pale.
+      if (wafer.x - translation <= c.TIP && wafer.x - translation >= 0) {
+        const contactY = wafer.edge === 'lower' ? -wafer.contactHeight : wafer.contactHeight;
+        const otherY = wafer.edge === 'lower' ? wafer.otherHeight : -wafer.otherHeight;
+        line(group, x - 13, Y(otherY), x + 13, Y(otherY), { stroke: C.keyPale, 'stroke-width': 3, 'data-part': 'key-pass-edge' });
+        if (wafer.touching) {
+          line(group, x - 13, Y(contactY), x + 13, Y(contactY), { stroke: C.keyEdge, 'stroke-width': 4, 'data-part': 'key-contact-edge' });
+          el(group, 'circle', { cx: x, cy: n(Y(contactY)), r: 4.5, fill: C.keyEdge, stroke: '#ffffff', 'stroke-width': 1.2, 'data-part': 'key-contact' });
+        }
+      }
+      waferSide(group, x, Y, wafer, 9);
+      if (wafer.aligned) {
+        [c.R, -c.R].forEach(function (h) { line(group, x - 13, Y(h), x + 13, Y(h), { stroke: C.good, 'stroke-width': 4, 'data-part': 'aligned-end' }); });
+      }
+      if (blocked) crossBadge(group, x + 24, Y(wafer.groove === 'up' ? c.R : -c.R), 10, 'blocking-mark');
+      const note = wafer.aligned ? (en ? ' (lined up)' : '（そろっている）') : blocked ? (en ? ' (stopping the plug)' : '（内筒を止めている）') : '';
+      const target = el(svg, 'g', {
+        'data-wafer-select': i, role: 'button', tabindex: 0, 'aria-pressed': String(i === selected),
+        'aria-label': (en ? 'View wafer ' + (i + 1) + ' from the front' : (i + 1) + '番の板を正面から見る') + note,
+        class: 'pin-select-target'
+      });
+      // The tap area fills the strip below the housing, one wafer pitch wide.
+      el(target, 'rect', { x: x - 36, y: NUMBER_STRIP_TOP, width: 72, height: (tall ? 430 : 410) - NUMBER_STRIP_TOP, fill: 'transparent', 'pointer-events': 'all', 'data-part': 'wafer-select-hit', 'aria-hidden': 'true' });
+      el(target, 'circle', { cx: x, cy: NUMBER_Y, r: 17, fill: wafer.aligned ? C.good : C.bg, stroke: blocked ? C.blocked : wafer.aligned ? C.good : C.selected, 'stroke-width': blocked ? 3.5 : i === selected && marked ? 3 : 1.4, 'data-part': 'wafer-number' });
+      text(target, x, NUMBER_Y + 8, String(i + 1), { 'text-anchor': 'middle', 'font-size': KEY_LABEL, 'font-weight': 700, fill: wafer.aligned ? '#ffffff' : blocked ? C.blocked : C.text });
+      if (blocked) crossBadge(target, x + 15, NUMBER_Y - 15, 9, 'wafer-number-blocked');
+    });
+    [c.R, -c.R].forEach(function (h, i) {
+      line(svg, -110, Y(h), 1000, Y(h), { stroke: C.shear, 'stroke-width': 2, 'stroke-dasharray': '7 5', opacity: .9, 'pointer-events': 'none', 'data-part': i ? 'shear-line-lower' : 'shear-line-upper' });
+    });
+  }
+
+  function renderFront(svg, state) {
+    const c = core();
+    const m = model(state);
+    const en = state.lang === 'en';
+    const selected = Math.round(clamp(state.selected, 0, 4));
+    const wafer = m.wafers[selected];
+    const angle = clamp(state.angle, 0, c.TURN);
+    const cx = FACE.cx, cy = FACE.cy, s = FACE.s;
+    const FX = function (x) { return cx + x * s; };
+    const FY = function (y) { return cy - y * s; };
+    reset(svg, 500, 440,
+      en ? 'Wafer ' + (selected + 1) + ' seen from the front' : (selected + 1) + '番の板を正面から見た図',
+      en ? 'The plug, the wafer, its spring, and the key turn together. The housing and its two grooves do not move.' : '内筒・板・ばね・鍵は一緒に回ります。外筒と2本の溝は動きません。');
+    const tight = Boolean(state.tight);
+    const labelSize = tight ? 24 : 23;
+    const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };
+    if (tight) svg.setAttribute('viewBox', '0 4 500 400');
+    text(svg, 20, 32, en ? 'Wafer ' + (selected + 1) + ' · ' + Math.round(angle) + '°' : (selected + 1) + '番の板　' + Math.round(angle) + '°', { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'front-heading' });
+
+    // The housing, its grooves, and the plug: the same as in the keyway view.
+    const moving = faceBase(svg, angle, false);
+    // The wafer, its slot, its spring chamber, and its spring are drawn as for
+    // a wafer that sticks out upward; one that sticks out downward is the
+    // same drawing turned half a turn.
+    const part = el(moving, 'g', wafer.side === 'down' ? { transform: 'rotate(180 ' + cx + ' ' + cy + ')' } : {});
+    const slotY = Math.sqrt(c.R * c.R - 5.5 * 5.5), r = c.R * s;
+    el(part, 'path', { d: 'M ' + FX(-5.5) + ' ' + n(FY(slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5.5) + ' ' + n(FY(slotY)) + ' L ' + FX(5.5) + ' ' + n(FY(-slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5.5) + ' ' + n(FY(-slotY)) + ' Z', fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'wafer-slot' });
+    // The spring chamber beside the slot. The spring sits on its floor and
+    // pushes on a small ledge on the side of the wafer.
+    const seat = -3, ledge = seat + wafer.springLength;
+    el(part, 'rect', { x: FX(5), y: FY(7.5), width: 3.6 * s, height: (7.5 - seat) * s, fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'spring-chamber' });
+    spring(part, FX(6.8), FY(ledge), FY(seat), 1.1 * s);
+    const out = wafer.out, ye = Math.sqrt(c.R * c.R - 25);
+    const windowLow = out - wafer.window, windowHigh = windowLow + c.WINDOW_HEIGHT;
+    const fill = wafer.side === 'up' ? C.up : C.down, edge = wafer.side === 'up' ? C.upEdge : C.downEdge;
+    el(part, 'path', {
+      d: 'M ' + FX(-5) + ' ' + n(FY(out + ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5) + ' ' + n(FY(out + ye)) +
+        ' L ' + FX(5) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge)) + ' L ' + FX(5) + ' ' + n(FY(ledge)) +
+        ' L ' + FX(5) + ' ' + n(FY(out - ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5) + ' ' + n(FY(out - ye)) + ' Z' +
+        ' M ' + FX(-3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowLow)) + ' L ' + FX(-3) + ' ' + n(FY(windowLow)) + ' Z',
+      fill: fill, stroke: edge, 'stroke-width': 1.6, 'fill-rule': 'evenodd', 'stroke-linejoin': 'round', 'data-part': 'wafer-front', 'data-out': n(out)
+    });
+    // The key, cut across where this wafer is. Its two edges are read at
+    // this wafer: the one that touches the window is dark.
+    const translation = c.TIP * (m.insertion - 1);
+    const reached = wafer.x - translation <= c.TIP;
+    // Where the keyway is, behind this wafer (the same outline as in the
+    // keyway view), as a thin dashed line.
+    el(moving, 'path', { d: keywayPath(FX, FY), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'keyway-outline' });
+    const section = reached ? c.keySection(m.key, wafer.x - translation, m.cut) : null;
+    if (section) {
+      keySectionRect(moving, section, FX, FY, { fill: C.key, stroke: 'none' });
+      const contactY = wafer.edge === 'lower' ? section.bottom : section.top, otherY = wafer.edge === 'lower' ? section.top : section.bottom;
+      line(moving, FX(section.left), FY(otherY), FX(section.right), FY(otherY), { stroke: C.keyPale, 'stroke-width': 3, 'data-part': 'key-pass-edge' });
+      line(moving, FX(section.left), FY(contactY), FX(section.right), FY(contactY), { stroke: C.keyEdge, 'stroke-width': 3.5, 'data-part': 'key-contact-edge' });
+      if (wafer.touching) el(moving, 'circle', { cx: cx, cy: n(FY(contactY)), r: 4.5, fill: C.keyEdge, stroke: '#ffffff', 'stroke-width': 1.2, 'data-part': 'key-contact' });
+    }
+    // The boundary between the plug and the housing at the top and the bottom
+    // of the circle: the two shear lines of the side view.
+    [c.R, -c.R].forEach(function (h, i) {
+      line(svg, FX(-7), FY(h), FX(7), FY(h), { stroke: C.shear, 'stroke-width': 3, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', 'data-part': i ? 'shear-mark-lower' : 'shear-mark-upper' });
+    });
+    if (state.showBlockers && !wafer.aligned && !angle) crossBadge(svg, FX(8.5), FY(wafer.groove === 'up' ? c.R + 2 : -c.R - 2), 11, 'blocking-mark');
+
+    // Labels: the shear lines on the left; the other parts on the right, each
+    // with a leader to the part where it is now.
+    const turned = function (x, y) {
+      const a = angle * Math.PI / 180, dx = FX(x) - cx, dy = FY(y) - cy;
+      return [n(cx + dx * Math.cos(a) - dy * Math.sin(a)), n(cy + dx * Math.sin(a) + dy * Math.cos(a))];
+    };
+    const flip = wafer.side === 'down' ? -1 : 1;
+    const tag = function (x, y, lines, part, fill) {
+      lines.forEach(function (content, i) { text(svg, x, y + i * Math.round(labelSize * 1.2), content, { 'font-size': labelSize, fill: fill || C.text, 'data-part': part }); });
+    };
+    const shearLines = en ? ['shear line'] : ['シアライン'];
+    tag(16, 64, [en ? 'Upper' : '上の'].concat(shearLines), 'label-shear-upper', C.shear);
+    tag(16, 334, [en ? 'Lower' : '下の'].concat(shearLines), 'label-shear-lower', C.shear);
+    const shearEnd = 20 + labelWidth(shearLines[0]) + 6;
+    line(svg, shearEnd, 84, FX(-7.5), FY(c.R), { stroke: C.shear, 'stroke-width': 1.4, 'data-part': 'shear-leader-upper' });
+    line(svg, shearEnd, 346, FX(-7.5), FY(-c.R), { stroke: C.shear, 'stroke-width': 1.4, 'data-part': 'shear-leader-lower' });
+    const right = 398;
+    const leader = function (y, to, part, stroke) {
+      line(svg, right - 6, y - 8, to[0], to[1], { stroke: stroke || C.stroke, 'stroke-width': 1.4, 'data-part': part });
+    };
+    // The top right corner is left free for the switch between the views.
+    tag(right, 100, [en ? 'Groove' : '溝'], 'label-groove');
+    leader(100, [FX(4), FY(c.R + 2.5)], 'groove-leader');
+    tag(right, 154, [en ? 'Housing' : '外筒'], 'label-housing');
+    leader(154, [FX(13.5), FY(7)], 'housing-leader');
+    tag(right, 208, [en ? 'Spring' : 'ばね'], 'label-spring');
+    leader(208, turned(6.8 * flip, (seat + ledge) / 2 * flip), 'spring-leader');
+    tag(right, 262, [en ? 'Plug' : '内筒'], 'label-plug');
+    leader(262, turned(9.6, -5.5), 'plug-leader');
+    tag(16, 208, [en ? 'Wafer' : '板'], 'label-wafer');
+    line(svg, 22 + labelWidth(en ? 'Wafer' : '板'), 200, turned(-4 * flip, wafer.center + 7 * flip)[0], turned(-4 * flip, wafer.center + 7 * flip)[1], { stroke: edge, 'stroke-width': 1.4, 'data-part': 'wafer-leader' });
+    if (reached) {
+      tag(right, 312, [en ? 'Key' : '鍵'], 'label-key');
+      leader(312, turned(1.6, 0), 'key-leader', C.keyEdge);
+    }
+    if (!tight) text(svg, 250, 426, en ? 'Wafer ' + (selected + 1) + ', seen from the key side' : (selected + 1) + '番の板の所を、鍵を入れる側から見た図', { 'font-size': 22, 'text-anchor': 'middle', fill: C.muted, 'data-part': 'front-caption' });
+  }
+
+  // icon: the small picture on a key button. It shows the blade with the
+  // heights drawn three times as tall as the lengths, so that a cut one
+  // step lower or higher can be told apart at that size.
+  // cut: the kind of key and whether it is drawn upside down.
+  function renderKey(svg, key, title, icon, cut) {
+    const options = { small: true, cut: core().validateCut(cut) };
+    if (icon) {
+      reset(svg, 154, 40, title || 'Key profile', '');
+      svg.setAttribute('viewBox', '-18 -20 154 40');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      const background = svg.querySelector(':scope > rect');
+      background.setAttribute('x', '-18'); background.setAttribute('y', '-20');
+      keyShape(svg, key, 0, 0, 1, 3, options);
+      return;
+    }
+    reset(svg, 208, 72, title || 'Key profile', '');
+    // Same proportions as the side view (sx:sy = 3:8), with generous margins.
+    keyShape(svg, key, 68, 36, 1, 8 / 3, options);
+  }
+
+  // The two views from the front (the wafer and the keyway) share one frame:
+  // the same center, the same scale, the same housing, grooves, plug, and
+  // keyway, so switching between them changes only what is inside.
+  const FACE = Object.freeze({ cx: 250, cy: 215, s: 8 });
+  function keywayPath(X, Y) {
+    return 'M ' + core().keywayOutline().map(function (p) { return n(X(p.x)) + ' ' + n(Y(p.y)); }).join(' L ') + ' Z';
+  }
+  // The cross-section of the key from core.keySection.
+  function keySectionRect(parent, section, X, Y, attrs) {
+    return el(parent, 'rect', Object.assign({ x: n(X(section.left)), y: n(Y(section.top)), width: n(X(section.right) - X(section.left)), height: n(Y(section.bottom) - Y(section.top)), 'data-part': 'key-section' }, attrs));
+  }
+  // The housing (with its grooves at 12 and 6 o'clock) stays still; the
+  // plug turns. hidden: the grooves lie behind the face of the lock, so the
+  // keyway view draws them as dashed lines. Returns the turning group.
+  function faceBase(svg, angle, hidden) {
+    const c = core(), cx = FACE.cx, cy = FACE.cy, s = FACE.s;
+    el(svg, 'circle', { cx: cx, cy: cy, r: c.HOUSING * s, fill: C.housing, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'housing-face' });
+    const fillHatch = hidden ? 'none' : hatch(svg, 'groove-hatch-front');
+    [[c.R + c.GROOVE, c.R - 1], [-c.R + 1, -c.R - c.GROOVE]].forEach(function (span, i) {
+      el(svg, 'rect', Object.assign({ x: cx - 5.6 * s, y: cy - span[0] * s, width: 11.2 * s, height: (span[0] - span[1]) * s, fill: fillHatch, stroke: C.hatch, 'stroke-width': hidden ? 1.4 : 1, 'data-part': i ? 'groove-lower-face' : 'groove-upper-face' }, hidden ? { 'stroke-dasharray': '4 3' } : {}));
+    });
+    const moving = el(svg, 'g', { transform: 'rotate(' + n(angle) + ' ' + cx + ' ' + cy + ')', 'data-part': 'rotating-group' });
+    el(moving, 'circle', { cx: cx, cy: cy, r: c.R * s, fill: C.plug, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'plug-face' });
+    return moving;
+  }
+  // Inside the keyway: the wafers seen through it, from the back (wafer 5)
+  // to the front (wafer 1), nearer ones more strongly, and the key at the
+  // face of the lock in pale gold, so the wafers behind it still show.
+  function keywayInside(parent, m, X, Y, s, main) {
+    const c = core();
+    const slotPath = keywayPath(X, Y);
+    const clipId = 'keyway-clip-' + (++titleSequence);
+    el(el(parent, 'defs', {}), 'clipPath', { id: clipId }).appendChild(el(parent, 'path', { d: slotPath }));
+    el(parent, 'path', { d: slotPath, fill: '#22313a', 'data-part': main ? 'keyway-slot' : 'inset-slot' });
+    const inside = el(parent, 'g', { 'clip-path': 'url(#' + clipId + ')' });
+    m.wafers.slice().reverse().forEach(function (wafer) {
+      const i = wafer.index - 1;
+      const windowLow = wafer.side === 'up' ? wafer.out - wafer.window : wafer.window - wafer.out - c.WINDOW_HEIGHT;
+      const windowHigh = windowLow + c.WINDOW_HEIGHT;
+      const fill = wafer.side === 'up' ? C.up : C.down, edge = wafer.side === 'up' ? C.upEdge : C.downEdge;
+      const g = el(inside, 'g', { 'data-part': main ? 'keyway-wafer' : 'inset-wafer', 'data-wafer': i + 1, opacity: n(1 - .17 * i) });
+      [[wafer.center + c.R, windowHigh], [windowLow, wafer.center - c.R]].forEach(function (span) {
+        el(g, 'rect', { x: n(X(-3)), y: n(Y(span[0])), width: 6 * s, height: n((span[0] - span[1]) * s), fill: fill });
+      });
+      line(g, X(-3), Y(windowHigh), X(3), Y(windowHigh), { stroke: edge, 'stroke-width': main ? 2 : 2.5 });
+      line(g, X(-3), Y(windowLow), X(3), Y(windowLow), { stroke: edge, 'stroke-width': main ? 2 : 2.5 });
+    });
+    const section = m.insertion > 0 ? c.keySection(m.key, c.TIP * (1 - m.insertion), m.cut) : null;
+    if (section) {
+      const rect = keySectionRect(parent, section, X, Y, { fill: C.key, 'fill-opacity': .55, stroke: C.keyEdge, 'stroke-width': 1.6 });
+      if (!main) rect.setAttribute('data-part', 'inset-key');
+    }
+    el(parent, 'path', { d: slotPath, fill: 'none', stroke: C.stroke, 'stroke-width': 2, 'data-part': main ? 'keyway-outline' : 'inset-outline' });
+  }
+
+  // The face of the lock seen from the front: the keyway, and through it
+  // the edges of the wafers inside. The same frame and scale as the front
+  // view of a wafer. The keyway is small at that scale, so a second drawing
+  // on the right shows it twice as large.
+  function renderKeyway(svg, state) {
+    const c = core();
+    const m = model(state);
+    const en = state.lang === 'en';
+    const angle = clamp(state.angle, 0, c.TURN);
+    const cx = FACE.cx, cy = FACE.cy, s = FACE.s;
+    const KX = function (x) { return cx + x * s; };
+    const KY = function (y) { return cy - y * s; };
+    reset(svg, 500, 440,
+      en ? 'The keyway seen from the front of the lock' : '錠前の前の面と鍵穴を正面から見た図',
+      en ? 'Through the keyway, the ends of wafers show both above and below.' : '鍵穴の奥に、上と下の両方から板の端が見えます。');
+    const tight = Boolean(state.tight);
+    const labelSize = tight ? 24 : 23;
+    if (tight) svg.setAttribute('viewBox', '0 4 500 400');
+    // This is one of the views from the front: the face of the lock.
+    text(svg, 20, 32, (en ? 'Front (keyway) · ' : '正面から（鍵穴）　') + Math.round(angle) + '°', { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'keyway-heading' });
+    const moving = faceBase(svg, angle, true);
+    keywayInside(moving, m, KX, KY, s, true);
+    // The enlarged keyway (twice the scale), turning with the plug.
+    const ix = 446, iy = 288, is = 2 * s;
+    el(svg, 'rect', { x: 398, y: 144, width: 98, height: 252, rx: 8, fill: C.plug, stroke: C.stroke, 'stroke-width': 1.4, 'data-part': 'keyway-inset' });
+    text(svg, ix, 170, en ? '×2' : '拡大', { 'font-size': labelSize, 'text-anchor': 'middle', fill: C.muted, 'data-part': 'inset-title' });
+    // Turned, the enlarged keyway is longer than the frame is wide: only
+    // what is inside the frame is drawn.
+    const frameId = 'inset-frame-' + (++titleSequence);
+    el(el(el(svg, 'defs', {}), 'clipPath', { id: frameId }), 'rect', { x: 399, y: 180, width: 96, height: 215, rx: 7 });
+    const inset = el(el(svg, 'g', { 'clip-path': 'url(#' + frameId + ')' }), 'g', { transform: 'rotate(' + n(angle) + ' ' + ix + ' ' + iy + ')', 'data-part': 'inset-group' });
+    keywayInside(inset, m, function (x) { return ix + x * is; }, function (y) { return iy - y * is; }, is, false);
+    // A dashed ring around the keyway, joined to the enlarged drawing.
+    el(svg, 'circle', { cx: cx, cy: cy, r: 7 * s, fill: 'none', stroke: C.muted, 'stroke-width': 1.2, 'stroke-dasharray': '4 3', 'data-part': 'inset-mark' });
+    line(svg, cx + 7 * s * .8, cy - 7 * s * .6, 398, 190, { stroke: C.muted, 'stroke-width': 1.2, 'stroke-dasharray': '4 3' });
+    const turned = function (x, y) {
+      const a = angle * Math.PI / 180, dx = KX(x) - cx, dy = KY(y) - cy;
+      return [n(cx + dx * Math.cos(a) - dy * Math.sin(a)), n(cy + dx * Math.sin(a) + dy * Math.cos(a))];
+    };
+    // Labels on the left, each with a leader to the part where it is now.
+    const tag = function (y, lines, part, to, stroke) {
+      lines.forEach(function (content, i) { text(svg, 16, y + i * Math.round(labelSize * 1.15), content, { 'font-size': labelSize, 'data-part': part, fill: C.text }); });
+      const width = Math.max.apply(null, lines.map(function (t) { return t.length * labelSize * (en ? .56 : 1); }));
+      line(svg, 22 + width, y - 8, to[0], to[1], { stroke: stroke || C.stroke, 'stroke-width': 1.4, 'data-part': part + '-leader' });
+    };
+    tag(100, en ? ['Upper', 'wafers'] : ['上の板'], 'label-keyway-upper', turned(-1.2, 5.6), C.downEdge);
+    tag(178, [en ? 'Keyway' : '鍵穴'], 'label-keyway', turned(-2.4, 3.5));
+    // Any point of the plug will do: one that stays clear of the keyway at every angle.
+    tag(244, [en ? 'Plug' : '内筒'], 'label-keyway-plug', [KX(-8.5), KY(-2)]);
+    tag(300, en ? ['Lower', 'wafers'] : ['下の板'], 'label-keyway-lower', turned(-1.2, -5.6), C.upEdge);
+    tag(382, [en ? 'Housing' : '外筒'], 'label-keyway-housing', [KX(-10), KY(-13)]);
+  }
+
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway });
+}(typeof globalThis === 'object' ? globalThis : this));

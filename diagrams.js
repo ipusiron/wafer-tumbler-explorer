@@ -995,7 +995,7 @@
     const FY = function (y) { return cy - y * s; };
     reset(svg, 500, 440,
       en ? 'Wafer ' + (i + 1) + ' and the tools, seen from the front' : (i + 1) + '番の板と道具を正面から見た図',
-      en ? 'With tension the plug turns a little. The end of the pinched wafer touches the side of its groove; the ends of a wafer that stays rest on the inner surface of the housing.' : 'テンションをかけると、内筒がわずかに回ります。挟まれた板の端は溝の側面に当たり、残った板の端は外筒の内面に乗ります。');
+      en ? 'With tension the plug turns a little. The end of the pinched wafer touches the side of its groove; the ends of a wafer that stays rest on the inner surface of the housing (the offset and the turn are drawn enlarged).' : 'テンションをかけると、内筒がわずかに回ります。挟まれた板の端は溝の側面に当たり、残った板の端は外筒の内面に乗ります（図では、ずれと回りを大げさに描いています）。');
     const tight = Boolean(state.tight);
     const labelSize = tight ? 24 : 23;
     const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };
@@ -1016,11 +1016,17 @@
     const sceneId = 'tool-scene-' + (++titleSequence);
     const scene = el(svg, 'g', { id: sceneId, 'data-part': 'tool-scene' });
     const moving = faceBase(scene, angle, false);
-    // The slot is drawn straight: its small offset (TOOL_OFFSETS, from slight
-    // differences in making) still sets the order of pinching, but turned
-    // off straight here it looked as if the plug had turned at 0°.
-    // waferFront keeps its tilt for a drawing that shows the offsets enlarged.
-    const tilt = 0;
+    // Without tension the slot is drawn straight (turned off straight, it
+    // looked as if the plug had turned at 0°). With tension, the slot is
+    // turned by its offset (TOOL_OFFSETS, slight differences in making), on
+    // top of the turn of the plug: the end of the wafer then moves sideways
+    // at the rim by travel + offset (in the turning direction), as in core.
+    // A pinched wafer's end touches the side of its groove (TOOL_GAP), a
+    // wafer that stays has gone past it and rests on the housing, and one
+    // that is not pinched yet stays inside its groove. The values are the
+    // model's, already far larger than in a real lock; the heading keeps the
+    // turn of the plug as it is.
+    const tilt = m.tension ? wafer.offset / c.R * 180 / Math.PI : 0;
     // The tension wrench (shaped like 人), turning with the plug: its two
     // short legs rest on the upper and the lower end of the keyway. They are
     // filled behind the wafer, and only their outline is drawn over it, so
@@ -1105,7 +1111,13 @@
     // Once "Turn the plug" turns it, nothing is left there: no box.
     const zoomed = !(Math.abs(Number(state.angle) || 0) > 0);
     const end = wafer.groove === 'down' ? -1 : wafer.groove === 'up' ? 1 : wafer.side === 'up' ? 1 : -1;
-    const fx = FX(lead(end) * gh), fy = FY(end * Math.sqrt(c.R * c.R - gh * gh));
+    // A wafer pinched (or pulled in too far) with tension has its corner up
+    // in the groove, against its side: the box is centered at the height of
+    // that corner, so the touch shows in it.
+    const ye = Math.sqrt(c.R * c.R - WAFER_HALF * WAFER_HALF), rimY = Math.sqrt(c.R * c.R - gh * gh);
+    const cornerY = (wafer.side === 'up' ? wafer.out : -wafer.out) + end * ye;
+    const atCorner = m.tension && !wafer.set && (wafer.overset || wafer.binding) && Math.abs(cornerY) > rimY;
+    const fx = FX(lead(end) * gh), fy = FY(atCorner ? cornerY : end * rimY);
     const box = { x: 352, y: 292, w: 144, h: 110 }, zoom = 4;
     if (zoomed) {
       el(svg, 'circle', { cx: fx, cy: fy, r: n(box.h / zoom / 2), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'zoom-mark' });
@@ -1118,6 +1130,16 @@
       text(svg, box.x + box.w, box.y - 6, zoomName, { 'font-size': 20, 'text-anchor': 'end', fill: C.muted, 'data-part': 'zoom-title' });
     }
 
+    // Where the end of this wafer is, sideways at the rim (in the turning
+    // direction): how far it has moved, and how far it can move in its groove.
+    const shift = m.tension ? (dir > 0 ? 1 : -1) * (angle + tilt) * Math.PI / 180 * c.R : 0;
+    svg.setAttribute('data-end-shift', n(shift));
+    svg.setAttribute('data-gap', String(c.TOOL_GAP));
+    svg.setAttribute('data-wafer-state', wafer.set ? 'set' : wafer.overset ? 'overset' : m.tension && wafer.binding ? 'pinched' : 'free');
+    svg.setAttribute('data-lead-x', n(fx));
+    svg.setAttribute('data-lead-y', n(fy));
+    // With tension the turn is drawn larger than it is: say so in one line.
+    if (m.tension) text(svg, 16, tight ? 398 : 430, en ? 'The turn is drawn enlarged.' : '回りは大げさに描いています。', { 'font-size': 20, fill: C.muted, 'data-part': 'tool-front-enlarged' });
     // Labels: as in the front view of the key tab, with the pick and the wrench.
     const tag = function (x, y, lines, part, fill) {
       lines.forEach(function (content, k) { text(svg, x, y + k * Math.round(labelSize * 1.2), content, { 'font-size': labelSize, fill: fill || C.text, 'data-part': part }); });

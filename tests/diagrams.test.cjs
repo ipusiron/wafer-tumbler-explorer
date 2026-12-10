@@ -378,10 +378,18 @@ test('the tools front view: the grooves leave the gap of the model, a wafer that
   let svg = draw(state);
   // Each groove is the width of a wafer plus the gap on each side.
   assert.equal(Number(svg.querySelector('[data-part="groove-upper-face"]').attrs.width), 2 * (5 + core.TOOL_GAP) * 8);
-  // The plug is turned by the model's small turn; the slot of wafer 3 is
-  // drawn straight (its offset sets the order of pinching, but is not drawn).
+  // The plug is turned by the model's small turn; with tension the slot of
+  // wafer 3 is turned by its offset too, so its end has moved TOOL_GAP at
+  // the rim: it touches the side of its groove (pinched).
   assert.match(svg.querySelector('[data-part="rotating-group"]').attrs.transform, /^rotate\(0\.955 250 215\)$/);
-  assert.equal(svg.querySelector('[data-part="wafer-part"]').attrs.transform, undefined);
+  assert.match(svg.querySelector('[data-part="wafer-part"]').attrs.transform, /^rotate\(4\.775 250 215\)$/);
+  assert.deepEqual([svg.attrs['data-wafer-state'], Number(svg.attrs['data-end-shift']), Number(svg.attrs['data-gap'])], ['pinched', 1.2, 1.2]);
+  // One line says the turn is drawn enlarged (only with tension).
+  assert.equal(svg.querySelector('[data-part="tool-front-enlarged"]').textContent, 'The turn is drawn enlarged.');
+  // A wafer not pinched yet (wafer 2, offset -0.5) stays inside its groove.
+  const free = draw(core.updateTool(core.createToolState({ tension: true }), { type: 'contact', selected: 1, inserted: 1, out: null }));
+  assert.equal(free.attrs['data-wafer-state'], 'free');
+  assert.ok(Number(free.attrs['data-end-shift']) < 1.2 - 0.5, free.attrs['data-end-shift']);
   // Without tension the plug is at 0° and nothing in it is turned.
   const still = node('svg'), loose = core.sampleTool(core.updateTool(core.createToolState(), { type: 'contact', selected: 2, inserted: 1, out: null }));
   D.renderToolFront(still, { model: loose, lang: 'en', angle: 0, turn: loose.turn });
@@ -395,10 +403,16 @@ test('the tools front view: the grooves leave the gap of the model, a wafer that
   assert.equal(all(svg, 'zoom-view').length, 1);
   assert.equal(all(svg, 'set-mark').length, 0);
   assert.equal(svg.querySelector('[data-part="tool-front-heading"]').textContent, 'Wafer 3 · 1°');
-  // Lined up: it stays, both ends marked where they rest on the housing.
+  assert.equal(all(still, 'tool-front-enlarged').length, 0);
+  // Lined up: it stays, both ends marked where they rest on the housing,
+  // past the side of the groove (the plug turned on to the next wafer).
   state = core.updateTool(core.updateTool(state, { type: 'contact', selected: 2, inserted: 1, out: 0 }), { type: 'contact', selected: 2, inserted: 1, out: null });
   svg = draw(state);
   assert.equal(all(svg, 'set-mark').length, 2);
+  assert.equal(svg.attrs['data-wafer-state'], 'set');
+  assert.ok(Number(svg.attrs['data-end-shift']) > 1.2 + 0.3, svg.attrs['data-end-shift']);
+  // The enlarged box shows the same drawing.
+  assert.equal(all(svg, 'zoom-view')[0].attrs.href, '#' + all(svg, 'tool-scene')[0].attrs.id);
   assert.equal(svg.querySelector('[data-part="tool-front-heading"]').textContent, 'Wafer 3 · 3°');
   // Turned with "Turn the plug": no box, since nothing is left at the groove.
   assert.equal(all(draw(state, { angle: 45, turn: 50 }), 'zoom-view').length, 0);

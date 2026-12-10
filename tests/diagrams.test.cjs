@@ -15,6 +15,7 @@ function node(tag) {
     getAttribute(k) { return self.attrs[k]; },
     removeAttribute(k) { delete self.attrs[k]; },
     appendChild(child) { child.parent = self; self.childNodes.push(child); return child; },
+    insertBefore(child, ref) { self.childNodes = self.childNodes.filter(c => c !== child); child.parent = self; self.childNodes.splice(self.childNodes.indexOf(ref), 0, child); return child; },
     replaceChildren() { self.childNodes = []; },
     remove() { if (self.parent) self.parent.childNodes = self.parent.childNodes.filter(c => c !== self); },
     querySelector(selector) {
@@ -278,8 +279,49 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.equal(all(outside, 'tool-label').length, 1);
   assert.equal(all(outside, 'tension-wrench-side').length, 0);
   assert.equal(all(draw(core.createToolState({ tension: true })), 'tension-wrench-side').length, 1);
-  // The pick is one fixed shape for each tool; only the hook is drawn for now.
-  assert.deepEqual(Object.keys(D.PICK_SHAPES), ['hook']);
+  // The pick is one fixed shape for each tool: the hook and the ball.
+  assert.deepEqual(Object.keys(D.PICK_SHAPES), ['hook', 'ball']);
+  // The hook takes no keyboard focus itself (the numbered circles do).
+  assert.equal(toolOf(state).tabindex, undefined);
+});
+
+test('the tools side view with the ball pick: the ball at its place and height, no switch for the tip, circles that only show', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const svg = node('svg');
+  const draw = (state, extra) => { D.renderToolSide(svg, Object.assign({ model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true }, extra)); return svg; };
+  let state = core.createToolState({ tool: 'ball', tension: true });
+  let tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
+  // At the back (128), resting at height 1, not turned over, pressing nothing.
+  assert.deepEqual([tool['data-tool'], tool['data-tip-x'], tool['data-tip-y'], tool['data-hook'], tool['data-push']], ['ball', String(492 + 128 * 3), String(190 - 8), '', '']);
+  // It takes the keyboard itself.
+  assert.deepEqual([tool.role, tool.tabindex], ['button', '0']);
+  assert.match(tool['aria-label'], /上下の矢印キー/);
+  // The ball is a filled circle as high as the model's ball.
+  const shape = svg.querySelector('[data-part="tool"]').attrs;
+  assert.equal(shape.fill, '#5d6b7e');
+  assert.match(shape.d, / A 5\.5 5\.5 0 1 1 5\.5 0 A 5\.5 5\.5 0 1 1 -5\.5 0$/);
+  // Pressed down at wafer 5 (light): the wafer lines up while the ball is
+  // there, and the ball touches the lower edge of its window.
+  state = core.updateTool(core.updateTool(state, { type: 'ball', at: 128, press: 'down' }), { type: 'ball', at: 120, press: 'down' });
+  const model = core.sampleTool(state);
+  tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.equal(model.wafers[4].out, 0);
+  assert.deepEqual([tool['data-tip-x'], tool['data-tip-y'], tool['data-push']], [String(492 + 120 * 3), String(190 - model.ball.height * 8), 'down']);
+  assert.equal(model.ball.height, core.windowEdges(4, 0).low + core.BALL_R);
+  assert.equal(svg.querySelector('[data-part="ball-press"]').attrs['data-press'], 'down');
+  // The numbered circles only show: no button, no keyboard stop.
+  const circles = []; const walk = l => l.forEach(x => { if (x.attrs['data-tool-wafer'] !== undefined) circles.push(x); walk(x.childNodes); }); walk(svg.childNodes);
+  assert.equal(circles.length, 5);
+  assert.ok(circles.every(g => g.attrs.role === undefined && g.attrs.tabindex === undefined && g.attrs['aria-hidden'] === 'true'));
+  // Back to the hook, the same group no longer takes the keyboard.
+  tool = draw(core.updateTool(state, { type: 'configure', tool: 'hook' })).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.deepEqual([tool['data-tool'], tool.role, tool.tabindex], ['hook', undefined, undefined]);
+  // The front view: the wafer nearest to the ball, with the ball in its window.
+  const front = node('svg');
+  D.renderToolFront(front, { model: core.sampleTool(state), lang: 'ja', angle: 0, turn: 0 });
+  assert.equal(front.querySelector('[data-part="tool-front-heading"]').textContent.startsWith('5番の板'), true);
+  assert.equal(front.querySelector('[data-part="pick-front"]').attrs['data-tool'], 'ball');
 });
 
 test('the tools front view: the grooves leave the gap of the model, a wafer that stays shows its ends on the housing, and the box enlarges the side of the groove', () => {

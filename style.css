@@ -63,10 +63,11 @@ input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)
 .legend .aligned-mark::before{background:#087767;border-color:#087767;border-radius:50%}
 .legend .blocked-mark::before{content:"\00d7";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:11px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .pick::before{background:#5d6b7e;border-color:#38434f;height:6px;border-radius:2px;vertical-align:middle}
+.legend .press-mark::before{content:"\25B2";border:0;color:#38434f;font-size:11px;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .wrench::before{background:#7753a3;border-color:#7753a3;height:6px;border-radius:2px;vertical-align:middle}
 .legend .binding-mark::before{content:"\2191";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 :root[data-theme="dark"] .legend span::before{box-shadow:0 0 0 2px #fff;margin-left:2px}
-:root[data-theme="dark"] .legend .shear::before{background:#fff}
+:root[data-theme="dark"] .legend .shear::before{background:#fff}:root[data-theme="dark"] .legend .press-mark::before{background:#fff}
 details{border-top:1px solid var(--border);padding-top:.6rem}
 summary{cursor:pointer;min-height:44px;padding:.5rem 0;font-weight:700}
 .edit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}

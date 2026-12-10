@@ -276,7 +276,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
    stage counts its 1px borders, the ratio of the spacer does not. */
 @media(max-width:1023px){#tool-stage[data-band=true]{aspect-ratio:auto}#tool-stage[data-band=true]::before{content:"";display:block;aspect-ratio:562/396;margin-bottom:calc(2px * 396 / 562 - 2px)}#tool-stage[data-band=true] svg:not(.press-meter-svg){height:calc(100% - var(--band))}}
 @media(max-width:359px){#tool-stage[data-band=true]::before{aspect-ratio:562/416;margin-bottom:calc(2px * 416 / 562 - 2px)}.band-wrench .facing-row{flex-direction:column;align-items:flex-start;gap:0}.band-wrench .facing-label{font-size:.75rem;line-height:1.2}}
-@media(min-width:1024px){.tool-band{display:contents}.band-wrench{position:absolute;right:63.5%;top:71.5%}.tool-band-note{white-space:nowrap}
+@media(min-width:1024px){.tool-band{display:contents}.band-wrench{position:absolute;right:63%;top:63.5%}.tool-band-note{white-space:nowrap}
   .band-pick{position:absolute;left:3.9%;top:42.4%;transform:translate(-50%,-50%);margin:0}
   .tip-row{flex-direction:column;gap:.2rem}.tip-switch{flex-direction:column;height:auto}.tip-switch button{height:32px}.tip-switch button::after{inset:0 -8px}
   .press-meter{flex-direction:column;gap:.15rem}.press-meter-text{display:contents}.press-meter-name{order:0}.stage .press-meter-svg{order:1;width:20px;height:72px}.press-meter-key{order:2}}

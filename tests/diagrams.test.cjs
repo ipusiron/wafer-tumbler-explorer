@@ -285,9 +285,19 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.match(wrench.d, new RegExp('L 486 ' + r(190 + 5.4 * 8) + ' H 498'));
   assert.doesNotMatch(wrench.d, /V/);
   // The legs meet 20 before the face (clear of the ball where the picks
-  // wait, at -12 = 36 before it), and the handle goes straight down from
-  // there, at right angles to the keyway, to height -10.5 (as in the front view).
-  assert.match(wrench.d, new RegExp('M 472 ' + r(190 + 3 * 8) + ' L 472 ' + r(190 + 10.5 * 8) + '$'));
+  // wait, at -12 = 36 before it). The handle comes toward the viewer from
+  // there: no handle is drawn, only a round mark for its end at the joint.
+  assert.match(wrench.d, new RegExp('L 472 ' + r(190 + 3 * 8) + ' L 486 ' + r(190 + 5.4 * 8) + ' H 498$'));
+  assert.equal((wrench.d.match(/M/g) || []).length, 1);
+  const end = draw(core.createToolState({ tension: true })).querySelector('[data-part="tension-wrench-end"]').attrs;
+  assert.deepEqual([end.cx, end.cy, end.r, end.fill, end.stroke], ['472', r(190 + 3 * 8), '8', '#c2185b', '#ffffff']);
+  // Its name is beside the joint, left of the lock.
+  for (const crop of [true, false]) {
+    const named = node('svg');
+    D.renderToolSide(named, { model: core.sampleTool(core.createToolState({ tension: true })), lang: 'ja', angle: 0, crop });
+    const label = named.querySelector('[data-part="tension-label"]').attrs;
+    assert.deepEqual([label.x, label.y, label['text-anchor']], ['466', '250', 'end']);
+  }
   // Magenta, thick, in a white casing: unlike the purple dashes of the shear lines.
   assert.deepEqual([wrench.stroke, wrench['stroke-width']], ['#c2185b', '6']);
   const casing = draw(core.createToolState({ tension: true })).querySelector('[data-part="tension-wrench-case"]').attrs;
@@ -464,9 +474,15 @@ test('the tools front view: the wrench rests on the upper and lower ends of the 
   const order = []; const walk = l => l.forEach(x => { if (['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over'].includes(x.attrs['data-part'])) order.push(x.attrs['data-part']); walk(x.childNodes); }); walk(svg.childNodes);
   assert.deepEqual(order, ['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over']);
   assert.deepEqual(all(svg, 'wrench-leg-outline').map(l => [l.attrs.y, l.attrs.fill, l.attrs['stroke-dasharray']]), legs.map(l => [l.attrs.y, 'none', '3 2']));
-  // The handle goes straight down to -10.5, as in the side view, magenta in a white casing.
+  // The handle goes to the right, level (at -3.8, to 10.5), magenta in a
+  // white casing, behind the wafer, so it never crosses it.
   const handle = all(svg, 'wrench-handle-front')[0].attrs, casing = all(svg, 'wrench-handle-case')[0].attrs;
-  assert.deepEqual([handle.x1 === handle.x2, handle.y1, handle.y2, handle.stroke, casing.stroke], [true, String(215 + 3 * 8), String(215 + 10.5 * 8), '#c2185b', '#ffffff']);
+  assert.deepEqual([handle.y1 === handle.y2, handle.y1, handle.x2, handle.stroke, casing.stroke], [true, String(215 + 3.8 * 8), String(250 + 10.5 * 8), '#c2185b', '#ffffff']);
+  assert.ok(Number(handle.x2) > Number(handle.x1));
+  const inBehind = []; const look = l => l.forEach(x => { if (x.attrs['data-part'] === 'tension-wrench-front') x.childNodes.forEach(k => inBehind.push(k.attrs['data-part'])); look(x.childNodes); }); look(svg.childNodes);
+  assert.ok(inBehind.includes('wrench-handle-front') && inBehind.includes('wrench-handle-case'));
+  // It stays inside the plug (radius 12), short of the labels at the right and the enlarged box.
+  assert.ok(10.5 < 12 && Number(handle.x2) < 352);
   // FACE: center 250,215, 8 per unit; the keyway ends at ±6.2.
   assert.deepEqual(legs.map(l => [Number(l.attrs.y), Number(l.attrs.height)]), [[r(215 - 6.2 * 8), r(1.3 * 8)], [r(215 + (6.2 - 1.3) * 8), r(1.3 * 8)]].map(p => p.map(Number)));
   assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['down', 'back']]);

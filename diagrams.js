@@ -434,7 +434,9 @@
   // One wafer seen from the front, with its slot, its spring chamber, and its
   // spring, inside the turning group of the plug. It is drawn as a wafer
   // that sticks out upward; one that sticks out downward is the same drawing
-  // turned half a turn. tilt: the slot turned off straight (degrees).
+  // turned half a turn. tilt: the slot turned off straight (degrees; the
+  // tools tab draws it straight, 0, and keeps this for a drawing that shows
+  // the offsets enlarged).
   function waferFront(moving, wafer, FX, FY, s, tilt) {
     const c = core(), cx = FX(0), cy = FY(0);
     const turns = (tilt ? 'rotate(' + n(tilt) + ' ' + cx + ' ' + cy + ')' : '') + (wafer.side === 'down' ? ' rotate(180 ' + cx + ' ' + cy + ')' : '');
@@ -1006,7 +1008,11 @@
     const sceneId = 'tool-scene-' + (++titleSequence);
     const scene = el(svg, 'g', { id: sceneId, 'data-part': 'tool-scene' });
     const moving = faceBase(scene, angle, false);
-    const tilt = wafer.offset / c.R * 180 / Math.PI;
+    // The slot is drawn straight: its small offset (TOOL_OFFSETS, from slight
+    // differences in making) still sets the order of pinching, but turned
+    // off straight here it looked as if the plug had turned at 0°.
+    // waferFront keeps its tilt for a drawing that shows the offsets enlarged.
+    const tilt = 0;
     // The tension wrench (shaped like 人), turning with the plug: its two
     // short legs rest on the upper and the lower end of the keyway. They are
     // filled behind the wafer, and only their outline is drawn over it, so

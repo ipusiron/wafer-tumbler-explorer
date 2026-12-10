@@ -363,9 +363,18 @@ test('the tools front view: the grooves leave the gap of the model, a wafer that
   let svg = draw(state);
   // Each groove is the width of a wafer plus the gap on each side.
   assert.equal(Number(svg.querySelector('[data-part="groove-upper-face"]').attrs.width), 2 * (5 + core.TOOL_GAP) * 8);
-  // The plug is turned by the model's small turn; the slot of wafer 3 by its offset.
+  // The plug is turned by the model's small turn; the slot of wafer 3 is
+  // drawn straight (its offset sets the order of pinching, but is not drawn).
   assert.match(svg.querySelector('[data-part="rotating-group"]').attrs.transform, /^rotate\(0\.955 250 215\)$/);
-  assert.match(svg.querySelector('[data-part="wafer-part"]').attrs.transform, /^rotate\(4\.775 250 215\)$/);
+  assert.equal(svg.querySelector('[data-part="wafer-part"]').attrs.transform, undefined);
+  // Without tension the plug is at 0° and nothing in it is turned.
+  const still = node('svg'), loose = core.sampleTool(core.updateTool(core.createToolState(), { type: 'contact', selected: 2, inserted: 1, out: null }));
+  D.renderToolFront(still, { model: loose, lang: 'en', angle: 0, turn: loose.turn });
+  assert.deepEqual([still.querySelector('[data-part="rotating-group"]').attrs.transform, still.querySelector('[data-part="wafer-part"]').attrs.transform], ['rotate(0 250 215)', undefined]);
+  // A wafer that sticks out downward is the same drawing turned half a turn, and no more.
+  const down = node('svg'), low = core.sampleTool(core.updateTool(core.createToolState(), { type: 'contact', selected: 1, inserted: 1, out: null }));
+  D.renderToolFront(down, { model: low, lang: 'en', angle: 0, turn: low.turn });
+  assert.equal(down.querySelector('[data-part="wafer-part"]').attrs.transform, 'rotate(180 250 215)');
   assert.equal(all(svg, 'pick-front').length, 1);
   assert.equal(all(svg, 'tension-wrench-front').length, 1);
   assert.equal(all(svg, 'zoom-view').length, 1);

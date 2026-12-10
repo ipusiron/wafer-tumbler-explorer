@@ -305,6 +305,40 @@ test('a lock with one wafer changed', () => {
   assert.equal(core.sample(B, 1, single, { sides: single.sides }).canTurn, true);
 });
 
+test('the narrowest part of the blade: 2 on a reversible key, 6.5 on a key cut on one edge per wafer, for any number of steps', () => {
+  // The blank is 5.5 each side of the middle: 11 wide.
+  assert.equal(core.BLADE * 2, 11);
+  for (let steps = core.STEP_RANGE[0]; steps <= core.STEP_RANGE[1]; steps++) {
+    // The heights of a key with this many steps are 1 to steps: the deepest is always 1.
+    const heights = Array.from({ length: steps }, (_, k) => k + 1);
+    assert.equal(Math.min(...heights), core.DEEPEST);
+    for (const faces of core.FACES) for (const orientation of core.ORIENTATIONS) {
+      const reversible = core.narrowestBlade({ faces, orientation, keyType: 'reversible', steps });
+      assert.deepEqual([reversible.deepest, reversible.blade, reversible.width], [1, 11, 2]);
+      assert.equal(Math.round(reversible.ratio * 100), 18);
+      const split = core.narrowestBlade({ faces, orientation, keyType: 'split', steps });
+      assert.deepEqual([split.deepest, split.blade, split.width], [1, 11, 6.5]);
+      assert.equal(Math.round(split.ratio * 100), 59);
+    }
+  }
+  // The same from the blade itself: a key cut to the deepest step everywhere.
+  const deepest = [1, 1, 1, 1, 1];
+  for (const x of core.POSITIONS) {
+    const r = core.keySection(deepest, x, { type: 'reversible' });
+    assert.equal(r.top - r.bottom, core.narrowestBlade({ keyType: 'reversible' }).width);
+    const s = core.keySection(deepest, x, { type: 'split' });
+    assert.equal(s.top - s.bottom, core.narrowestBlade({ keyType: 'split' }).width);
+  }
+  // Nowhere along the blade is it narrower than that.
+  for (const type of core.KEY_TYPES) for (let x = 0; x <= core.TIP - core.TIP_TAPER; x += 0.5) {
+    const section = core.keySection(deepest, x, { type });
+    assert.ok(section.top - section.bottom >= core.narrowestBlade({ keyType: type }).width - 1e-9, type + ' at ' + x);
+  }
+  // The count does not change.
+  assert.equal(core.countKeyDiffers().total, 3125);
+  assert.throws(() => core.narrowestBlade({ keyType: 'thin' }), RangeError);
+});
+
 test('bad counting input is refused', () => {
   assert.throws(() => core.countKeyDiffers({ faces: 'triple' }), RangeError);
   assert.throws(() => core.countKeyDiffers({ orientation: 'any' }), RangeError);

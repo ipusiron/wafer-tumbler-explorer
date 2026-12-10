@@ -70,7 +70,7 @@ function boot(lang, options = {}) {
   for (const name of ['core.js', 'content.js']) vm.runInContext(read(name), context, { filename: name });
   // Drawing is not under test here; the diagram functions only need to exist.
   const drawn = [];
-  context.WaferDiagrams = { renderSide(svg, state) { drawn.push(state); }, renderFront() {}, renderKeyway() {}, renderKey() {}, renderCount() {}, renderToolSide(svg, state) { drawn.push(state); }, renderToolFront() {} };
+  context.WaferDiagrams = { renderSide(svg, state) { drawn.push(state); }, renderFront() {}, renderKeyway() {}, renderKey() {}, renderCount() {}, renderBlade() {}, renderToolSide(svg, state) { drawn.push(state); }, renderToolFront() {} };
   vm.runInContext(read('app.js'), context, { filename: 'app.js' });
   return { requested, listeners, elements, saved, markup: () => markup, drawn };
 }
@@ -212,6 +212,30 @@ test('the count: the choices change the number and the status says why', () => {
   assert.equal(text(page, 'count-why'), '');
 });
 
+test('the count: the narrowest part of the blade follows the kind of key, not the steps, and adds no control', () => {
+  for (const lang of ['ja', 'en']) {
+    const page = boot(lang);
+    click(page, 'tab-count');
+    const panel = page.elements.get('panel-count');
+    assert.equal(panel.dataset.narrow, 2);
+    assert.equal(text(page, 'narrow-value'), lang === 'ja'
+      ? 'リバーシブルの鍵：いちばん深い段（高さ1）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は1＋1＝2で、刃の幅11の約18%です。'
+      : 'Reversible key: the deepest step (height 1) is cut at the same place on both the upper and the lower edge. What is left of the blade is 1 + 1 = 2, about 18% of its width of 11.');
+    // The formula does not break in the middle.
+    assert.deepEqual(page.elements.get('narrow-value').parts.filter(p => typeof p === 'object').map(p => p.textContent), [lang === 'ja' ? '1＋1＝2' : '1 + 1 = 2']);
+    click(page, 'count-keyType-split');
+    assert.equal(panel.dataset.narrow, 6.5);
+    assert.equal(text(page, 'narrow-value'), lang === 'ja'
+      ? '片側ずつ刻んだ鍵：いちばん深い段（高さ1）は、片方の縁だけに刻みます。反対の縁は5.5のまま残るので、残る刃の幅は1＋5.5＝6.5で、刃の幅11の約59%です。'
+      : 'Key cut on one edge per wafer: the deepest step (height 1) is cut on one edge only. The other edge stays at 5.5, so what is left is 1 + 5.5 = 6.5, about 59% of the blade width of 11.');
+    // Fewer steps: the deepest is still height 1, and the count changes as before.
+    page.listeners.get('count-steps:change')({ target: { value: '2' } });
+    assert.deepEqual([panel.dataset.narrow, panel.dataset.total], [6.5, 32]);
+    click(page, 'count-keyType-reversible');
+    assert.deepEqual([panel.dataset.narrow, panel.dataset.total], [2, 32]);
+  }
+});
+
 test('compare keys: upside down needs another key only for the key cut on one edge per wafer', () => {
   const page = boot('ja');
   click(page, 'tab-compare');
@@ -288,8 +312,15 @@ test('the count says its numbers are worked out, not taken from a product', () =
     assert.match(panel, lang === 'ja' ? /ここの数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）の決まりで数えた値です。実際の製品の資料にある数ではありません。/ : /These numbers are counted with the rules of this model \(a simple double-sided lock whose wafers read the edges of the blade\)\. They are not figures from any product\./);
   }
   assert.match(read('content.js'), /「鍵違いを数える」の数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）で数えた値で、製品の資料にある数ではありません。/);
-  // No patent or utility model numbers on the page.
-  assert.doesNotMatch(read('app.js') + read('content.js'), /JP[HS]?\d{5,}|US\d{6,}/);
+  // No patent or utility model numbers on the page, except the one example
+  // of how wide a reversible key is kept (under the narrowest part of the blade).
+  assert.doesNotMatch((read('app.js') + read('content.js')).replace(/US5265455A/g, ''), /JP[HS]?\d{5,}|US\d{6,}/);
+  for (const lang of ['ja', 'en']) {
+    const panel = countPanel(boot(lang).markup());
+    assert.equal((panel.match(/US5265455A/g) || []).length, 1);
+    assert.match(panel, lang === 'ja' ? /プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a plate tumbler lock \(US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart on a key about 8 mm wide/);
+    assert.match(panel, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは、この模型からは決まりません。/ : /judges strength by the width of the narrowest part only/);
+  }
 });
 
 test('nothing about pins is left on the page, except the one comparison under the keyway view and the tools tab', () => {

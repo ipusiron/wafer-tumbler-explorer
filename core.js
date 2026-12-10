@@ -321,6 +321,21 @@
       sides: fixedSides(o.faces, o.wafers)
     };
   }
+  // The narrowest part of the blade, where the deepest step is cut, for the
+  // kind of key in options (as in validateCount). The cut heights are 1 to
+  // steps, so the deepest cut is height 1 whatever the number of steps. A
+  // reversible key is cut at the same place on both edges to the same depth,
+  // so 1 + 1 is left; a key cut on one edge per wafer keeps the other edge
+  // whole, so 1 + BLADE is left. Model units, not a real size. Strength is
+  // judged by this width only (no material, thickness, or turning force),
+  // and the model does not say which width is strong enough.
+  const DEEPEST = 1;
+  function narrowestBlade(options) {
+    const o = validateCount(options);
+    const blade = 2 * BLADE;
+    const width = o.keyType === 'reversible' ? 2 * DEEPEST : DEEPEST + BLADE;
+    return { keyType: o.keyType, steps: o.steps, deepest: DEEPEST, blade: blade, width: width, ratio: width / blade };
+  }
   // A lock like this model's, with one wafer changed: flip puts it in the
   // other way up; window moves the window edge to another cut height.
   // faces: 'single' locks have every wafer sticking out upward.
@@ -622,6 +637,8 @@
     validateCount: validateCount,
     fixedSides: fixedSides,
     countKeyDiffers: countKeyDiffers,
+    DEEPEST: DEEPEST,
+    narrowestBlade: narrowestBlade,
     changedLock: changedLock,
     validateLock: validateLock,
     CORRECT: CORRECT,

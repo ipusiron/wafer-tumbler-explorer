@@ -685,6 +685,60 @@
     text(svg, mid, formulaTop + 72, en ? '= ' + fmtNumber(count.total) + ' key differs' : '＝ ' + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });
   }
 
+  // The narrowest part of the blade: a short piece of the blade from the
+  // side, around a cut of the deepest step (cut 1 of a key whose other cuts
+  // are the shallowest), with the width of the blank and what is left.
+  // The edges are the core profiles (edgeProfile), so a reversible key is
+  // cut from both edges and a key cut on one edge per wafer from one.
+  // state.result: core.narrowestBlade(); state.lang.
+  const BLADE_VIEW = Object.freeze({ width: 480, height: 270, x0: 150, from: 6, to: 42, sx: 8, sy: 14, mid: 118 });
+  function renderBlade(svg, state) {
+    const c = core(), r = state.result, en = state.lang === 'en', v = BLADE_VIEW;
+    const reversible = r.keyType === 'reversible';
+    const percent = Math.round(r.ratio * 100);
+    const width = String(r.width);
+    reset(svg, v.width, v.height,
+      en ? 'The narrowest part of the blade' : 'いちばん細い所の幅',
+      en ? 'A piece of the blade seen from the side, around the deepest cut. The blade is ' + r.blade + ' wide; ' + width + ' is left at the cut (about ' + percent + '%).'
+        : 'いちばん深い段のまわりの刃を横から見た図。刃の幅は' + r.blade + 'で、刻んだ所に残る幅は' + width + '（約' + percent + '%）。');
+    svg.setAttribute('data-key-type', r.keyType);
+    svg.setAttribute('data-width', width);
+    const X = function (x) { return v.x0 + (x - v.from) * v.sx; };
+    const Y = function (y) { return v.mid - y * v.sy; };
+    const key = [c.DEEPEST, 5, 5, 5, 5], cut = { type: r.keyType };
+    const pts = function (edge) {
+      const list = [];
+      for (let x = v.from; x <= v.to; x += 0.5) list.push([X(x), Y((edge === 'upper' ? 1 : -1) * c.heightAt(key, edge, x, cut))]);
+      return list;
+    };
+    const upper = pts('upper'), lower = pts('lower');
+    const d = function (list) { return list.map(function (p, i) { return (i ? 'L ' : 'M ') + n(p[0]) + ' ' + n(p[1]); }).join(' '); };
+    // The uncut blank, where the cuts took it away: pale dashes.
+    [c.BLADE, -c.BLADE].forEach(function (y) { line(svg, X(v.from), Y(y), X(v.to), Y(y), { stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '5 4', 'data-part': 'blade-blank' }); });
+    el(svg, 'path', { d: d(upper) + ' ' + d(lower.slice().reverse()).replace(/^M/, 'L') + ' Z', fill: C.key, stroke: 'none', 'data-part': 'blade-piece' });
+    [upper, lower].forEach(function (list, k) { el(svg, 'path', { d: d(list), fill: 'none', stroke: C.keyEdge, 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-part': k ? 'blade-lower' : 'blade-upper' }); });
+    // A dimension: a line with a short bar at each end.
+    const dimension = function (x, top, bottom, stroke, part, weight) {
+      const g = el(svg, 'g', { 'data-part': part, 'data-top': n(top), 'data-bottom': n(bottom) });
+      line(g, x, top, x, bottom, { stroke: stroke, 'stroke-width': weight });
+      [top, bottom].forEach(function (y) { line(g, x - 8, y, x + 8, y, { stroke: stroke, 'stroke-width': weight }); });
+      return g;
+    };
+    const bladeX = X(v.from) - 26;
+    dimension(bladeX, Y(c.BLADE), Y(-c.BLADE), C.text, 'blade-width', 2);
+    text(svg, bladeX - 14, v.mid - 6, en ? 'Blade' : '刃の幅', { 'text-anchor': 'end', 'font-size': 20, 'data-part': 'blade-width-label' });
+    text(svg, bladeX - 14, v.mid + 20, en ? 'width ' + r.blade : String(r.blade), { 'text-anchor': 'end', 'font-size': 20, 'font-weight': 700, 'data-part': 'blade-width-value' });
+    // What is left at the deepest cut (at cut 1, x 24).
+    const at = c.POSITIONS[0], top = Y(c.heightAt(key, 'upper', at, cut)), bottom = Y(-c.heightAt(key, 'lower', at, cut));
+    dimension(X(at), top, bottom, C.blocked, 'blade-left', 4);
+    const labelY = v.height - 22;
+    line(svg, X(at), bottom + 6, X(at), labelY - 26, { stroke: C.blocked, 'stroke-width': 1.4 });
+    text(svg, v.width / 2, labelY, en ? 'Narrowest: ' + width + ' (about ' + percent + '% of the blade)' : 'いちばん細い所：' + width + '（刃の幅の約' + percent + '%）',
+      { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.blocked, 'data-part': 'blade-left-label' });
+    text(svg, X(v.to), 26, reversible ? (en ? 'Cut from both edges' : '上下の両側から刻む') : (en ? 'Cut from one edge' : '片側だけ刻む'),
+      { 'text-anchor': 'end', 'font-size': 20, fill: C.muted, 'data-part': 'blade-kind' });
+  }
+
   // ---- Opening with tools ----
   // An arrow in a red-brown circle: the wafer that is pinched now, pointing
   // the way it lines up (down for a wafer that sticks out upward).
@@ -977,5 +1031,5 @@
     }
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderToolSide: renderToolSide, renderToolFront: renderToolFront, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

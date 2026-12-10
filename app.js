@@ -231,6 +231,14 @@
           <div class="count-chart">${svg('count-chart')}</div>
           <div id="count-status" class="status status-fixed status-count" role="status"><strong id="count-title"></strong><p id="count-body"></p><p id="count-aha" class="aha"><b class="aha-label">${U('なるほど', 'Aha')}</b><span id="count-aha-text"></span></p></div>
           <p class="small">${U('ここの数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）の決まりで数えた値です。実際の製品の資料にある数ではありません。製品の鍵違いの数は、メーカーの決め方によって変わります。','These numbers are counted with the rules of this model (a simple double-sided lock whose wafers read the edges of the blade). They are not figures from any product. How many key differs a real product has depends on how its maker sets it up.')}</p>
+          <div class="narrow" role="group" aria-labelledby="narrow-title">
+            <h3 id="narrow-title">${U('いちばん細い所の幅','The narrowest part of the blade')}</h3>
+            <p class="guide">${U('上で選んだ鍵の種類で、いちばん深い段を刻んだときに残る刃の幅を見ます。段の数を変えても、いちばん深い段は高さ1なので、この幅は変わりません。','For the kind of key chosen above, this shows how much of the blade is left where the deepest step is cut. The deepest step is height 1 for any number of steps, so this width does not change with the steps.')}</p>
+            <div class="narrow-chart">${svg('narrow-chart')}</div>
+            <p id="narrow-value" class="narrow-value"></p>
+            <p class="small">${U('リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物の例では、プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。','A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. As a real example, a patent for a reversible key of a plate tumbler lock (US5265455A) keeps the cuts on the upper and lower edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it).')}</p>
+            <p class="small">${U('この模型では、強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは、この模型からは決まりません。この幅は、上の鍵違い数の計算には入れていません。','This model judges strength by the width of the narrowest part only. It leaves out the material, the thickness, and the turning force. The scale is the model’s, not a real size, and the model cannot say what width is enough not to break. This width is not part of the count of key differs above.')}</p>
+          </div>
         </div>`;
   }
 
@@ -747,8 +755,14 @@
     D.renderCount($('count-chart'),{count,lang:state.lang,columns:tiny.matches?2:slim.matches?3:0});
     const status=countStatus(count);
     setText('count-title',status.title);setRich('count-body',status.body);setRich('count-aha-text',status.aha);
+    // The narrowest part of the blade, for the kind of key chosen.
+    const thin=C.narrowestBlade(state.count),percent=Math.round(thin.ratio*100);
+    D.renderBlade($('narrow-chart'),{result:thin,lang:state.lang});
+    setRich('narrow-value',thin.keyType==='reversible'
+      ?U(`リバーシブルの鍵：いちばん深い段（高さ${thin.deepest}）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は${nw(`${thin.deepest}＋${thin.deepest}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。`,`Reversible key: the deepest step (height ${thin.deepest}) is cut at the same place on both the upper and the lower edge. What is left of the blade is ${nw(`${thin.deepest} + ${thin.deepest} = ${thin.width}`)}, about ${percent}% of its width of ${thin.blade}.`)
+      :U(`片側ずつ刻んだ鍵：いちばん深い段（高さ${thin.deepest}）は、片方の縁だけに刻みます。反対の縁は${C.BLADE}のまま残るので、残る刃の幅は${nw(`${thin.deepest}＋${C.BLADE}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。`,`Key cut on one edge per wafer: the deepest step (height ${thin.deepest}) is cut on one edge only. The other edge stays at ${C.BLADE}, so what is left is ${nw(`${thin.deepest} + ${C.BLADE} = ${thin.width}`)}, about ${percent}% of the blade width of ${thin.blade}.`));
     const panel=$('panel-count');
-    Object.assign(panel.dataset,{faces:state.count.faces,orientation:state.count.orientation,keyType:state.count.keyType,steps:state.count.steps,wafers:state.count.wafers,total:count.total});
+    Object.assign(panel.dataset,{faces:state.count.faces,orientation:state.count.orientation,keyType:state.count.keyType,steps:state.count.steps,wafers:state.count.wafers,total:count.total,narrow:thin.width});
   }
   function renderCompare() {
     const i=state.change.index;

@@ -177,6 +177,35 @@ test('the count chart: a block for each wafer with its two ways up, the ticks fo
   assert.deepEqual(texts(svg, 'count-total'), ['= 8 key differs']);
 });
 
+test('the narrowest part of the blade: the edges are the core profiles, and the bars measure the blank and what is left', () => {
+  const context = load(), c = context.WaferCore;
+  const sy = 14, mid = 118;
+  for (const keyType of c.KEY_TYPES) for (const lang of ['ja', 'en']) {
+    const svg = node('svg');
+    const result = c.narrowestBlade({ keyType });
+    context.WaferDiagrams.renderBlade(svg, { result, lang });
+    assert.equal(svg.attrs.viewBox, '0 0 480 270');
+    assert.equal(svg.attrs['data-width'], String(result.width));
+    // The upper and lower edges follow the core, cut 1 at the deepest step.
+    const key = [1, 5, 5, 5, 5];
+    for (const edge of ['upper', 'lower']) {
+      const numbers = svg.querySelector(`[data-part="blade-${edge}"]`).attrs.d.match(/-?\d+(\.\d+)?/g).map(Number);
+      for (let i = 0; i + 1 < numbers.length; i += 2) {
+        const x = (numbers[i] - 150) / 8 + 6, y = (mid - numbers[i + 1]) / sy;
+        assert.ok(Math.abs(Math.abs(y) - c.heightAt(key, edge, x, { type: keyType })) < 1e-3, `${keyType} ${edge} at ${x}`);
+      }
+    }
+    const span = part => { const g = svg.querySelector(`[data-part="${part}"]`); return (Number(g.attrs['data-bottom']) - Number(g.attrs['data-top'])) / sy; };
+    assert.ok(Math.abs(span('blade-width') - 11) < 1e-9);
+    assert.ok(Math.abs(span('blade-left') - result.width) < 1e-9);
+    const label = svg.querySelector('[data-part="blade-left-label"]').textContent;
+    assert.equal(label, lang === 'ja' ? `いちばん細い所：${result.width}（刃の幅の約${Math.round(result.ratio * 100)}%）` : `Narrowest: ${result.width} (about ${Math.round(result.ratio * 100)}% of the blade)`);
+    // Every text is at least 20 units high.
+    const sizes = []; const walk = l => l.forEach(x => { if (x.tag === 'text') sizes.push(Number(x.attrs['font-size'])); walk(x.childNodes); }); walk(svg.childNodes);
+    assert.ok(Math.min(...sizes) >= 20);
+  }
+});
+
 test('the front view draws another lock when one is given', () => {
   const context = load(), c = context.WaferCore;
   const svg = node('svg');

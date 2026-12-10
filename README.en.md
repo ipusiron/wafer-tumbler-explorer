@@ -134,7 +134,7 @@ A key in the lock is drawn as its cross-section at the keyway, in pale gold.
 The Open with tools tab opens the lock without a key: a tension wrench and a hook pick line up the wafers one at a time.
 The lock is the same double-sided lock with five wafers as in Open with a key.
 
-1. Turn on "Apply tension." The two short legs of the purple tension wrench rest on the upper and lower ends of the keyway, the plug turns a little, and one wafer gets pinched against the side of its groove.
+1. Turn on "Apply tension." The two short legs of the magenta tension wrench rest on the upper and lower ends of the keyway, the plug turns a little, and one wafer gets pinched against the side of its groove.
 2. Select a numbered circle in the diagram. The tip of the pick goes into the window of that wafer.
 3. Drag the pick up or down to push an edge of the window and move the wafer. Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up.
 4. Line up both ends of the pinched wafer exactly on the purple dashed shear lines, and that wafer stays. The next wafer gets pinched.
@@ -152,7 +152,7 @@ Pushing on with the pick right after a wafer lines up also pulls it in too far.
 Push it back with the other edge of the window, and it stays at the middle.
 Taking the tension off sends every wafer, whether it stayed or was pulled in too far, back into its groove.
 
-"Pick tip" (Up | Down) turns the tip of the hook up or down (down at first).
+"Tip: Up | Down" by the pick turns the tip of the hook up or down (down at first).
 Moved the way the tip points, the tip pushes the edge of the window; moved the other way, the back of the pick does.
 Either way, the wafer moves the same.
 Turning the pick over makes it stop pushing; wafers that stay or are pulled in too far stay as they are.
@@ -247,7 +247,7 @@ Press Tab to move to the next control, and press buttons with Enter or Space.
 | Key in the diagram | Left and right arrows move it 5% at a time; Home and End move it to either end |
 | Numbered circles (Open with a key) | Enter or Space shows that wafer from the front |
 | Numbered circles (Open with tools) | Enter or Space puts the tip of the pick into that wafer's window; up and down arrows move the wafer half a step |
-| Keys A, B, C; "Side \| Front"; kind of key; "Pick tip"; the choices in "Compare keys" and "Count key differs" | Left and right arrows move to the next choice |
+| Keys A, B, C; "Side \| Front"; kind of key; "Tip: Up | Down"; the choices in "Compare keys" and "Count key differs" | Left and right arrows move to the next choice |
 | "Front view shows," "Insert it upside down," "Apply tension," and "Hint" switches | Space switches them |
 | Help | Esc closes it |
 

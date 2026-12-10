@@ -10,7 +10,11 @@
     down: '#e49a4b', downEdge: '#81501d', key: '#e6be5b', keyEdge: '#6f5010', keyPale: '#e9d8a6',
     hatch: '#8a9ba3', spring: '#6b7a82',
     shear: '#7753a3', good: '#087767', goodEdge: '#04483f', selected: '#075f76', blocked: '#a94025',
-    tool: '#5d6b7e', toolEdge: '#38434f', wrench: '#7753a3'
+    tool: '#5d6b7e', toolEdge: '#38434f',
+    // The tension wrench: magenta, unlike the purple dashes of the shear
+    // lines and the gray pick, and drawn thick in a white casing (the shear
+    // lines are thin dashes, the pick a thin rod).
+    wrench: '#c2185b', wrenchCase: '#ffffff'
   });
   // Visible windows of the side view: the lock with the end of the blade for
   // narrow layouts, and the whole key for wide ones.
@@ -757,18 +761,20 @@
   // When the back of the pick pushes, the middle of its shaft lies this far
   // inside the window (half the drawn shaft in the side view).
   const BACK_INSET = 0.3;
-  // The scale of how hard the ball is pressed (ball pick only), in steps of
+  // The meter of how hard the ball is pressed (ball pick only), in steps of
   // the drag (core BALL_PRESS: light from 1, firm from 3), up to GAUGE_STEPS
-  // steps. It lies above the lock, where nothing else is drawn (the name of
-  // the housing ends at x 542, or 590 in English), at the same place in the narrow and the
-  // whole window. Per language: where its name starts, where the bar starts,
-  // the width of a step, and where the word for firm starts.
-  const GAUGE_STEPS = 4, GAUGE_TOP = 23, GAUGE_HEIGHT = 16, GAUGE_BASE = 40;
-  const GAUGE_AT = Object.freeze({ ja: Object.freeze({ name: 556, bar: 702, step: 40, end: 870 }), en: Object.freeze({ name: 598, bar: 692, step: 36, end: 842 }) });
+  // steps each way. It stands upright, as the ball is pressed up or down:
+  // 0 in the middle, the bar grows up or down. Its own small drawing
+  // (METER: the size, the middle, and the height of a step) beside the pick.
+  const GAUGE_STEPS = 4;
+  const METER = Object.freeze({ width: 22, height: 80, mid: 40, step: 9, x: 5, bar: 12 });
   // The tension wrench: its legs at heights ±WRENCH_LEG (the ends of the
   // keyway), going WRENCH_INTO into the lock (the first wafer is at 24); the
-  // legs meet outside the lock at height WRENCH_APEX.
-  const WRENCH_LEG = 5.4, WRENCH_INTO = 2, WRENCH_APEX = -3;
+  // legs meet just outside the lock (WRENCH_APEX_OUT before its face) at
+  // height WRENCH_APEX, clear of the ball where both picks wait (-12). The
+  // handle goes straight down from there, at right angles to the keyway (it
+  // turns the plug), as far as WRENCH_HANDLE: the same in the front view.
+  const WRENCH_LEG = 5.4, WRENCH_INTO = 2, WRENCH_APEX = -3, WRENCH_JOINT = 6, WRENCH_APEX_OUT = 20, WRENCH_HANDLE = -10.5;
   // The picks, drawn with the tip at (0, 0). Each is one fixed shape: it
   // moves (and the hook turns over) as a whole.
   //  hook: the shaft h pixels below the tip (above it when turned over,
@@ -828,17 +834,19 @@
     svg.setAttribute('data-tool', ball ? 'ball' : 'hook');
     // The tension wrench (shaped like 人): two short legs go a little way
     // into the keyway at its upper and lower ends, short of the first wafer;
-    // outside the lock they meet, and the handle goes down, below where the
-    // shaft of the pick can be (in the whole window, down and far to the
-    // left). Drawn before the pick, which passes between the legs.
+    // just outside the lock they meet, and the handle goes straight down
+    // (short: above the name of the lower shear line). Thick, in a white
+    // casing. Drawn before the pick, which passes between the legs.
     if (m.tension) {
-      const face = X(0), into = face + WRENCH_INTO * sx, joint = face - 10, apex = [face - (cropped ? 36 : 40), Y(WRENCH_APEX)];
-      // In the narrow window it leans a little toward the lock, clear of its name.
-      const end = cropped ? [apex[0] + 32, 300] : [322, 300];
-      el(svg, 'path', { d: 'M ' + n(into) + ' ' + n(Y(WRENCH_LEG)) + ' H ' + joint + ' L ' + n(apex[0]) + ' ' + n(apex[1]) + ' L ' + joint + ' ' + n(Y(-WRENCH_LEG)) + ' H ' + n(into) + ' M ' + n(apex[0]) + ' ' + n(apex[1]) + ' L ' + end[0] + ' ' + end[1],
-        fill: 'none', stroke: C.wrench, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none', 'data-part': 'tension-wrench-side', 'data-into': WRENCH_INTO });
+      const face = X(0), into = face + WRENCH_INTO * sx, joint = face - WRENCH_JOINT, apex = [face - WRENCH_APEX_OUT, Y(WRENCH_APEX)];
+      const end = [apex[0], Y(WRENCH_HANDLE)];
+      const d = 'M ' + n(into) + ' ' + n(Y(WRENCH_LEG)) + ' H ' + joint + ' L ' + n(apex[0]) + ' ' + n(apex[1]) + ' L ' + joint + ' ' + n(Y(-WRENCH_LEG)) + ' H ' + n(into) + ' M ' + n(apex[0]) + ' ' + n(apex[1]) + ' L ' + n(end[0]) + ' ' + n(end[1]);
+      el(svg, 'path', { d: d, fill: 'none', stroke: C.wrenchCase, 'stroke-width': 11, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none', 'data-part': 'tension-wrench-case' });
+      el(svg, 'path', { d: d, fill: 'none', stroke: C.wrench, 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none', 'data-part': 'tension-wrench-side', 'data-into': WRENCH_INTO });
+      // Its name: left of the end of the handle (in the whole window, just
+      // above the switch for the force of the tension).
       if (cropped) text(svg, 366, 276, en ? 'Wrench' : 'レンチ', Object.assign({ fill: C.wrench, 'font-weight': 700, 'data-part': 'tension-label' }, label));
-      else text(svg, end[0] - 12, end[1] + 16, en ? 'Wrench' : 'レンチ', Object.assign({ 'text-anchor': 'end', fill: C.wrench, 'font-weight': 700, 'data-part': 'tension-label' }, label));
+      else text(svg, n(end[0] - 12), n(end[1] + 8), en ? 'Wrench' : 'レンチ', Object.assign({ 'text-anchor': 'end', fill: C.wrench, 'font-weight': 700, 'data-part': 'tension-label' }, label));
     }
     // The pick: one fixed shape that moves as a whole. Its group is kept, so
     // a drag that started on it keeps its pointer and focus. The tip points
@@ -880,7 +888,6 @@
     part('rect', 'tool-hit-band', { x: -445, y: -46, width: 481, height: 92, fill: 'transparent', 'pointer-events': 'all', 'data-tool-drag': 'true', 'aria-hidden': 'true' });
     // Outside the lock (where both picks start), the pick is named.
     if (ball ? ball.at <= 0 && !ball.press : inserted === 0) text(svg, 366, 166, en ? 'Pick' : 'ピック', Object.assign({ fill: C.tool, 'font-weight': 700, 'data-part': 'tool-label' }, label));
-    if (ball) pressGauge(svg, m, state.press, en, label);
     m.wafers.forEach(function (wafer, i) {
       const x = X(wafer.x);
       const pinched = Boolean(state.hint) && m.tension && wafer.binding && !wafer.overset;
@@ -914,25 +921,42 @@
     if (rotated) beforeTurnNote(svg, cropped, en);
   }
 
-  // How hard the ball is pressed: a bar above the lock, with a line where
-  // light pressing starts (1 step) and where firm starts (3 steps; the part
-  // past it is tinted). While the ball is dragged pressed, the bar fills as
-  // far as it is pushed, red-brown once firm. With the arrow keys (one whole
-  // stroke at once) or not pressed, it is empty.
-  function pressGauge(svg, m, press, en, label) {
-    const c = core(), at = GAUGE_AT[en ? 'en' : 'ja'];
-    const pressed = Boolean(m.ball && m.ball.press) && press !== null && press !== undefined && Number.isFinite(Number(press));
+  // How hard the ball is pressed: an upright meter of its own (beside the
+  // pick), 0 in the middle. Lines where light pressing starts (1 step, gray)
+  // and where firm starts (3 steps, red-brown, the part past it tinted), up
+  // and down. While the ball is dragged pressed, the bar grows from the
+  // middle the way it is pressed, as far as it is pushed, red-brown once
+  // firm. With the arrow keys (one whole stroke at once) or not pressed, it
+  // is empty.
+  // state.model: core.sampleTool(); state.press: steps of the drag (null
+  // when not known).
+  function renderPressMeter(svg, state) {
+    const c = core(), m = state.model, press = state.press;
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', '0 0 ' + METER.width + ' ' + METER.height);
+    const way = m.ball && m.ball.press ? m.ball.press : null;
+    const pressed = Boolean(way) && press !== null && press !== undefined && Number.isFinite(Number(press));
     const amount = pressed ? clamp(Number(press), 0, GAUGE_STEPS) : 0, firm = pressed && m.force === 'firm';
-    const g = el(svg, 'g', { 'pointer-events': 'none', 'data-part': 'press-gauge', 'data-force': pressed ? m.force : '', 'data-amount': n(amount) });
-    const x = function (steps) { return at.bar + steps * at.step; };
-    text(g, at.name, GAUGE_BASE, en ? 'Pressed' : '押し当てる量', Object.assign({ fill: C.text, 'data-part': 'press-gauge-name' }, label));
-    el(g, 'rect', { x: x(0), y: GAUGE_TOP, width: n(GAUGE_STEPS * at.step), height: GAUGE_HEIGHT, rx: 3, fill: '#ffffff', stroke: C.toolEdge, 'stroke-width': 1.4, 'data-part': 'press-gauge-track' });
-    el(g, 'rect', { x: n(x(c.BALL_PRESS.firm)), y: GAUGE_TOP, width: n((GAUGE_STEPS - c.BALL_PRESS.firm) * at.step), height: GAUGE_HEIGHT, fill: C.blocked, 'fill-opacity': .2, 'data-part': 'press-gauge-zone' });
-    el(g, 'rect', { x: x(0), y: GAUGE_TOP + 3, width: n(amount * at.step), height: GAUGE_HEIGHT - 6, rx: 2, fill: firm ? C.blocked : C.tool, 'data-part': 'press-gauge-fill' });
-    [['press-gauge-light', c.BALL_PRESS.light, C.toolEdge], ['press-gauge-firm', c.BALL_PRESS.firm, C.blocked]].forEach(function (mark) {
-      line(g, n(x(mark[1])), GAUGE_TOP - 4, n(x(mark[1])), GAUGE_TOP + GAUGE_HEIGHT + 4, { stroke: mark[2], 'stroke-width': 2.4, 'data-part': mark[0] });
+    svg.setAttribute('data-force', pressed ? m.force : '');
+    svg.setAttribute('data-amount', n(amount));
+    svg.setAttribute('data-press', pressed ? way : '');
+    const y = function (steps) { return METER.mid - steps * METER.step; };
+    const x0 = METER.x, w = METER.bar;
+    el(svg, 'rect', { x: x0, y: y(GAUGE_STEPS), width: w, height: 2 * GAUGE_STEPS * METER.step, rx: 3, fill: '#ffffff', stroke: C.toolEdge, 'stroke-width': 1.4, 'data-part': 'press-meter-track' });
+    [1, -1].forEach(function (k) {
+      const a = y(k * GAUGE_STEPS), b = y(k * c.BALL_PRESS.firm);
+      el(svg, 'rect', { x: x0, y: n(Math.min(a, b)), width: w, height: n(Math.abs(a - b)), fill: C.blocked, 'fill-opacity': .2, 'data-part': 'press-meter-zone' });
     });
-    text(g, at.end, GAUGE_BASE, en ? 'Firm' : '強', Object.assign({ fill: C.blocked, 'font-weight': 700, 'data-part': 'press-gauge-firm-name' }, label));
+    if (amount > 0) {
+      const k = way === 'up' ? 1 : -1, a = y(0), b = y(k * amount);
+      el(svg, 'rect', { x: x0 + 2.5, y: n(Math.min(a, b)), width: w - 5, height: n(Math.abs(a - b)), rx: 1.5, fill: firm ? C.blocked : C.tool, 'data-part': 'press-meter-fill' });
+    }
+    line(svg, x0 - 4, METER.mid, x0 + w + 4, METER.mid, { stroke: C.text, 'stroke-width': 1.6, 'data-part': 'press-meter-zero' });
+    [1, -1].forEach(function (k) {
+      [['press-meter-light', c.BALL_PRESS.light, C.toolEdge, 1.2, 0], ['press-meter-firm', c.BALL_PRESS.firm, C.blocked, 2.2, 3]].forEach(function (mark) {
+        line(svg, x0 - mark[4], n(y(k * mark[1])), x0 + w + mark[4], n(y(k * mark[1])), { stroke: mark[2], 'stroke-width': mark[3], 'data-part': mark[0] });
+      });
+    });
   }
 
   // The wafer at the tip of the pick, seen from the front, with the pick
@@ -976,6 +1000,19 @@
     const scene = el(svg, 'g', { id: sceneId, 'data-part': 'tool-scene' });
     const moving = faceBase(scene, angle, false);
     const tilt = wafer.offset / c.R * 180 / Math.PI;
+    // The tension wrench (shaped like 人), turning with the plug: its two
+    // short legs rest on the upper and the lower end of the keyway. They are
+    // filled behind the wafer, and only their outline is drawn over it, so
+    // the wafer stays clear to see. In front of the lock the legs meet to one
+    // side of the middle, where the pick goes in, and the handle goes
+    // straight down (as in the side view, as far as WRENCH_HANDLE), thick in
+    // a white casing.
+    const kw = c.KEYWAY, leg = 1.3, side = kw.halfWidth - .6;
+    const legRect = function (k) { return { x: FX(-kw.halfWidth), y: n(FY(k > 0 ? kw.halfHeight : -kw.halfHeight + leg)), width: n(2 * kw.halfWidth * s), height: n(leg * s) }; };
+    if (m.tension) {
+      const behind = el(moving, 'g', { 'data-part': 'tension-wrench-front' });
+      [1, -1].forEach(function (k) { el(behind, 'rect', Object.assign({ fill: C.wrench, 'data-part': 'wrench-leg' }, legRect(k))); });
+    }
     const drawn = waferFront(moving, wafer, FX, FY, s, tilt);
     el(moving, 'path', { d: keywayPath(FX, FY), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'keyway-outline' });
     const total = angle + tilt;
@@ -983,18 +1020,13 @@
       const r = (a === undefined ? angle : a) * Math.PI / 180, dx = x * s, dy = -y * s;
       return [n(cx + dx * Math.cos(r) - dy * Math.sin(r)), n(cy + dx * Math.sin(r) + dy * Math.cos(r))];
     };
-    // The tension wrench (shaped like 人), turning with the plug: its two
-    // short legs rest on the upper and the lower end of the keyway. In front
-    // of the lock they meet to one side of the middle, where the pick goes
-    // in, and the handle comes toward the viewer and down.
     if (m.tension) {
-      const wrench = el(moving, 'g', { 'data-part': 'tension-wrench-front' });
-      const kw = c.KEYWAY, leg = 1.3, side = kw.halfWidth - .6;
-      [1, -1].forEach(function (k) {
-        el(wrench, 'rect', { x: FX(-kw.halfWidth), y: n(FY(k > 0 ? kw.halfHeight : -kw.halfHeight + leg)), width: n(2 * kw.halfWidth * s), height: n(leg * s), fill: C.wrench, 'data-part': 'wrench-leg' });
+      const over = el(moving, 'g', { 'data-part': 'tension-wrench-front-over' });
+      [1, -1].forEach(function (k) { el(over, 'rect', Object.assign({ fill: 'none', stroke: C.wrench, 'stroke-width': 1.6, 'stroke-dasharray': '3 2', 'data-part': 'wrench-leg-outline' }, legRect(k))); });
+      [[C.wrenchCase, 6.6, 7, 11], [C.wrench, 2.6, 3, 6]].forEach(function (p) {
+        line(over, FX(side), FY(kw.halfHeight - leg), FX(side), FY(-kw.halfHeight + leg), { stroke: p[0], 'stroke-width': p[1] });
+        line(over, FX(side), FY(WRENCH_APEX), FX(side), FY(WRENCH_HANDLE), { stroke: p[0], 'stroke-width': p[3], 'stroke-linecap': 'round', 'data-part': p[0] === C.wrench ? 'wrench-handle-front' : 'wrench-handle-case' });
       });
-      line(wrench, FX(side), FY(kw.halfHeight - leg), FX(side), FY(-kw.halfHeight + leg), { stroke: C.wrench, 'stroke-width': 2.6 });
-      line(wrench, FX(side), FY(WRENCH_APEX), FX(side), FY(-9.5), { stroke: C.wrench, 'stroke-width': 6, 'stroke-linecap': 'round' });
     }
     // The pick at this wafer: its hook stands in the window, from the shaft
     // (seen end on) to the tip; the tip or the back of the shaft is on the
@@ -1093,5 +1125,5 @@
     }
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

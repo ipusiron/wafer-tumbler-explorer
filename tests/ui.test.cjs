@@ -70,7 +70,7 @@ function boot(lang, options = {}) {
   for (const name of ['core.js', 'content.js']) vm.runInContext(read(name), context, { filename: name });
   // Drawing is not under test here; the diagram functions only need to exist.
   const drawn = [];
-  context.WaferDiagrams = { renderSide(svg, state) { drawn.push(state); }, renderFront() {}, renderKeyway() {}, renderKey() {}, renderCount() {}, renderBlade() {}, renderToolSide(svg, state) { drawn.push(state); }, renderToolFront() {} };
+  context.WaferDiagrams = { renderSide(svg, state) { drawn.push(state); }, renderFront() {}, renderKeyway() {}, renderKey() {}, renderCount() {}, renderBlade() {}, renderToolSide(svg, state) { drawn.push(state); }, renderToolFront() {}, renderPressMeter(svg, state) { drawn.push(Object.assign({ meter: true }, state)); } };
   vm.runInContext(read('app.js'), context, { filename: 'app.js' });
   return { requested, listeners, elements, saved, markup: () => markup, drawn };
 }
@@ -608,15 +608,18 @@ for (const lang of ['ja', 'en']) {
   test('the tools tab keeps to ten controls, with the model and its limits written under the status, in ' + lang, () => {
     const tool = toolPanel(boot(lang).markup());
     // A row of choices that only the other tool shows is hidden.
-    const row = id => new RegExp(`<div class="facing-row" id="${id}-row"( hidden)?>[\\s\\S]*?</div></div>`);
+    const row = id => new RegExp(`<div class="facing-row[^"]*" id="${id}-row"( hidden)?>[\\s\\S]*?</div></div>`);
     const without = (panel, ids) => ids.reduce((p, id) => p.replace(row(id), ''), panel);
-    // The force of the tension sits by the wrench, in a band of the frame of
-    // the drawings (not in the row above); there is no switch for the force
-    // of a stroke (it comes from how hard the ball is pressed).
-    assert.match(tool, /<div id="tool-stage" class="stage"[^>]*><svg[\s\S]*?<\/svg><svg[\s\S]*?<\/svg><div id="tool-band" class="tool-band" hidden><div class="facing-row" id="tool-strength-row" hidden>/);
-    assert.doesNotMatch(tool.slice(tool.indexOf('<div class="tool-head">'), tool.indexOf('<div id="tool-stage"')), /tool-strength/);
+    // By the tools, in a band of the frame of the drawings (not in the row
+    // above): the force of the tension by the wrench (first), then by the
+    // pick the tip of the hook and the meter of how hard the ball is pressed.
+    // There is no switch for the force of a stroke (it comes from how hard
+    // the ball is pressed).
+    assert.match(tool, /<div id="tool-stage" class="stage"[^>]*><svg[\s\S]*?<\/svg><svg[\s\S]*?<\/svg><div id="tool-band" class="tool-band"><div id="tool-band-wrench" class="band-wrench" hidden><div class="facing-row" id="tool-strength-row" hidden>[\s\S]*?<\/div><\/div><p id="tool-strength-off"[^>]*>[^<]*<\/p><\/div><div class="band-pick"><div class="facing-row tip-row" id="tool-facing-row">[\s\S]*?<\/div><\/div><div id="tool-meter" class="press-meter" hidden>/);
+    assert.doesNotMatch(tool.slice(tool.indexOf('<div class="tool-head">'), tool.indexOf('<div id="tool-stage"')), /tool-strength|tool-facing|tool-meter/);
     assert.doesNotMatch(tool, /tool-force|かく力|Stroke</);
-    assert.match(tool, /<div class="facing-row" id="tool-facing-row">/);
+    // The meter only shows (no control).
+    assert.match(tool, lang === 'ja' ? /<div id="tool-meter" class="press-meter" hidden><span class="press-meter-text"><span class="press-meter-name">押し当てる量<\/span><span class="press-meter-key">赤線から強<\/span><\/span><svg id="tool-meter-svg" class="press-meter-svg" role="img" aria-label="押し当てる量"><\/svg><\/div>/ : /<span class="press-meter-name">Pressed<\/span><span class="press-meter-key">Red: firm<\/span>/);
     // The hook: the tool, tension, hint, the way the tip of the pick points,
     // the view switch, "Turn the plug", "Start over", and the fold with the
     // direction and the layout = 8; the diagram adds the pick to drag and the
@@ -630,10 +633,13 @@ for (const lang of ['ja', 'en']) {
     assert.match(tool, lang === 'ja' ? /<span class="facing-label" id="tool-kind-label">道具<\/span><div id="tool-kind" class="view-switch facing-switch" role="radiogroup" aria-labelledby="tool-kind-label"><button type="button" role="radio" id="tool-kind-hook" aria-checked="false" tabindex="-1">フック<\/button><button type="button" role="radio" id="tool-kind-ball" aria-checked="false" tabindex="-1">ボール<\/button>/ : />Hook<\/button>[\s\S]*>Ball<\/button>/);
     assert.match(tool, lang === 'ja' ? /id="tool-strength-label">テンションの強さ<\/span>[\s\S]*>弱<\/button>[\s\S]*>強<\/button>/ : /id="tool-strength-label">Tension<\/span>[\s\S]*>Light<\/button>[\s\S]*>Heavy<\/button>/);
     assert.match(tool, lang === 'ja' ? /<p id="tool-strength-off" class="tool-band-note">テンションをかけると、強さを選べます。<\/p>/ : /<p id="tool-strength-off" class="tool-band-note">Apply tension to choose its force\.<\/p>/);
-    assert.match(tool, lang === 'ja' ? /図の上の「押し当てる量」：ボールを押し当てている量（灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“Pressed” above the lock: how hard the ball is pressed/);
+    assert.match(tool, lang === 'ja' ? /ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“Pressed,” the upright meter by the pick: how hard the ball is pressed/);
+    assert.match(tool, lang === 'ja' ? /マゼンタの太い線（白い縁取り）：テンションレンチ/ : /Thick magenta line \(with a white edge\): tension wrench/);
+    assert.doesNotMatch(tool, /図の上の「押し当てる量」|above the lock|紫：テンション|Purple: tension/);
     // The inference is written on the screen, shown with the ball pick.
     assert.match(tool, lang === 'ja' ? /<p id="tool-ball-note" class="small tool-warning" hidden>[^<]*テンションが強いと、弱く押し当てたかきでは挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。押し当てる量の境目（弱と強）は、教材上の値です。/ : /That heavy tension makes the pinched wafer too stiff to move with a lightly pressed stroke is not from a source but an inference of this model\. Where light pressing turns firm is a teaching value\./);
-    assert.match(tool, lang === 'ja' ? /<span class="facing-label" id="tool-facing-label">ピックの先<\/span><div id="tool-facing" class="view-switch facing-switch" role="radiogroup" aria-labelledby="tool-facing-label"><button type="button" role="radio" id="tool-facing-up" aria-checked="false" tabindex="-1">上<\/button><button type="button" role="radio" id="tool-facing-down" aria-checked="false" tabindex="-1">下<\/button><\/div>/ : /id="tool-facing-label">Pick tip<\/span>[\s\S]*>Up<\/button>[\s\S]*>Down<\/button>/);
+    // The tip: shown as "Tip", read out as "Pick tip".
+    assert.match(tool, lang === 'ja' ? /<span class="facing-label" aria-hidden="true">先<\/span><div id="tool-facing" class="view-switch facing-switch tip-switch" role="radiogroup" aria-label="ピックの先"><button type="button" role="radio" id="tool-facing-up" aria-checked="false" tabindex="-1">上<\/button><button type="button" role="radio" id="tool-facing-down" aria-checked="false" tabindex="-1">下<\/button><\/div>/ : /aria-hidden="true">Tip<\/span><div id="tool-facing"[^>]*aria-label="Pick tip">[\s\S]*>Up<\/button>[\s\S]*>Down<\/button>/);
     assert.match(tool, /<details id="tool-legend"><summary>/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-tension">/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-hint">/);
@@ -651,7 +657,7 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   const panel = page.elements.get('panel-tool'), turn = page.elements.get('tool-turn');
   assert.deepEqual([panel.dataset.tension, panel.dataset.setCount, panel.dataset.pick, panel.dataset.hint], [false, 0, '', false]);
   assert.deepEqual(toolText(page), ['残った板：0/5枚',
-    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。紫のテンションレンチが、鍵穴の上下にかかります。そのあと番号の丸を押してピックを入れ、板を動かします。',
+    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと番号の丸を押してピックを入れ、板を動かします。',
     '1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。']);
   assert.equal(turn.dataset.locked, true);
   assert.equal(text(page, 'tool-why'), '5枚とも残ると、回せます。');
@@ -864,16 +870,19 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   const page = boot('ja', { reduce: true });
   click(page, 'tab-tool');
   const panel = page.elements.get('panel-tool'), hidden = id => page.elements.get(id).hidden;
-  const shown = () => ['tool-facing-row', 'tool-band', 'tool-strength-row', 'tool-strength-off', 'tool-ball-note'].map(hidden);
-  assert.deepEqual([panel.dataset.tool, ...shown()], ['hook', false, true, true, false, true]);
-  assert.equal(page.elements.get('tool-stage').dataset.band, 'false');
+  const shown = () => ['tool-facing-row', 'tool-band-wrench', 'tool-strength-row', 'tool-strength-off', 'tool-ball-note', 'tool-meter'].map(hidden);
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['hook', false, true, true, false, true, true]);
+  // The band under the drawing is always there (under 1024px), so the frame keeps one height.
+  assert.equal(page.elements.get('tool-stage').dataset.band, 'true');
   // With the hook, tension shows no switch for its force (it changes nothing for the hook).
   tension(page, true);
-  assert.deepEqual(shown(), [false, true, false, true, true]);
+  assert.deepEqual(shown(), [false, true, false, true, true, true]);
   tension(page, false);
   click(page, 'tool-kind-ball');
   // The ball: the band by the wrench is there, but its switch only with tension.
-  assert.deepEqual([panel.dataset.tool, ...shown()], ['ball', true, false, true, false, false]);
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['ball', true, false, true, false, false, false]);
+  // The meter by the pick is drawn, empty while nothing is pressed.
+  assert.ok(page.drawn.some(d => d.meter && d.press === null));
   assert.equal(page.elements.get('tool-stage').dataset.band, 'true');
   // It starts outside the lock, like the hook.
   assert.deepEqual([panel.dataset.ball, panel.dataset.press, panel.dataset.strength, panel.dataset.force], [-12, '', 'light', 'light']);
@@ -882,7 +891,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.match(text(page, 'tool-how'), /手を離すと、ピックはその位置で止まります。もう一度かくには、また奥へ差し込みます。/);
   assert.match(text(page, 'tool-how'), /上下の矢印キーで弱く、Shiftキーを押しながら上下の矢印キーで強く、1回かきます/);
   assert.deepEqual(toolText(page), ['残った板：0/5枚',
-    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。紫のテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。',
+    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。',
     'ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。']);
   // The numbered circles do not put the ball anywhere.
   pressWafer(page, 2);
@@ -892,7 +901,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.setCount, panel.dataset.ball, panel.dataset.press], [0, -12, '']);
   assert.equal(text(page, 'tool-body'), 'ボールでかきましたが、テンションをかけていないので、板はすべて元に戻りました。上のスイッチでテンションをかけてから、もう一度かいてください。');
   tension(page, true);
-  assert.deepEqual(shown(), [true, false, false, true, false]);
+  assert.deepEqual(shown(), [true, false, false, true, false, false]);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.equal(text(page, 'tool-body'), 'まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
   // Light tension, pressed lightly (the arrow key alone): the pinched wafer lines up.
@@ -972,7 +981,7 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   const page = boot('en', { reduce: true });
   click(page, 'tab-tool');
   click(page, 'tool-kind-ball');
-  assert.equal(text(page, 'tool-body'), 'First, apply tension (a force that turns the plug) with the switch above. A purple tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.');
+  assert.equal(text(page, 'tool-body'), 'First, apply tension (a force that turns the plug) with the switch above. A magenta tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.');
   assert.match(text(page, 'tool-how'), /^The ball pick starts outside the lock\. Drag it in \(to the right\) to the back\. It does not press while it goes in, so no wafer moves\./);
   assert.match(text(page, 'tool-how'), /hold Shift as well to rake once firmly/);
   tension(page, true);

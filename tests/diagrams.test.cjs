@@ -271,8 +271,16 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   const xs = [...wrench.d.matchAll(/[MLH] ([\d.-]+)/g)].map(m => Number(m[1]));
   assert.equal(Math.max(...xs), 492 + 2 * 3);
   assert.match(wrench.d, new RegExp('M 498 ' + r(190 - 5.4 * 8) + ' H'));
-  assert.match(wrench.d, new RegExp('L 482 ' + r(190 + 5.4 * 8) + ' H 498'));
+  assert.match(wrench.d, new RegExp('L 486 ' + r(190 + 5.4 * 8) + ' H 498'));
   assert.doesNotMatch(wrench.d, /V/);
+  // The legs meet 20 before the face (clear of the ball where the picks
+  // wait, at -12 = 36 before it), and the handle goes straight down from
+  // there, at right angles to the keyway, to height -10.5 (as in the front view).
+  assert.match(wrench.d, new RegExp('M 472 ' + r(190 + 3 * 8) + ' L 472 ' + r(190 + 10.5 * 8) + '$'));
+  // Magenta, thick, in a white casing: unlike the purple dashes of the shear lines.
+  assert.deepEqual([wrench.stroke, wrench['stroke-width']], ['#c2185b', '6']);
+  const casing = draw(core.createToolState({ tension: true })).querySelector('[data-part="tension-wrench-case"]').attrs;
+  assert.deepEqual([casing.stroke, casing['stroke-width'], casing.d], ['#ffffff', '11', wrench.d]);
   // Before the pick goes in, it waits outside the lock, named.
   const outside = draw(core.createToolState());
   assert.equal(Number(outside.querySelector('[data-part="tool-assembly"]').attrs['data-tip-x']), 492 - 12 * 3);
@@ -299,10 +307,8 @@ test('the tools side view with the ball pick: the ball at its place and height, 
   // It takes the keyboard itself: the arrow keys rake lightly, with Shift firmly.
   assert.deepEqual([tool.role, tool.tabindex], ['button', '0']);
   assert.match(tool['aria-label'], /上下の矢印キーで[^。]*弱くかく。Shiftキーを押しながらだと強くかく/);
-  // The scale of how hard it is pressed lies above the lock, empty while it presses nothing.
-  const gauge = name => svg.querySelector('[data-part="' + name + '"]').attrs;
-  assert.deepEqual([gauge('press-gauge')['data-force'], gauge('press-gauge')['data-amount'], gauge('press-gauge-fill').width], ['', '0', '0']);
-  assert.equal(svg.querySelector('[data-part="press-gauge-name"]').textContent, '押し当てる量');
+  // The meter of how hard it is pressed is not in the side view (it has its own drawing by the pick).
+  assert.equal(svg.querySelector('[data-part="press-gauge"]'), null);
   // Put in to the back without pressing: no wafer moves, and the name goes.
   state = core.updateTool(state, { type: 'ball', at: 128, press: null });
   tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
@@ -322,21 +328,12 @@ test('the tools side view with the ball pick: the ball at its place and height, 
   assert.deepEqual([tool['data-tip-x'], tool['data-tip-y'], tool['data-push']], [String(492 + 120 * 3), String(190 - model.ball.height * 8), 'down']);
   assert.equal(model.ball.height, core.windowEdges(4, 0).low + core.BALL_R);
   assert.equal(svg.querySelector('[data-part="ball-press"]').attrs['data-press'], 'down');
-  // While dragged pressed, the bar fills as far as it is pushed: lines at 1
-  // (light) and 3 (firm) steps of 40 (Japanese), the part past 3 tinted.
   draw(state, { press: 2 });
-  assert.deepEqual([gauge('press-gauge')['data-force'], gauge('press-gauge-fill').width, gauge('press-gauge-fill').fill, gauge('press-gauge-light').x1, gauge('press-gauge-firm').x1, gauge('press-gauge-zone').x], ['light', '80', '#5d6b7e', String(702 + 40), String(702 + 120), String(702 + 120)]);
   assert.equal(svg.querySelector('[data-part="ball-press"]').attrs.fill, '#38434f');
-  // Pressed firmly: past the third line, red-brown, and so is the small arrow.
+  // Pressed firmly: the small arrow turns red-brown.
   const firm = core.updateTool(state, { type: 'ball', at: 120, press: 'down', force: 'firm' });
   tool = draw(firm, { press: 3.5 }).querySelector('[data-part="tool-assembly"]').attrs;
-  assert.deepEqual([tool['data-force'], gauge('press-gauge')['data-force'], gauge('press-gauge-fill').width, gauge('press-gauge-fill').fill, svg.querySelector('[data-part="ball-press"]').attrs.fill], ['firm', 'firm', '140', '#a94025', '#a94025']);
-  // In English, the same scale with its own places.
-  D.renderToolSide(svg, { model: core.sampleTool(firm), lang: 'en', angle: 0, crop: true, press: 4 });
-  assert.deepEqual([svg.querySelector('[data-part="press-gauge-name"]').textContent, svg.querySelector('[data-part="press-gauge-firm-name"]').textContent, gauge('press-gauge-fill').width], ['Pressed', 'Firm', String(4 * 36)]);
-  // With the arrow keys (no drag), it stays empty.
-  draw(state);
-  assert.equal(gauge('press-gauge-fill').width, '0');
+  assert.deepEqual([tool['data-force'], svg.querySelector('[data-part="ball-press"]').attrs.fill], ['firm', '#a94025']);
   // The numbered circles only show: no button, no keyboard stop.
   const circles = []; const walk = l => l.forEach(x => { if (x.attrs['data-tool-wafer'] !== undefined) circles.push(x); walk(x.childNodes); }); walk(svg.childNodes);
   assert.equal(circles.length, 5);
@@ -405,6 +402,36 @@ test('turned, both side views are pale under one line that says they stay before
   }
 });
 
+test('the meter of how hard the ball is pressed: upright, 0 in the middle, growing the way it is pressed, red-brown once firm', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const svg = node('svg');
+  const meter = (state, press) => { D.renderPressMeter(svg, { model: core.sampleTool(state), press }); return svg; };
+  const part = name => { const out = []; const walk = l => l.forEach(x => { if (x.attrs['data-part'] === name) out.push(x.attrs); walk(x.childNodes); }); walk(svg.childNodes); return out; };
+  let state = core.createToolState({ tool: 'ball', tension: true });
+  // Not pressed: empty. METER: 22 by 80, the middle at 40, 9 to a step.
+  meter(state, null);
+  assert.deepEqual([svg.attrs.viewBox, svg.attrs['data-force'], svg.attrs['data-amount'], svg.attrs['data-press'], part('press-meter-fill').length], ['0 0 22 80', '', '0', '', 0]);
+  // Lines at 1 step (light, gray) and 3 steps (firm, red-brown) above and below the middle; past 3, tinted.
+  assert.deepEqual(part('press-meter-light').map(l => l.y1), ['31', '49']);
+  assert.deepEqual(part('press-meter-firm').map(l => [l.y1, l.stroke]), [['13', '#a94025'], ['67', '#a94025']]);
+  assert.deepEqual(part('press-meter-zone').map(z => [z.y, z.height]), [['4', '9'], ['67', '9']]);
+  assert.equal(part('press-meter-zero')[0].y1, '40');
+  // Pressed down 2 steps (light): the bar grows down from the middle, gray.
+  state = core.updateTool(core.updateTool(state, { type: 'ball', at: 128, press: null }), { type: 'ball', at: 128, press: 'down' });
+  meter(state, 2);
+  assert.deepEqual([svg.attrs['data-force'], svg.attrs['data-press'], part('press-meter-fill')[0].y, part('press-meter-fill')[0].height, part('press-meter-fill')[0].fill], ['light', 'down', '40', '18', '#5d6b7e']);
+  // Pressed up firmly, 3.5 steps: it grows up, red-brown.
+  state = core.updateTool(core.updateTool(state, { type: 'ball', at: 128, press: null }), { type: 'ball', at: 128, press: 'up', force: 'firm' });
+  meter(state, 3.5);
+  assert.deepEqual([svg.attrs['data-force'], svg.attrs['data-press'], part('press-meter-fill')[0].y, part('press-meter-fill')[0].height, part('press-meter-fill')[0].fill], ['firm', 'up', String(40 - 31.5), '31.5', '#a94025']);
+  // No further than 4 steps; with the arrow keys (no drag), empty.
+  meter(state, 9);
+  assert.equal(part('press-meter-fill')[0].height, '36');
+  meter(state, null);
+  assert.equal(part('press-meter-fill').length, 0);
+});
+
 test('the tools front view: the wrench rests on the upper and lower ends of the keyway; the pick shows its tip or its back on the edge', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;
@@ -413,6 +440,13 @@ test('the tools front view: the wrench rests on the upper and lower ends of the 
   let svg = draw(state);
   const legs = all(svg, 'wrench-leg');
   assert.equal(legs.length, 2);
+  // The legs are filled behind the wafer; over it, only their outline (dotted).
+  const order = []; const walk = l => l.forEach(x => { if (['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over'].includes(x.attrs['data-part'])) order.push(x.attrs['data-part']); walk(x.childNodes); }); walk(svg.childNodes);
+  assert.deepEqual(order, ['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over']);
+  assert.deepEqual(all(svg, 'wrench-leg-outline').map(l => [l.attrs.y, l.attrs.fill, l.attrs['stroke-dasharray']]), legs.map(l => [l.attrs.y, 'none', '3 2']));
+  // The handle goes straight down to -10.5, as in the side view, magenta in a white casing.
+  const handle = all(svg, 'wrench-handle-front')[0].attrs, casing = all(svg, 'wrench-handle-case')[0].attrs;
+  assert.deepEqual([handle.x1 === handle.x2, handle.y1, handle.y2, handle.stroke, casing.stroke], [true, String(215 + 3 * 8), String(215 + 10.5 * 8), '#c2185b', '#ffffff']);
   // FACE: center 250,215, 8 per unit; the keyway ends at ±6.2.
   assert.deepEqual(legs.map(l => [Number(l.attrs.y), Number(l.attrs.height)]), [[r(215 - 6.2 * 8), r(1.3 * 8)], [r(215 + (6.2 - 1.3) * 8), r(1.3 * 8)]].map(p => p.map(Number)));
   assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['down', 'back']]);

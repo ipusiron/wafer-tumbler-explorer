@@ -387,7 +387,8 @@
   // window is WINDOW_HEIGHT high), so at one time it touches either the
   // upper edges of the windows or the lower edges, not both.
   //  BALL_RANGE  where the middle of the ball can be along the keyway: from
-  //              outside the lock to behind the last wafer (the back).
+  //              outside the lock (where it starts) to behind the last wafer
+  //              (the back).
   //  BALL_REACH  the ball touches a wafer while it is this close to it.
   //  BALL_PAST   a firm stroke takes a wafer this far past the middle.
   //  BALL_REST   the height of the ball while it presses on nothing: it
@@ -412,6 +413,20 @@
   // wafer did not move), wrong (the stroke pressed the edge that pushes the
   // pinched wafer away from the middle: nothing moved).
   const RAKE_RESULTS = Object.freeze(['set', 'overset', 'back', 'stiff', 'wrong']);
+  // How hard the ball is pressed against the edges comes from how far it is
+  // pushed up or down before it is drawn out, in steps of the drag (one step
+  // is how far it must go to press at all). BALL_PRESS.light: it presses
+  // (lightly) from this many steps; BALL_PRESS.firm: firmly from this many.
+  // Going back, it lets go below half a step and turns light again half a
+  // step under firm. Never the speed: that depends on the device.
+  const BALL_PRESS = Object.freeze({ light: 1, firm: 3 });
+  function ballForce(amount, was) {
+    if (!Number.isFinite(amount) || amount < 0) throw new RangeError('How far the ball is pressed is a number from 0.');
+    const before = was === undefined ? null : was;
+    if (before !== null && FORCES.indexOf(before) < 0) throw new RangeError('A stroke is light or firm.');
+    if (amount < (before === null ? BALL_PRESS.light : BALL_PRESS.light / 2)) return null;
+    return amount >= (before === 'firm' ? BALL_PRESS.firm - .5 : BALL_PRESS.firm) ? 'firm' : 'light';
+  }
   // Which edge moves wafer i toward the middle: down for a wafer that sticks
   // out upward, up for one that sticks out downward.
   function middleWay(index) { return SIDES[index] === 'up' ? 'down' : 'up'; }
@@ -444,7 +459,8 @@
     }
     return { at: ball.at, press: press, spent: spent, result: result === null ? null : { index: result.index, kind: result.kind } };
   }
-  function restingBall() { return { at: BALL_RANGE[1], press: null, spent: false, result: null }; }
+  // The ball starts outside the lock, as the hook does.
+  function restingBall() { return { at: BALL_RANGE[0], press: null, spent: false, result: null }; }
   // contact: where the pick is and what it does.
   //  selected  the wafer the tip is at (0 to 4)
   //  inserted  0 (outside the lock) to 1 (the tip at that wafer)
@@ -572,12 +588,13 @@
   //  - a wafer that stays rests on the inner surface of the housing at both
   //    ends and does not move;
   //  - any other wafer follows the pick and goes back when the pick lets go.
-  //  ball:      moves the ball pick (tool 'ball' only): at, and press (which
-  //             edges it presses; null: none). See rakeWafer.
-  // The tool, the force of the tension (strength) and of a stroke (force)
-  // can change without letting any wafer go: changing the tool takes the
-  // pick out (the hook outside the lock, the ball at the back) while the
-  // tension holds what stays.
+  //  ball:      moves the ball pick (tool 'ball' only): at, press (which
+  //             edges it presses; null: none), and force (how hard it is
+  //             pressed: light or firm; left out, as before). See rakeWafer.
+  // The tool and the force of the tension (strength) can change without
+  // letting any wafer go: changing the tool takes the pick out of the lock
+  // while the tension holds what stays. The force of a stroke (force) comes
+  // from the ball itself: how hard it is pressed.
   function updateTool(state, action) {
     const next = copyToolState(state);
     requireObject(action, 'Tool action');
@@ -590,7 +607,7 @@
         }
       }
       const tool = Object.hasOwn(action, 'tool') && action.tool !== next.tool;
-      for (const property of ['tool', 'strength', 'force']) if (Object.hasOwn(action, property)) next[property] = action[property];
+      for (const property of ['tool', 'strength']) if (Object.hasOwn(action, property)) next[property] = action[property];
       validateToolSettings(next);
       if (changed) clearToolRetention(next);
       if (tool) {
@@ -602,9 +619,14 @@
       clearToolRetention(next);
       next.contact = { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' };
       next.ball = restingBall();
+      next.force = 'light';
     } else if (action.type === 'ball') {
       if (next.tool !== 'ball') throw new RangeError('Only the ball pick rakes.');
       const was = next.ball;
+      if (Object.hasOwn(action, 'force')) {
+        if (FORCES.indexOf(action.force) < 0) throw new RangeError('A stroke is light or firm.');
+        next.force = action.force;
+      }
       const b = validateBall({ at: action.at, press: Object.hasOwn(action, 'press') ? action.press : was.press, spent: was.spent, result: was.result });
       // A new stroke starts when the ball is pressed (or pressed the other way).
       const fresh = b.press !== null && b.press !== was.press;
@@ -820,14 +842,18 @@
       } : null
     };
   }
-  // One whole stroke of the ball pick: in at the back, pressed toward press,
-  // drawn out to the front past every wafer, let go, and back in.
-  function rakeStroke(state, press) {
+  // One whole stroke of the ball pick (the arrow keys): put in to the back
+  // without pressing (nothing moves), pressed toward press with force
+  // (light when left out), drawn out past every wafer to outside the lock,
+  // and let go there.
+  function rakeStroke(state, press, force) {
     if (PRESSES.indexOf(press) < 0) throw new RangeError('The ball presses up or down.');
+    const how = force === undefined ? 'light' : force;
+    if (FORCES.indexOf(how) < 0) throw new RangeError('A stroke is light or firm.');
     let next = updateTool(state, { type: 'ball', at: BALL_RANGE[1], press: null });
-    next = updateTool(next, { type: 'ball', at: BALL_RANGE[1], press: press });
+    next = updateTool(next, { type: 'ball', at: BALL_RANGE[1], press: press, force: how });
     next = updateTool(next, { type: 'ball', at: BALL_RANGE[0], press: press });
-    return updateTool(next, { type: 'ball', at: BALL_RANGE[1], press: null });
+    return updateTool(next, { type: 'ball', at: BALL_RANGE[0], press: null });
   }
   function nearestWafer(x) {
     let nearest = 0;
@@ -847,6 +873,8 @@
     BALL_REACH: BALL_REACH,
     BALL_PAST: BALL_PAST,
     BALL_REST: BALL_REST,
+    BALL_PRESS: BALL_PRESS,
+    ballForce: ballForce,
     PRESSES: PRESSES,
     STRENGTHS: STRENGTHS,
     FORCES: FORCES,

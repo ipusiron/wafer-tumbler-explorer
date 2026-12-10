@@ -64,6 +64,7 @@ input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)
 .legend .blocked-mark::before{content:"\00d7";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:11px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .pick::before{background:#5d6b7e;border-color:#38434f;height:6px;border-radius:2px;vertical-align:middle}
 .legend .press-mark::before{content:"\25B2";border:0;color:#38434f;font-size:11px;line-height:12px;text-align:center;vertical-align:text-bottom}
+.legend .press-gauge::before{width:18px;height:8px;border-color:#38434f;border-radius:2px;background:linear-gradient(to right,#5d6b7e 0 70%,#a94025 70%);vertical-align:middle}
 .legend .wrench::before{background:#7753a3;border-color:#7753a3;height:6px;border-radius:2px;vertical-align:middle}
 .legend .binding-mark::before{content:"\2191";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 :root[data-theme="dark"] .legend span::before{box-shadow:0 0 0 2px #fff;margin-left:2px}
@@ -247,6 +248,21 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .tool-head .facing-switch{margin-left:0}
 .view-switch button:disabled{opacity:.45;cursor:default}
 @media(min-width:1024px){.view-switch.facing-switch{display:flex}}
+/* The force of the tension, by the wrench (ball pick only; shown while
+   tension is applied). Under 1024px: a band at the bottom of the frame of
+   the drawings, on the wrench side (left), the same for either view. The
+   drawings keep their size: the band adds its own height. From 1024px: over
+   the empty lower left of the side view, under the name of the wrench.
+   Colors as in the drawings (white in both themes). */
+#tool-stage{--band:48px}
+.tool-band{--surface:#fff;--soft:#e3efec;--text:#172e36;--muted:#4b6169;--border:#74898f;--accent:#096963;--on-accent:#fff;--focus:#005eae;color:var(--text);display:flex;align-items:center;height:var(--band);padding:0 .6rem;border-top:1px solid var(--border);background:#fff}
+.tool-band .facing-row{display:flex;align-items:center;gap:.45rem}
+.tool-band-note{margin:0;font-size:.75rem;line-height:1.3;color:var(--muted)}
+/* The drawing keeps the size it has without the band: the ratio of the
+   stage counts its 1px borders, the ratio of the spacer does not. */
+@media(max-width:1023px){#tool-stage[data-band=true]{aspect-ratio:auto}#tool-stage[data-band=true]::before{content:"";display:block;aspect-ratio:562/396;margin-bottom:calc(2px * 396 / 562 - 2px)}#tool-stage[data-band=true] svg{height:calc(100% - var(--band))}}
+@media(max-width:359px){#tool-stage[data-band=true]::before{aspect-ratio:562/416;margin-bottom:calc(2px * 416 / 562 - 2px)}}
+@media(min-width:1024px){.tool-band{position:absolute;right:72.5%;top:80%;height:auto;padding:0;border:0;background:none}.tool-band-note{white-space:nowrap}}
 .tool-settings{display:grid;gap:.5rem}
 .tool-settings label{display:grid;gap:.2rem;font-size:.875rem;font-weight:700;color:var(--muted)}
 .tool-settings select{color:var(--text);font-weight:400;justify-self:start;max-width:100%}

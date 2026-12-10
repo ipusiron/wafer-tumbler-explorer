@@ -292,11 +292,23 @@ test('the tools side view with the ball pick: the ball at its place and height, 
   const draw = (state, extra) => { D.renderToolSide(svg, Object.assign({ model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true }, extra)); return svg; };
   let state = core.createToolState({ tool: 'ball', tension: true });
   let tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
-  // At the back (128), resting at height 1, not turned over, pressing nothing.
-  assert.deepEqual([tool['data-tool'], tool['data-tip-x'], tool['data-tip-y'], tool['data-hook'], tool['data-push']], ['ball', String(492 + 128 * 3), String(190 - 8), '', '']);
-  // It takes the keyboard itself.
+  // Outside the lock (-12, as the hook starts), resting at height 1, not
+  // turned over, pressing nothing, and named.
+  assert.deepEqual([tool['data-tool'], tool['data-tip-x'], tool['data-tip-y'], tool['data-hook'], tool['data-push'], tool['data-force']], ['ball', String(492 - 12 * 3), String(190 - 8), '', '', '']);
+  assert.equal(svg.querySelector('[data-part="tool-label"]').textContent, 'ピック');
+  // It takes the keyboard itself: the arrow keys rake lightly, with Shift firmly.
   assert.deepEqual([tool.role, tool.tabindex], ['button', '0']);
-  assert.match(tool['aria-label'], /上下の矢印キー/);
+  assert.match(tool['aria-label'], /上下の矢印キーで[^。]*弱くかく。Shiftキーを押しながらだと強くかく/);
+  // The scale of how hard it is pressed lies above the lock, empty while it presses nothing.
+  const gauge = name => svg.querySelector('[data-part="' + name + '"]').attrs;
+  assert.deepEqual([gauge('press-gauge')['data-force'], gauge('press-gauge')['data-amount'], gauge('press-gauge-fill').width], ['', '0', '0']);
+  assert.equal(svg.querySelector('[data-part="press-gauge-name"]').textContent, '押し当てる量');
+  // Put in to the back without pressing: no wafer moves, and the name goes.
+  state = core.updateTool(state, { type: 'ball', at: 128, press: null });
+  tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.equal(tool['data-tip-x'], String(492 + 128 * 3));
+  assert.equal(svg.querySelector('[data-part="tool-label"]'), null);
+  assert.equal(core.sampleTool(state).wafers.map(w => w.out).join(' '), '2 2 2 2 2');
   // The ball is a filled circle as high as the model's ball.
   const shape = svg.querySelector('[data-part="tool"]').attrs;
   assert.equal(shape.fill, '#5d6b7e');
@@ -310,12 +322,28 @@ test('the tools side view with the ball pick: the ball at its place and height, 
   assert.deepEqual([tool['data-tip-x'], tool['data-tip-y'], tool['data-push']], [String(492 + 120 * 3), String(190 - model.ball.height * 8), 'down']);
   assert.equal(model.ball.height, core.windowEdges(4, 0).low + core.BALL_R);
   assert.equal(svg.querySelector('[data-part="ball-press"]').attrs['data-press'], 'down');
+  // While dragged pressed, the bar fills as far as it is pushed: lines at 1
+  // (light) and 3 (firm) steps of 40 (Japanese), the part past 3 tinted.
+  draw(state, { press: 2 });
+  assert.deepEqual([gauge('press-gauge')['data-force'], gauge('press-gauge-fill').width, gauge('press-gauge-fill').fill, gauge('press-gauge-light').x1, gauge('press-gauge-firm').x1, gauge('press-gauge-zone').x], ['light', '80', '#5d6b7e', String(702 + 40), String(702 + 120), String(702 + 120)]);
+  assert.equal(svg.querySelector('[data-part="ball-press"]').attrs.fill, '#38434f');
+  // Pressed firmly: past the third line, red-brown, and so is the small arrow.
+  const firm = core.updateTool(state, { type: 'ball', at: 120, press: 'down', force: 'firm' });
+  tool = draw(firm, { press: 3.5 }).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.deepEqual([tool['data-force'], gauge('press-gauge')['data-force'], gauge('press-gauge-fill').width, gauge('press-gauge-fill').fill, svg.querySelector('[data-part="ball-press"]').attrs.fill], ['firm', 'firm', '140', '#a94025', '#a94025']);
+  // In English, the same scale with its own places.
+  D.renderToolSide(svg, { model: core.sampleTool(firm), lang: 'en', angle: 0, crop: true, press: 4 });
+  assert.deepEqual([svg.querySelector('[data-part="press-gauge-name"]').textContent, svg.querySelector('[data-part="press-gauge-firm-name"]').textContent, gauge('press-gauge-fill').width], ['Pressed', 'Firm', String(4 * 36)]);
+  // With the arrow keys (no drag), it stays empty.
+  draw(state);
+  assert.equal(gauge('press-gauge-fill').width, '0');
   // The numbered circles only show: no button, no keyboard stop.
   const circles = []; const walk = l => l.forEach(x => { if (x.attrs['data-tool-wafer'] !== undefined) circles.push(x); walk(x.childNodes); }); walk(svg.childNodes);
   assert.equal(circles.length, 5);
   assert.ok(circles.every(g => g.attrs.role === undefined && g.attrs.tabindex === undefined && g.attrs['aria-hidden'] === 'true'));
-  // Back to the hook, the same group no longer takes the keyboard.
+  // Back to the hook, the same group no longer takes the keyboard, and there is no scale.
   tool = draw(core.updateTool(state, { type: 'configure', tool: 'hook' })).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.equal(svg.querySelector('[data-part="press-gauge"]'), null);
   assert.deepEqual([tool['data-tool'], tool.role, tool.tabindex], ['hook', undefined, undefined]);
   // The front view: the wafer nearest to the ball, with the ball in its window.
   const front = node('svg');

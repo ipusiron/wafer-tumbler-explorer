@@ -330,11 +330,11 @@ test('the state is never changed in place, and bad input is refused', () => {
 // ---- The ball pick: raking ----
 // One stroke: in at the back, pressed up or down, drawn out to the front.
 const ballState = (options = {}) => core.createToolState({ tool: 'ball', tension: true, ...options });
-const stroke = (state, press) => core.rakeStroke(state, press);
-const ballAt = (state, at, press) => core.updateTool(state, { type: 'ball', at, press });
+const stroke = (state, press, force) => core.rakeStroke(state, press, force);
+const ballAt = (state, at, press, force) => core.updateTool(state, force ? { type: 'ball', at, press, force } : { type: 'ball', at, press });
 const setOf = state => core.sampleTool(state).wafers.map(w => (w.set ? 1 : 0)).join('');
 
-test('the ball pick: the teaching values, no switch for the tip, and it waits at the back', () => {
+test('the ball pick: the teaching values, no switch for the tip, and it starts outside the lock', () => {
   assert.equal(core.BALL_R * 2 < core.WINDOW_HEIGHT, true);
   assert.deepEqual(core.BALL_RANGE, [-12, 128]);
   assert.deepEqual([core.BALL_REACH, core.BALL_PAST, core.BALL_REST], [5, 1, 1]);
@@ -343,17 +343,59 @@ test('the ball pick: the teaching values, no switch for the tip, and it waits at
   assert.deepEqual(core.FORCES, ['light', 'firm']);
   const model = core.sampleTool(ballState());
   assert.equal(model.tool, 'ball');
-  assert.deepEqual([model.ball.at, model.ball.press, model.ball.result, model.ball.nearest, model.ball.under], [128, null, null, 4, false]);
+  assert.deepEqual([model.ball.at, model.ball.press, model.ball.result, model.ball.nearest, model.ball.under], [-12, null, null, 0, false]);
   assert.deepEqual([model.strength, model.force], ['light', 'light']);
   // Only the hook goes into one window or is turned over.
   assert.throws(() => core.updateTool(ballState(), { type: 'face', facing: 'up' }), RangeError);
   assert.throws(() => core.updateTool(ballState(), { type: 'contact', selected: 0, inserted: 1, out: 0 }), RangeError);
   assert.throws(() => ballAt(core.createToolState({ tension: true }), 100, 'up'), RangeError);
+  // The force of a stroke comes from the ball, not from a switch.
+  assert.equal(core.updateTool(ballState(), { type: 'configure', force: 'firm' }).force, 'light');
+  assert.throws(() => ballAt(ballState(), 100, 'up', 'hard'), RangeError);
   // Resting, the ball passes through every window as the wafers rest.
   for (let i = 0; i < 5; i += 1) {
     const e = core.windowEdges(i, core.REST);
     assert.ok(e.low <= core.BALL_REST - core.BALL_R && core.BALL_REST + core.BALL_R <= e.high, 'wafer ' + (i + 1));
   }
+});
+
+test('how hard the ball is pressed: from how far it is pushed, light from 1 step and firm from 3, never from the speed', () => {
+  assert.deepEqual(core.BALL_PRESS, { light: 1, firm: 3 });
+  assert.ok(Object.isFrozen(core.BALL_PRESS));
+  // Starting from not pressed.
+  assert.deepEqual([0, 0.99, 1, 2.99, 3, 6].map(a => core.ballForce(a, null)), [null, null, 'light', 'light', 'firm', 'firm']);
+  // Pressed: it lets go under half a step, and turns light half a step under firm.
+  assert.deepEqual([0.49, 0.5, 2.6].map(a => core.ballForce(a, 'light')), [null, 'light', 'light']);
+  assert.deepEqual([2.49, 2.5, 0.49].map(a => core.ballForce(a, 'firm')), ['light', 'firm', null]);
+  assert.throws(() => core.ballForce(-1, null), RangeError);
+  assert.throws(() => core.ballForce(Number.NaN, null), RangeError);
+  assert.throws(() => core.ballForce(1, 'hard'), RangeError);
+});
+
+test('the ball pick goes in without pressing, rakes as it is drawn out, and stops where it is let go', () => {
+  // Put in to the back without pressing: nothing moves, nothing stays.
+  let state = ballAt(ballState(), 128, null);
+  let model = core.sampleTool(state);
+  assert.deepEqual([model.ball.at, model.wafers.map(w => w.out), model.setCount, state.ball.result], [128, [2, 2, 2, 2, 2], 0, null]);
+  // Pressed down lightly there and drawn out to wafer 3: it lines up and stays.
+  state = ballAt(state, 128, 'down', 'light');
+  state = ballAt(state, 60, 'down');
+  assert.deepEqual([setOf(state), state.force], ['00100', 'light']);
+  // Let go there: it stays at 60, pressing nothing.
+  state = ballAt(state, 60, null);
+  assert.deepEqual([state.ball.at, state.ball.press], [60, null]);
+  // Pressed firmly: the force of the stroke is firm until another is pressed.
+  state = ballAt(ballAt(state, 128, null), 128, 'down', 'firm');
+  assert.equal(state.force, 'firm');
+  state = ballAt(state, -12, 'down');
+  assert.deepEqual([core.sampleTool(state).oversetIndex, state.ball.result.kind], [0, 'overset']);
+  state = ballAt(state, -12, null);
+  assert.equal(state.force, 'firm');
+  // One stroke with the keys ends outside the lock, let go.
+  const keyed = stroke(ballState(), 'down');
+  assert.deepEqual([keyed.ball.at, keyed.ball.press, keyed.force, setOf(keyed)], [-12, null, 'light', '00100']);
+  assert.equal(stroke(ballState(), 'down', 'firm').force, 'firm');
+  assert.throws(() => stroke(ballState(), 'down', 'hard'), RangeError);
 });
 
 test('the ball pick, light tension and a light stroke: the pinched wafer lines up, one each stroke, and only the right way', () => {
@@ -400,8 +442,7 @@ test('the ball pick: while it passes, a wafer it pushes toward the middle follow
   assert.deepEqual(model.wafers.map(w => w.out), [2, 2, 2, 2, 2]);
   assert.equal(core.sampleTool(stroke(free, 'down')).setCount, 0);
   // A firm stroke takes a free wafer past the middle while it passes.
-  free = core.updateTool(free, { type: 'configure', force: 'firm' });
-  model = core.sampleTool(ballAt(ballAt(free, 128, null), 72, 'down'));
+  model = core.sampleTool(ballAt(ballAt(ballAt(free, 128, null), 128, 'down', 'firm'), 72, 'down'));
   assert.equal(model.wafers[2].out, -core.BALL_PAST);
   // With tension, a wafer that is not pinched also goes back after the ball.
   let state = ballAt(ballState(), 128, 'down');
@@ -415,9 +456,9 @@ test('the ball pick: while it passes, a wafer it pushes toward the middle follow
   state = ballAt(state, -12, 'down');
   assert.deepEqual(core.sampleTool(state).wafers.map(w => w.out), [2, 2, 0, 2, 2]);
   // The ball touches the edge it presses on a wafer it moves; it stays inside every window.
-  const over = stroke(ballState({ force: 'firm' }), 'down');
-  for (const base of [ballState(), ballState({ force: 'firm' }), over, core.updateTool(over, { type: 'configure', strength: 'heavy', force: 'light' })]) for (const press of ['up', 'down']) for (let at = -12; at <= 128; at += 1) {
-    const m = core.sampleTool(ballAt(ballAt(base, 128, null), at, press));
+  const over = stroke(ballState(), 'down', 'firm');
+  for (const [base, force] of [[ballState(), 'light'], [ballState(), 'firm'], [over, 'firm'], [core.updateTool(over, { type: 'configure', strength: 'heavy' }), 'light']]) for (const press of ['up', 'down']) for (let at = -12; at <= 128; at += 1) {
+    const m = core.sampleTool(ballAt(ballAt(ballAt(base, 128, null), 128, press, force), at, press));
     for (let i = 0; i < 5; i += 1) {
       if (Math.abs(at - core.POSITIONS[i]) > core.BALL_R * 3) continue;
       const e = core.windowEdges(i, m.wafers[i].out), h = m.ball.height;
@@ -429,14 +470,14 @@ test('the ball pick: while it passes, a wafer it pushes toward the middle follow
 
 test('the ball pick, a firm stroke: the pinched wafer is pulled in too far, whatever the tension; raked the other way, it goes back and stays', () => {
   for (const strength of core.STRENGTHS) {
-    let state = stroke(ballState({ force: 'firm', strength }), 'down');
+    let state = stroke(ballState({ strength }), 'down', 'firm');
     let model = core.sampleTool(state);
     assert.deepEqual([model.oversetIndex, model.wafers[2].out, model.setCount, state.ball.result.kind], [2, -1, 0, 'overset'], strength);
     // Raked the same way again: it is already past the middle; nothing more.
-    state = stroke(state, 'down');
+    state = stroke(state, 'down', 'firm');
     assert.deepEqual([core.sampleTool(state).oversetIndex, state.ball.result.kind], [2, 'wrong']);
     // Raked up (from the other side) with a firm stroke and light tension, or a light stroke: back to the middle, and it stays.
-    const back = stroke(core.updateTool(state, { type: 'configure', force: strength === 'heavy' ? 'light' : 'firm', strength: 'light' }), 'up');
+    const back = stroke(core.updateTool(state, { type: 'configure', strength: 'light' }), 'up', strength === 'heavy' ? 'light' : 'firm');
     model = core.sampleTool(back);
     assert.deepEqual([model.oversetIndex, model.setCount, model.wafers[2].set, back.ball.result.kind], [null, 1, true, 'back'], strength);
   }
@@ -453,13 +494,13 @@ test('the ball pick, heavy tension and a light stroke: the pinched wafer is stif
   // Changing the tension or the stroke keeps what stays; lighter tension lets it line up.
   state = stroke(core.updateTool(state, { type: 'configure', strength: 'light' }), 'down');
   assert.equal(setOf(state), '00100');
-  state = core.updateTool(state, { type: 'configure', strength: 'heavy', force: 'firm' });
+  state = core.updateTool(state, { type: 'configure', strength: 'heavy' });
   assert.equal(setOf(state), '00100');
   // A firm stroke under heavy tension: pulled in too far.
-  state = stroke(state, 'down');
+  state = stroke(state, 'down', 'firm');
   assert.equal(core.sampleTool(state).oversetIndex, 0);
   // Heavy tension and a light stroke: the wafer pulled in too far does not come back either.
-  state = stroke(core.updateTool(state, { type: 'configure', force: 'light' }), 'up');
+  state = stroke(state, 'up', 'light');
   assert.deepEqual([core.sampleTool(state).oversetIndex, state.ball.result.kind], [0, 'stiff']);
 });
 
@@ -471,18 +512,18 @@ test('the ball pick: taking the tension off lets every wafer go; a new tool take
   let model = core.sampleTool(hook);
   assert.deepEqual([model.tool, model.setCount, model.contact.inserted, model.ball], ['hook', 2, 0, null]);
   hook = line(hook, 3);
-  // And back to the ball, which waits at the back.
+  // And back to the ball, which starts outside the lock.
   state = core.updateTool(hook, { type: 'configure', tool: 'ball' });
   model = core.sampleTool(state);
-  assert.deepEqual([model.setCount, model.ball.at, model.ball.press], [3, 128, null]);
+  assert.deepEqual([model.setCount, model.ball.at, model.ball.press], [3, -12, null]);
   // Without tension, everything goes back.
   state = core.updateTool(state, { type: 'configure', tension: false });
   assert.equal(setOf(state), '00000');
   // Without tension a stroke moves nothing for good.
   assert.equal(setOf(stroke(state, 'down')), '00000');
-  // Reset keeps the tool and puts the ball at the back.
-  const reset = core.updateTool(ballAt(state, 40, 'up'), { type: 'reset' });
-  assert.deepEqual([reset.tool, reset.ball.at, reset.ball.press], ['ball', 128, null]);
+  // Reset keeps the tool and takes the ball out of the lock.
+  const reset = core.updateTool(ballAt(state, 40, 'up', 'firm'), { type: 'reset' });
+  assert.deepEqual([reset.tool, reset.ball.at, reset.ball.press, reset.force], ['ball', -12, null, 'light']);
   // Bad input.
   assert.throws(() => ballAt(ballState(), 130, 'up'), RangeError);
   assert.throws(() => ballAt(ballState(), 50, 'left'), RangeError);

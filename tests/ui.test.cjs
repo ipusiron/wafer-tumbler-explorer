@@ -610,23 +610,29 @@ for (const lang of ['ja', 'en']) {
     // A row of choices that only the other tool shows is hidden.
     const row = id => new RegExp(`<div class="facing-row" id="${id}-row"( hidden)?>[\\s\\S]*?</div></div>`);
     const without = (panel, ids) => ids.reduce((p, id) => p.replace(row(id), ''), panel);
-    assert.match(tool, /<div class="facing-row" id="tool-strength-row" hidden>/);
-    assert.match(tool, /<div class="facing-row" id="tool-force-row" hidden>/);
+    // The force of the tension sits by the wrench, in a band of the frame of
+    // the drawings (not in the row above); there is no switch for the force
+    // of a stroke (it comes from how hard the ball is pressed).
+    assert.match(tool, /<div id="tool-stage" class="stage"[^>]*><svg[\s\S]*?<\/svg><svg[\s\S]*?<\/svg><div id="tool-band" class="tool-band" hidden><div class="facing-row" id="tool-strength-row" hidden>/);
+    assert.doesNotMatch(tool.slice(tool.indexOf('<div class="tool-head">'), tool.indexOf('<div id="tool-stage"')), /tool-strength/);
+    assert.doesNotMatch(tool, /tool-force|かく力|Stroke</);
     assert.match(tool, /<div class="facing-row" id="tool-facing-row">/);
     // The hook: the tool, tension, hint, the way the tip of the pick points,
     // the view switch, "Turn the plug", "Start over", and the fold with the
     // direction and the layout = 8; the diagram adds the pick to drag and the
     // row of numbered circles = 10.
-    assert.equal(shownControls(without(tool, ['tool-strength', 'tool-force'])) + 2, 10);
-    // The ball: no tip to turn over, but the force of the tension and of a
-    // stroke = 9; the diagram adds the pick (dragged, or the arrow keys);
-    // the numbered circles only show = 10.
-    assert.equal(shownControls(without(tool, ['tool-facing'])) + 1, 10);
+    assert.equal(shownControls(without(tool, ['tool-strength'])) + 2, 10);
+    // The ball: no tip to turn over; with tension, the force of the tension
+    // by the wrench = 8; the diagram adds the pick (dragged, or the arrow
+    // keys); the numbered circles only show = 9 (8 without tension).
+    assert.equal(shownControls(without(tool, ['tool-facing'])) + 1, 9);
+    assert.equal(shownControls(without(tool, ['tool-facing', 'tool-strength'])) + 1, 8);
     assert.match(tool, lang === 'ja' ? /<span class="facing-label" id="tool-kind-label">道具<\/span><div id="tool-kind" class="view-switch facing-switch" role="radiogroup" aria-labelledby="tool-kind-label"><button type="button" role="radio" id="tool-kind-hook" aria-checked="false" tabindex="-1">フック<\/button><button type="button" role="radio" id="tool-kind-ball" aria-checked="false" tabindex="-1">ボール<\/button>/ : />Hook<\/button>[\s\S]*>Ball<\/button>/);
     assert.match(tool, lang === 'ja' ? /id="tool-strength-label">テンションの強さ<\/span>[\s\S]*>弱<\/button>[\s\S]*>強<\/button>/ : /id="tool-strength-label">Tension<\/span>[\s\S]*>Light<\/button>[\s\S]*>Heavy<\/button>/);
-    assert.match(tool, lang === 'ja' ? /id="tool-force-label">かく力<\/span>[\s\S]*>弱<\/button>[\s\S]*>強<\/button>/ : /id="tool-force-label">Stroke<\/span>[\s\S]*>Light<\/button>[\s\S]*>Firm<\/button>/);
+    assert.match(tool, lang === 'ja' ? /<p id="tool-strength-off" class="tool-band-note">テンションをかけると、強さを選べます。<\/p>/ : /<p id="tool-strength-off" class="tool-band-note">Apply tension to choose its force\.<\/p>/);
+    assert.match(tool, lang === 'ja' ? /図の上の「押し当てる量」：ボールを押し当てている量（灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“Pressed” above the lock: how hard the ball is pressed/);
     // The inference is written on the screen, shown with the ball pick.
-    assert.match(tool, lang === 'ja' ? /<p id="tool-ball-note" class="small tool-warning" hidden>[^<]*テンションが強いと弱い力では挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。/ : /That heavy tension makes the pinched wafer too stiff to move with a light stroke is not from a source but an inference of this model\./);
+    assert.match(tool, lang === 'ja' ? /<p id="tool-ball-note" class="small tool-warning" hidden>[^<]*テンションが強いと、弱く押し当てたかきでは挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。押し当てる量の境目（弱と強）は、教材上の値です。/ : /That heavy tension makes the pinched wafer too stiff to move with a lightly pressed stroke is not from a source but an inference of this model\. Where light pressing turns firm is a teaching value\./);
     assert.match(tool, lang === 'ja' ? /<span class="facing-label" id="tool-facing-label">ピックの先<\/span><div id="tool-facing" class="view-switch facing-switch" role="radiogroup" aria-labelledby="tool-facing-label"><button type="button" role="radio" id="tool-facing-up" aria-checked="false" tabindex="-1">上<\/button><button type="button" role="radio" id="tool-facing-down" aria-checked="false" tabindex="-1">下<\/button><\/div>/ : /id="tool-facing-label">Pick tip<\/span>[\s\S]*>Up<\/button>[\s\S]*>Down<\/button>/);
     assert.match(tool, /<details id="tool-legend"><summary>/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-tension">/);
@@ -852,33 +858,46 @@ test('tools: the English status texts say the tip or the back of the pick', () =
 });
 // ---- The ball pick ----
 const pickTarget = { closest: selector => (selector === '[data-part="tool-assembly"]' ? {} : null) };
-const rakeKey = (page, key) => page.listeners.get('tool-side:keydown')({ key, target: pickTarget, preventDefault() {} });
+const rakeKey = (page, key, shiftKey = false) => page.listeners.get('tool-side:keydown')({ key, shiftKey, target: pickTarget, preventDefault() {} });
 
-test('tools, ball pick: the tool switch, no tip to turn over, the force of the tension and of a stroke, and the status at each step', () => {
+test('tools, ball pick: the tool switch, no tip to turn over, the force of the tension by the wrench, the stroke light or firm, and the status at each step', () => {
   const page = boot('ja', { reduce: true });
   click(page, 'tab-tool');
   const panel = page.elements.get('panel-tool'), hidden = id => page.elements.get(id).hidden;
-  assert.deepEqual([panel.dataset.tool, hidden('tool-facing-row'), hidden('tool-strength-row'), hidden('tool-force-row'), hidden('tool-ball-note')], ['hook', false, true, true, true]);
+  const shown = () => ['tool-facing-row', 'tool-band', 'tool-strength-row', 'tool-strength-off', 'tool-ball-note'].map(hidden);
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['hook', false, true, true, false, true]);
+  assert.equal(page.elements.get('tool-stage').dataset.band, 'false');
+  // With the hook, tension shows no switch for its force (it changes nothing for the hook).
+  tension(page, true);
+  assert.deepEqual(shown(), [false, true, false, true, true]);
+  tension(page, false);
   click(page, 'tool-kind-ball');
-  assert.deepEqual([panel.dataset.tool, hidden('tool-facing-row'), hidden('tool-strength-row'), hidden('tool-force-row'), hidden('tool-ball-note')], ['ball', true, false, false, false]);
-  assert.deepEqual([panel.dataset.ball, panel.dataset.press, panel.dataset.strength, panel.dataset.force], [128, '', 'light', 'light']);
-  assert.match(text(page, 'tool-how'), /^ボールピックは奥に入れてあります。ピックを少し上（または下）へ押し当てたまま、手前（左）へドラッグすると/);
+  // The ball: the band by the wrench is there, but its switch only with tension.
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['ball', true, false, true, false, false]);
+  assert.equal(page.elements.get('tool-stage').dataset.band, 'true');
+  // It starts outside the lock, like the hook.
+  assert.deepEqual([panel.dataset.ball, panel.dataset.press, panel.dataset.strength, panel.dataset.force], [-12, '', 'light', 'light']);
+  assert.match(text(page, 'tool-how'), /^ボールピックは錠前の外にあります。ピックを奥（右）へドラッグして差し込みます。差し込むときは押し当てないので、板は動きません。次に、ピックを上（または下）へ押し当ててから、手前（左）へ引くと/);
+  assert.match(text(page, 'tool-how'), /少し押し当てると弱く、大きく押し当てると強くかきます。/);
+  assert.match(text(page, 'tool-how'), /手を離すと、ピックはその位置で止まります。もう一度かくには、また奥へ差し込みます。/);
+  assert.match(text(page, 'tool-how'), /上下の矢印キーで弱く、Shiftキーを押しながら上下の矢印キーで強く、1回かきます/);
   assert.deepEqual(toolText(page), ['残った板：0/5枚',
-    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。紫のテンションレンチが、鍵穴の上下にかかります。そのあと、ボールで板をかきます。',
+    'まず、上のスイッチでテンション（内筒を回す力）をかけてください。紫のテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。',
     'ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。']);
   // The numbered circles do not put the ball anywhere.
   pressWafer(page, 2);
-  assert.equal(panel.dataset.ball, 128);
-  // Without tension a stroke leaves nothing.
+  assert.equal(panel.dataset.ball, -12);
+  // Without tension a stroke leaves nothing; the ball ends outside the lock.
   rakeKey(page, 'ArrowDown');
-  assert.deepEqual([panel.dataset.setCount, panel.dataset.ball], [0, 128]);
+  assert.deepEqual([panel.dataset.setCount, panel.dataset.ball, panel.dataset.press], [0, -12, '']);
   assert.equal(text(page, 'tool-body'), 'ボールでかきましたが、テンションをかけていないので、板はすべて元に戻りました。上のスイッチでテンションをかけてから、もう一度かいてください。');
   tension(page, true);
+  assert.deepEqual(shown(), [true, false, false, true, false]);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.equal(text(page, 'tool-body'), 'まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
-  // Light tension, light stroke: the pinched wafer lines up.
+  // Light tension, pressed lightly (the arrow key alone): the pinched wafer lines up.
   rakeKey(page, 'ArrowDown');
-  assert.deepEqual([panel.dataset.setCount, panel.dataset.result, panel.dataset.order], [1, 'set 3', '3']);
+  assert.deepEqual([panel.dataset.setCount, panel.dataset.result, panel.dataset.order, panel.dataset.force, panel.dataset.ball], [1, 'set 3', '3', 'light', -12]);
   assert.deepEqual(toolText(page), ['残った板：1/5枚',
     '3番の板がそろって、残りました。内筒がわずかに回り、板の両端が外筒の内面に乗りました。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     '1回のかきでそろうのは、挟まれている1枚だけです。ほかの板は、ボールが通りすぎると戻ります。']);
@@ -887,39 +906,44 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'wrong 1']);
   assert.equal(text(page, 'tool-body'), 'いま挟まれている1番は下へ動かす板なので、窓の上の縁をかいても動きませんでした。今度は下の縁をかいてください。');
   assert.equal(text(page, 'tool-aha-text'), '上の溝へ出る板と下の溝へ出る板は、かく向きが逆です。上と下を交互にかく意味は、ここにあります。');
-  // Heavy tension, light stroke: stiff (an inference), and nothing is let go.
+  // Heavy tension (by the wrench), pressed lightly: stiff (an inference), and nothing is let go.
   click(page, 'tool-strength-heavy');
   assert.deepEqual([panel.dataset.strength, panel.dataset.setCount], ['heavy', 1]);
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'stiff 1']);
   assert.deepEqual(toolText(page), ['残った板：1/5枚',
-    'テンションが強いので、挟まれた板は固く、弱い力のかきでは動きませんでした。テンションを弱にしてかいてください。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
+    'テンションが強いので、挟まれた板が固く、弱く押し当てても動きませんでした。テンションを弱にしてかいてください。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     'テンションが強いと挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。']);
-  // A firm stroke: pulled in too far, whatever the tension.
-  click(page, 'tool-force-firm');
-  rakeKey(page, 'ArrowDown');
-  assert.deepEqual([panel.dataset.overset, panel.dataset.result], [1, 'overset 1']);
+  // Pressed firmly (Shift): pulled in too far, whatever the tension.
+  rakeKey(page, 'ArrowDown', true);
+  assert.deepEqual([panel.dataset.overset, panel.dataset.result, panel.dataset.force], [1, 'overset 1', 'firm']);
   assert.deepEqual(toolText(page), ['引き込みすぎです',
-    '1番の板を引き込みすぎて、反対の端が下の溝へ出ました。かく力が強いと、挟まれた板が真ん中を越えます。窓の上の縁をかくと押し戻せます。テンションを抜いても戻ります。',
+    '1番の板を引き込みすぎて、反対の端が下の溝へ出ました。強く押し当ててかくと、挟まれた板が真ん中を越えます。窓の上の縁をかくと押し戻せます。テンションを抜いても戻ります。',
     '鍵山が高すぎる鍵と同じ止まり方です。']);
-  // Raked from the other edge: back to the middle, and it stays.
+  // Heavy tension, raked lightly from the other edge: stiff too.
   rakeKey(page, 'ArrowUp');
+  assert.deepEqual([panel.dataset.overset, panel.dataset.result], [1, 'stiff 1']);
+  assert.equal(text(page, 'tool-body'), '1番の板を窓の上の縁から弱く押し当ててかきましたが、テンションが強いので、固くて動きませんでした。テンションを弱にするか、強く押し当ててかいてください。');
+  // Raked firmly from the other edge: back to the middle, and it stays.
+  rakeKey(page, 'ArrowUp', true);
   assert.deepEqual([panel.dataset.overset, panel.dataset.setCount, panel.dataset.result], ['', 2, 'back 1']);
   assert.equal(text(page, 'tool-body'), '1番の板を反対の縁から押し戻し、真ん中で残りました。いま挟まれているのは4番で、窓の上の縁をかくと真ん中へ動きます。');
-  // The rest: up, up, down.
-  click(page, 'tool-strength-light'); click(page, 'tool-force-light');
+  // The rest: up, up, down, lightly under light tension.
+  click(page, 'tool-strength-light');
   for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown']) rakeKey(page, key);
   assert.deepEqual([panel.dataset.setCount, panel.dataset.order], [5, '3 1 4 2 5']);
   assert.equal(page.elements.get('tool-turn').dataset.locked, false);
   click(page, 'tool-turn');
   assert.equal(text(page, 'tool-title'), '開きました');
-  assert.equal(page.elements.get('tool-kind-hook').disabled, true);
+  assert.deepEqual([page.elements.get('tool-kind-hook').disabled, page.elements.get('tool-strength-heavy').disabled], [true, true]);
   click(page, 'tool-turn');
   assert.deepEqual([panel.dataset.angle, panel.dataset.tension, panel.dataset.setCount, panel.dataset.tool], [0, false, 0, 'ball']);
-  // "Start over" keeps the ball pick, with the tension and the stroke light again.
+  // "Start over" keeps the ball pick, outside the lock, with the tension and the stroke light again.
+  tension(page, true);
   click(page, 'tool-strength-heavy');
+  rakeKey(page, 'ArrowDown', true);
   click(page, 'tool-reset');
-  assert.deepEqual([panel.dataset.tool, panel.dataset.strength, panel.dataset.force, panel.dataset.ball], ['ball', 'light', 'light', 128]);
+  assert.deepEqual([panel.dataset.tool, panel.dataset.strength, panel.dataset.force, panel.dataset.ball, panel.dataset.tension], ['ball', 'light', 'light', -12, false]);
 });
 
 test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', () => {
@@ -948,7 +972,9 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   const page = boot('en', { reduce: true });
   click(page, 'tab-tool');
   click(page, 'tool-kind-ball');
-  assert.equal(text(page, 'tool-body'), 'First, apply tension (a force that turns the plug) with the switch above. A purple tension wrench rests on both ends of the keyway. Then rake the wafers with the ball.');
+  assert.equal(text(page, 'tool-body'), 'First, apply tension (a force that turns the plug) with the switch above. A purple tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.');
+  assert.match(text(page, 'tool-how'), /^The ball pick starts outside the lock\. Drag it in \(to the right\) to the back\. It does not press while it goes in, so no wafer moves\./);
+  assert.match(text(page, 'tool-how'), /hold Shift as well to rake once firmly/);
   tension(page, true);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.equal(text(page, 'tool-body'), 'One of the wafers that do not stay yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');
@@ -956,11 +982,10 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   assert.equal(text(page, 'tool-body'), 'Wafer 3 has lined up and stays. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing. The pinched one now is wafer 1; raking the lower edges moves it toward the middle.');
   rakeKey(page, 'ArrowUp');
   assert.equal(text(page, 'tool-body'), 'The pinched one, wafer 1, lines up when moved down, so raking the upper edges did not move it. Rake the lower edges next.');
-  click(page, 'tool-force-firm');
-  rakeKey(page, 'ArrowDown');
-  assert.equal(text(page, 'tool-body'), 'Wafer 1 is pulled in too far, and its other end is out in the lower groove. A firm stroke takes the pinched wafer past the middle. Rake the upper edges to push it back, or take the tension off.');
-  click(page, 'tool-strength-heavy'); click(page, 'tool-force-light');
+  rakeKey(page, 'ArrowDown', true);
+  assert.equal(text(page, 'tool-body'), 'Wafer 1 is pulled in too far, and its other end is out in the lower groove. Pressed firmly, the ball takes the pinched wafer past the middle. Rake the upper edges to push it back, or take the tension off.');
+  click(page, 'tool-strength-heavy');
   rakeKey(page, 'ArrowUp');
-  assert.equal(text(page, 'tool-body'), 'The ball raked the upper edges of wafer 1, but the tension is heavy, so it was too stiff to move. Set the tension to light, or the stroke to firm.');
+  assert.equal(text(page, 'tool-body'), 'The ball, pressed lightly, raked the upper edges of wafer 1, but the tension is heavy, so it was too stiff to move. Set the tension to light, or press firmly as you rake.');
   assert.equal(text(page, 'tool-aha-text'), 'That heavy tension makes the pinched wafer too stiff to move is not from a source but an inference of this model.');
 });

@@ -757,6 +757,14 @@
   // When the back of the pick pushes, the middle of its shaft lies this far
   // inside the window (half the drawn shaft in the side view).
   const BACK_INSET = 0.3;
+  // The scale of how hard the ball is pressed (ball pick only), in steps of
+  // the drag (core BALL_PRESS: light from 1, firm from 3), up to GAUGE_STEPS
+  // steps. It lies above the lock, where nothing else is drawn (the name of
+  // the housing ends at x 542, or 590 in English), at the same place in the narrow and the
+  // whole window. Per language: where its name starts, where the bar starts,
+  // the width of a step, and where the word for firm starts.
+  const GAUGE_STEPS = 4, GAUGE_TOP = 23, GAUGE_HEIGHT = 16, GAUGE_BASE = 40;
+  const GAUGE_AT = Object.freeze({ ja: Object.freeze({ name: 556, bar: 702, step: 40, end: 870 }), en: Object.freeze({ name: 598, bar: 692, step: 36, end: 842 }) });
   // The tension wrench: its legs at heights ±WRENCH_LEG (the ends of the
   // keyway), going WRENCH_INTO into the lock (the first wafer is at 24); the
   // legs meet outside the lock at height WRENCH_APEX.
@@ -788,7 +796,9 @@
 
   // The lock from the side with the pick and the tension wrench.
   // state.model: core.sampleTool(); state.angle: how far the plug is turned
-  // with "Turn the plug" (degrees); state.hint: mark the pinched wafer.
+  // with "Turn the plug" (degrees); state.hint: mark the pinched wafer;
+  // state.press: how hard the ball is pressed while it is dragged (steps of
+  // the drag; null when not known, as with the arrow keys).
   function renderToolSide(svg, state) {
     const c = core(), m = state.model, en = state.lang === 'en';
     const previous = svg.querySelector('[data-part="tool-assembly"]');
@@ -840,13 +850,13 @@
     const up = pose.facing === 'up';
     const tipY = Y(ball ? ball.height : snapped ? pickPose(pose, BACK_INSET).tip : PICK_TRAVEL_SHAFT + (up ? HOOK : -HOOK));
     const tool = previous || el(svg, 'g', {});
-    const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': ball ? 'ball' : 'hook', 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': ball ? '' : up ? 'up' : 'down', 'data-push': ball ? ball.press || '' : snapped ? pose.part : '', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
+    const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': ball ? 'ball' : 'hook', 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': ball ? '' : up ? 'up' : 'down', 'data-push': ball ? ball.press || '' : snapped ? pose.part : '', 'data-force': ball && ball.press ? m.force : '', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
     Object.keys(attributes).forEach(function (key) { tool.setAttribute(key, String(attributes[key])); });
     // The ball pick takes the keyboard itself (the up and down arrow keys rake).
     if (ball) {
       tool.setAttribute('role', 'button');
       tool.setAttribute('tabindex', rotated ? '-1' : '0');
-      tool.setAttribute('aria-label', en ? 'Ball pick. Press the up or down arrow key to rake the upper or lower edges of the windows once.' : 'ボールピック。上下の矢印キーで、窓の上の縁か下の縁を1回かく');
+      tool.setAttribute('aria-label', en ? 'Ball pick. The up or down arrow key rakes the upper or lower edges of the windows once, lightly; with Shift, firmly.' : 'ボールピック。上下の矢印キーで窓の上の縁か下の縁を1回弱くかく。Shiftキーを押しながらだと強くかく');
     } else ['role', 'tabindex', 'aria-label'].forEach(function (name) { tool.removeAttribute(name); });
     if (previous) Array.from(svg.childNodes).forEach(function (node) { if (node !== tool) svg.insertBefore(node, tool); });
     const part = function (tag, name, attrs) {
@@ -863,10 +873,14 @@
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
     const pressed = ball && ball.press ? (ball.press === 'up' ? -1 : 1) : 0;
     part('polygon', 'ball-press', { points: pressed ? [[-48, 7 * -pressed], [-32, 7 * -pressed], [-40, 9 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });
+    // Pressed firmly, the small arrow turns red-brown.
+    if (pressed && m.force === 'firm') tool.querySelector('[data-part="ball-press"]').setAttribute('fill', C.blocked);
     // One band around the shaft and the hook takes a touch, tall enough for a
     // finger on a 320px screen, whichever way the hook points.
     part('rect', 'tool-hit-band', { x: -445, y: -46, width: 481, height: 92, fill: 'transparent', 'pointer-events': 'all', 'data-tool-drag': 'true', 'aria-hidden': 'true' });
-    if (!ball && inserted === 0) text(svg, 366, 166, en ? 'Pick' : 'ピック', Object.assign({ fill: C.tool, 'font-weight': 700, 'data-part': 'tool-label' }, label));
+    // Outside the lock (where both picks start), the pick is named.
+    if (ball ? ball.at <= 0 && !ball.press : inserted === 0) text(svg, 366, 166, en ? 'Pick' : 'ピック', Object.assign({ fill: C.tool, 'font-weight': 700, 'data-part': 'tool-label' }, label));
+    if (ball) pressGauge(svg, m, state.press, en, label);
     m.wafers.forEach(function (wafer, i) {
       const x = X(wafer.x);
       const pinched = Boolean(state.hint) && m.tension && wafer.binding && !wafer.overset;
@@ -898,6 +912,27 @@
       line(svg, -110, Y(h), 1000, Y(h), { stroke: C.shear, 'stroke-width': 2, 'stroke-dasharray': '7 5', opacity: .9, 'pointer-events': 'none', 'data-part': i ? 'shear-line-lower' : 'shear-line-upper' });
     });
     if (rotated) beforeTurnNote(svg, cropped, en);
+  }
+
+  // How hard the ball is pressed: a bar above the lock, with a line where
+  // light pressing starts (1 step) and where firm starts (3 steps; the part
+  // past it is tinted). While the ball is dragged pressed, the bar fills as
+  // far as it is pushed, red-brown once firm. With the arrow keys (one whole
+  // stroke at once) or not pressed, it is empty.
+  function pressGauge(svg, m, press, en, label) {
+    const c = core(), at = GAUGE_AT[en ? 'en' : 'ja'];
+    const pressed = Boolean(m.ball && m.ball.press) && press !== null && press !== undefined && Number.isFinite(Number(press));
+    const amount = pressed ? clamp(Number(press), 0, GAUGE_STEPS) : 0, firm = pressed && m.force === 'firm';
+    const g = el(svg, 'g', { 'pointer-events': 'none', 'data-part': 'press-gauge', 'data-force': pressed ? m.force : '', 'data-amount': n(amount) });
+    const x = function (steps) { return at.bar + steps * at.step; };
+    text(g, at.name, GAUGE_BASE, en ? 'Pressed' : '押し当てる量', Object.assign({ fill: C.text, 'data-part': 'press-gauge-name' }, label));
+    el(g, 'rect', { x: x(0), y: GAUGE_TOP, width: n(GAUGE_STEPS * at.step), height: GAUGE_HEIGHT, rx: 3, fill: '#ffffff', stroke: C.toolEdge, 'stroke-width': 1.4, 'data-part': 'press-gauge-track' });
+    el(g, 'rect', { x: n(x(c.BALL_PRESS.firm)), y: GAUGE_TOP, width: n((GAUGE_STEPS - c.BALL_PRESS.firm) * at.step), height: GAUGE_HEIGHT, fill: C.blocked, 'fill-opacity': .2, 'data-part': 'press-gauge-zone' });
+    el(g, 'rect', { x: x(0), y: GAUGE_TOP + 3, width: n(amount * at.step), height: GAUGE_HEIGHT - 6, rx: 2, fill: firm ? C.blocked : C.tool, 'data-part': 'press-gauge-fill' });
+    [['press-gauge-light', c.BALL_PRESS.light, C.toolEdge], ['press-gauge-firm', c.BALL_PRESS.firm, C.blocked]].forEach(function (mark) {
+      line(g, n(x(mark[1])), GAUGE_TOP - 4, n(x(mark[1])), GAUGE_TOP + GAUGE_HEIGHT + 4, { stroke: mark[2], 'stroke-width': 2.4, 'data-part': mark[0] });
+    });
+    text(g, at.end, GAUGE_BASE, en ? 'Firm' : '強', Object.assign({ fill: C.blocked, 'font-weight': 700, 'data-part': 'press-gauge-firm-name' }, label));
   }
 
   // The wafer at the tip of the pick, seen from the front, with the pick

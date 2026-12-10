@@ -1189,5 +1189,123 @@
     }
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  // "Learn": the five wafers of layout A side by side, seen from the front,
+  // each slot tilted by its offset made OFFSET_TILT times larger (degrees per
+  // unit), with its spring on its own side. Under each: the offset and the
+  // order in which it is pinched when turned clockwise.
+  const OFFSET_TILT = 14;
+  function renderOffsets(svg, lang) {
+    const c = core(), en = lang === 'en';
+    reset(svg, 500, 310,
+      en ? 'The offsets of the five wafers, enlarged' : '5枚の板のずれを大きくした図',
+      en ? 'Each wafer tilts by a different amount and way. Wafer 3, off furthest clockwise, is pinched first.' : '板ごとに傾きの向きと大きさが違います。時計回りにいちばんずれた3番が、最初に挟まれます。');
+    const offsets = c.TOOL_OFFSETS.a, order = c.bindingOrder('cw', 'a');
+    const fill = hatch(svg, 'offset-hatch-' + (++titleSequence));
+    const H = 44, R = 34, half = 9, cy = 128;
+    const ordinal = ['1st', '2nd', '3rd', '4th', '5th'];
+    offsets.forEach(function (offset, i) {
+      const cx = 50 + i * 100, up = c.SIDES[i] === 'up', k = up ? 1 : -1;
+      const first = order[0] === i;
+      text(svg, cx, 34, en ? 'Wafer ' + (i + 1) : (i + 1) + '番', { 'font-size': 22, 'text-anchor': 'middle', 'font-weight': 700 });
+      el(svg, 'circle', { cx: cx, cy: cy, r: H, fill: C.housing, stroke: C.stroke, 'stroke-width': 2 });
+      [[cy - H + 2, cy - R + 4], [cy + R - 4, cy + H - 2]].forEach(function (span) {
+        el(svg, 'rect', { x: cx - half, y: span[0], width: 2 * half, height: span[1] - span[0], fill: fill, stroke: C.hatch, 'stroke-width': 1 });
+      });
+      el(svg, 'circle', { cx: cx, cy: cy, r: R, fill: C.plug, stroke: C.stroke, 'stroke-width': 2 });
+      const g = el(svg, 'g', { transform: 'rotate(' + n(offset * OFFSET_TILT) + ' ' + cx + ' ' + cy + ')', 'data-part': 'offset-wafer', 'data-tilt': n(offset * OFFSET_TILT) });
+      const shift = up ? -6 : 6;
+      el(g, 'rect', { x: cx - 7, y: cy - R + shift, width: 14, height: 2 * R, rx: 2, fill: up ? C.up : C.down, stroke: up ? C.upEdge : C.downEdge, 'stroke-width': 1.4 });
+      el(g, 'rect', { x: cx - 4, y: cy + shift - 7, width: 8, height: 14, fill: C.plug });
+      spring(g, cx + k * 13, cy - 10, cy + 12, 3);
+      text(svg, cx, 210, (offset > 0 ? '+' : offset < 0 ? '−' : '') + Math.abs(offset), { 'font-size': 22, 'text-anchor': 'middle' });
+      const rank = order.indexOf(i);
+      text(svg, cx, 242, en ? ordinal[rank] : (rank + 1) + '番目', { 'font-size': 22, 'text-anchor': 'middle', 'font-weight': first ? 700 : 400, fill: first ? C.blocked : C.text, 'data-part': 'offset-order' });
+    });
+    text(svg, 16, 276, en ? 'Number: offset (clockwise is +)' : '数：板のずれ（時計回りが＋）', { 'font-size': 20, fill: C.muted });
+    text(svg, 16, 302, en ? 'Order: pinched in turn, turning clockwise' : '順：時計回りに回すと挟まれる順', { 'font-size': 20, fill: C.muted });
+  }
+  // "Learn": two tension wrenches seen from the side, in a double-sided
+  // lock. Above, an L-shaped one whose long tip lies along the bottom of the
+  // keyway and meets the wafers; below, one shaped like 人 whose two short
+  // legs rest on the upper and lower ends of the keyway entrance (its handle
+  // comes toward you, shown by the round mark at the joint).
+  function renderWrenches(svg, lang) {
+    const c = core(), en = lang === 'en';
+    reset(svg, 500, 330,
+      en ? 'L-shaped and two-pronged tension wrenches, seen from the side' : 'L型と人型のテンションレンチを横から見た図',
+      en ? 'Above, the long tip of an L-shaped wrench meets the wafers deep in the keyway. Below, the short legs of a two-pronged wrench stay at the entrance.' : '上は、L型のレンチの長い先が鍵穴の奥で板に当たる図。下は、人型のレンチの短い脚が鍵穴の入口にかかる図。');
+    const panel = function (y0, kind) {
+      const yc = y0 + 98, face = 150;
+      text(svg, 16, y0 + 26, kind === 'L' ? (en ? 'L-shaped: the long tip hits wafers' : 'L型：長い先が板に当たる') : (en ? 'Two-pronged: legs at the entrance' : '人型：短い脚は鍵穴の入口だけ'), { 'font-size': 21, 'font-weight': 700 });
+      el(svg, 'rect', { x: face, y: y0 + 46, width: 340, height: 104, fill: C.housing, stroke: C.stroke, 'stroke-width': 2 });
+      el(svg, 'rect', { x: face, y: yc - 16, width: 340, height: 32, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1 });
+      [200, 260, 320, 380, 440].forEach(function (x, i) {
+        const up = c.SIDES[i] === 'up';
+        [[y0 + 50, yc - 13], [yc + 13, y0 + 146]].forEach(function (span) {
+          el(svg, 'rect', { x: x - 7, y: span[0], width: 14, height: span[1] - span[0], fill: up ? C.up : C.down, stroke: up ? C.upEdge : C.downEdge, 'stroke-width': 1.2 });
+        });
+      });
+      line(svg, face, y0 + 46, face, y0 + 150, { 'stroke-width': 3 });
+      const draw = function (points, part) {
+        [[C.wrenchCase, 11], [C.wrench, 6]].forEach(function (p) {
+          el(svg, 'polyline', { points: points.map(function (q) { return q[0] + ',' + q[1]; }).join(' '), fill: 'none', stroke: p[0], 'stroke-width': p[1], 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-part': part });
+        });
+      };
+      if (kind === 'L') {
+        draw([[80, y0 + 146], [80, yc + 10], [292, yc + 10]], 'wrench-l');
+        [200, 260].forEach(function (x) { crossBadge(svg, x + 20, yc + 30, 10, 'wrench-hit'); });
+      } else {
+        draw([[164, yc - 11], [118, yc]], 'wrench-two-upper');
+        draw([[164, yc + 11], [118, yc]], 'wrench-two-lower');
+        el(svg, 'circle', { cx: 118, cy: yc, r: 8, fill: C.wrench, stroke: '#ffffff', 'stroke-width': 2, 'data-part': 'wrench-joint' });
+      }
+    };
+    panel(4, 'L');
+    panel(168, 'two');
+  }
+  // A drawing on a card of "Learn": the drawings of the other tabs, made
+  // static (no control in them, one name for the whole picture), and the
+  // two drawings made for this tab.
+  function staticFigure(svg, label) {
+    svg.setAttribute('role', 'img');
+    svg.removeAttribute('aria-labelledby');
+    if (label) svg.setAttribute('aria-label', label);
+    Array.from(svg.querySelectorAll('*')).forEach(function (node) {
+      ['role', 'tabindex', 'aria-label', 'aria-pressed', 'aria-disabled', 'aria-orientation', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'data-key-drag', 'data-tool-drag', 'data-wafer-select', 'data-tool-wafer'].forEach(function (name) { node.removeAttribute(name); });
+      const cls = node.getAttribute('class');
+      if (cls && /target/.test(cls)) node.removeAttribute('class');
+    });
+    svg.setAttribute('data-figure', 'static');
+  }
+  function renderLearning(svg, name, lang) {
+    const c = core(), label = svg.getAttribute('aria-label');
+    const tool = function (actions, options) {
+      let s = c.createToolState(Object.assign({ tension: true }, options));
+      actions.forEach(function (a) { s = c.updateTool(s, a); });
+      return c.sampleTool(s);
+    };
+    const turn = function (m) { return (m.direction === 'ccw' ? -1 : 1) * Math.abs(m.turn); };
+    const front = function (m, hint) { renderToolFront(svg, { model: m, lang: lang, hint: hint, turn: turn(m), angle: 0 }); };
+    const side = function (m) { renderToolSide(svg, { model: m, lang: lang, hint: false, angle: 0, turn: turn(m), tool: m.tool, crop: true, tall: false, tight: false, press: null }); };
+    const into = function (out) { return { type: 'contact', selected: 2, inserted: 1, out: out, edge: 'align' }; };
+    const key = { key: c.CORRECT, angle: 0, selected: 2, lang: lang, keyInteractive: false, crop: true, markSelected: false };
+    if (name === 'parts') renderFront(svg, { key: c.CORRECT, insertion: 0, angle: 0, selected: 2, lang: lang });
+    else if (name === 'sides') renderSide(svg, Object.assign({}, key, { insertion: 0 }));
+    else if (name === 'open') renderSide(svg, Object.assign({}, key, { insertion: 1, showBlockers: true }));
+    else if (name === 'wrong') renderFront(svg, { key: [3, 5, 1, 4, 3], insertion: 1, angle: 0, selected: 2, lang: lang, showBlockers: true });
+    else if (name === 'keyway') renderKeyway(svg, { key: c.CORRECT, insertion: 0, angle: 0, lang: lang });
+    else if (name === 'pinched') front(tool([]), true);
+    else if (name === 'offsets') renderOffsets(svg, lang);
+    else if (name === 'set') front(tool([into(0)]), false);
+    else if (name === 'overset') front(tool([into(-2)]), false);
+    else if (name === 'hook') side(tool([into(null)]));
+    else if (name === 'rake') side(tool([{ type: 'ball', at: 128, press: null }, { type: 'ball', at: 128, press: 'down', force: 'light' }, { type: 'ball', at: 64 }], { tool: 'ball' }));
+    else if (name === 'wrenches') renderWrenches(svg, lang);
+    else if (name === 'count') renderCount(svg, { count: c.countKeyDiffers({ faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 }), lang: lang, columns: 3 });
+    else if (name === 'blade') renderBlade(svg, { result: c.narrowestBlade({ keyType: 'reversible', steps: 5 }), lang: lang });
+    else throw new RangeError('Unknown drawing for a card: ' + name);
+    staticFigure(svg, label);
+  }
+
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

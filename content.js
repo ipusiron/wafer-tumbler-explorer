@@ -7,9 +7,432 @@
     });
   }
 
-  // The tabs that are not built yet show one line each.
-  function pending(lang) {
-    return '<div class="card flow"><p class="pending">' + escape(lang === 'en' ? 'This tab is coming soon.' : 'このタブは準備中です。') + '</p></div>';
+  function pad(value) { return String(value).padStart(2, '0'); }
+
+  // Each card: title, drawing (a name for WaferDiagrams.renderLearning, or
+  // ''), paragraphs, what the drawing shows (read aloud), a table or null
+  // ([caption or '', head, rows]; the first cell of a row is its heading),
+  // and a short note in small type, or ''. In a Japanese title, | marks
+  // where a line may break (<wbr>); the title keeps each phrase whole
+  // (word-break: keep-all in style.css). Each card says which parts are the
+  // rules of this model, which come from sources, and which are inferred.
+  const cards = {
+    ja: [
+      ['ディスクタンブラー錠の|作り', 'parts',
+        ['ディスクタンブラー錠は、ロッカーや机などに使われている錠前です。薄い板（ディスク）の真ん中に鍵が通る窓があり、板は内筒の中で上下にだけ動きます。ばねに押された板の端が外筒の溝に入り、内筒が回らないように止めます。両面の錠前では、外筒の上と下の両方に溝があります。'],
+        '1枚の板を正面から見た図。板の真ん中に窓があり、横のばねが板を押して、板の端が外筒の溝に入っている', null, ''],
+      ['上に出る板と|下に出る板', 'sides',
+        ['両面の錠前では、上の溝へ出る板と下の溝へ出る板が混ざっています。この模型では、入口から上・下・上・下・上と交互に並べました。交互に並べたのはこの模型の決め事で、実物の並び方は錠前ごとに違います。'],
+        '鍵を入れていない錠前を横から見た図。1・3・5番の板は上の溝へ、2・4番の板は下の溝へ出ている', null, ''],
+      ['合う鍵で|開く理由', 'open',
+        ['鍵の刃の縁が窓の縁に当たり、ばねに逆らって板を内筒の中へ引き込みます。合う鍵を奥まで入れると、5枚とも板の両端が内筒の中に収まり、上下2本のシアライン（内筒と外筒の境目）をまたぐ板がなくなります。板の長さは内筒の太さと同じなので、そろう位置は1つだけです。'],
+        '合う鍵を奥まで入れた図。5枚とも、板の両端が上と下のシアラインの間に収まっている', null, ''],
+      ['合わない鍵で|止まる理由', 'wrong',
+        ['鍵山が低いと板を引き込みきれず、板の端がばね側の溝に残ります。鍵山が高いと引き込みすぎて、板の反対の端が反対側の溝へ出ます。どちらでも内筒は回りません。ピンタンブラー錠でピンを上げすぎたときと同じく、行きすぎても止まります。'],
+        '3番の鍵山が低い鍵を入れた図。3番の板の端が上の溝に残り、×の印が付いている', null, ''],
+      ['鍵穴を|のぞいて|見分ける', 'keyway',
+        ['鍵穴をのぞいて、奥に板の端が見えれば、ディスクタンブラー錠です。上と下の両方に見えれば、両面のディスクタンブラー錠です。ピンタンブラー錠では、鍵穴の上に丸いピンの先だけが見えます。'],
+        '鍵穴を正面から見た図。鍵穴の奥の上と下に板の端が見える', null, ''],
+      ['リバーシブルの鍵', '',
+        ['上と下の縁に同じ鍵山を刻んだ鍵は、裏返しても開きます。この鍵をリバーシブルの鍵と呼びます。片側ずつ刻んだ鍵は、裏返すと板に刻んでいない縁が当たるので、決まった向きでしか使えません。'],
+        '', ['', ['鍵', '刻み方', '裏返して差すと'], [['リバーシブルの鍵', '上と下の縁に同じ鍵山', '開く'], ['片側ずつ刻んだ鍵', '1・3・5番は下の縁、2・4番は上の縁だけ', '開かない']]], ''],
+      ['ピンタンブラー錠との|違い', '',
+        ['ピンタンブラー錠は、1か所の部品が上ピンと下ピンに分かれていて、その切れ目をシアラインにそろえます。ディスクタンブラー錠の板は1枚もので、板の両端を内筒の中に収めます。どちらも、合わない鍵では部品が境目をまたいで、内筒を止めます。'],
+        '', ['', ['', 'ピンタンブラー錠', 'ディスクタンブラー錠'], [['1か所の部品', '上ピン・下ピン・ばね', '板1枚とばね'], ['そろえる所', '上ピンと下ピンの切れ目をシアラインに', '板の両端を内筒の中に'], ['内筒を止める部品', 'シアラインをまたぐピン', '溝に入った板の端']]], ''],
+      ['テンションと|挟まれる板', 'pinched',
+        ['テンションレンチで内筒に回す力（テンション）をかけると、溝に出ている板の端が溝の側面に押し付けられます。これを「挟まれる」と呼び、挟まれるのは一度に1枚だけです。テンションをかけていないと、どの板も挟まれず、そろえた板もピックを離せばばねで戻ります。'],
+        'テンションをかけた3番の板を正面から見た図。板の端が溝の側面に当たり、赤茶の矢印が付いている', null,
+        '板の端が溝の側面で挟まれる、という描き方はこの模型の考え方で、ピンタンブラー錠の資料からの類推を含みます。'],
+      ['挟まれる順が|生まれる理由', 'offsets',
+        ['板や溝の位置には、加工のわずかなばらつきがあります。テンションをかけると、回す方向へいちばんずれている板から順に挟まれます（図は、ずれを大げさに傾けて描いた模型の値です）。',
+          'ばねは板の片側にありますが、ばねが原因なら、同じ溝へ出る板はみな同じ向きに傾くはずで、図のずれは板ごとに違います。片側のばねで板がわずかに傾くと書いた1885年の米国特許はありますが、いまの簡易な錠前でも起きるかは確かめられていません。'],
+        '5枚の板を正面から並べた図。板ごとに傾きの向きと大きさが違い、時計回りにいちばんずれた3番が最初に挟まれる', null,
+        'ばらつきで挟まれる順が決まる、という説明は、ピンタンブラー錠の資料からの類推です。'],
+      ['そろった板が|残る理由', 'set',
+        ['挟まれた板をちょうど真ん中までそろえると、内筒がわずかに回ります。板の両端が溝の縁を越えて外筒の内面に乗るので、ばねに押されても戻りません。これを「残る」と呼びます。今度は別の板が挟まれ、5枚とも残ると内筒が回ります。'],
+        'テンションをかけて3番の板をそろえた図。板の両端が外筒の内面に乗り、緑の印が付いている', null,
+        '資料で確かめられたのは「1枚そろうごとに内筒が少し動く」までで、外筒の内面に乗るという説明はこの模型の考え方です。'],
+      ['引き込みすぎと|押し戻し', 'overset',
+        ['挟まれた板を真ん中より先へ動かすと、板の反対の端が反対側の溝へ出て、そこで挟まれます。これを「引き込みすぎ」と呼びます。板は1枚ものなので、窓の反対の縁から押し戻すと、真ん中で残ります。テンションを抜くと、残った板も引き込みすぎた板も、ばねで元に戻ります。'],
+        '3番の板を引き込みすぎた図。板の反対の端が下の溝へ出て、×の印が付いている', null, ''],
+      ['偽のセットは|起きない', '',
+        ['ピンタンブラー錠では、くびれのあるピンがシアラインに来ると内筒が少し回り、開きかけたように感じます。これを「偽のセット（フォールスセット）」と呼びます。ディスクタンブラー錠の板は1枚もので切れ目がないので、偽のセットは起きない、という経験談があります。'],
+        '', ['', ['', 'ピンタンブラー錠', 'ディスクタンブラー錠'], [['部品', '上ピンと下ピンの2つ（くびれのあるピンもある）', '1枚の板'], ['偽のセット', '起きることがある', '起きないとされる（経験談）']]], ''],
+      ['フックピックで|1枚ずつ（シングル|ピッキング）', 'hook',
+        ['挟まれている板を探し、フックピックでその板だけを動かして、ちょうどの位置で残します。これを5枚くり返すと内筒が回ります。1・3・5番は下へ、2・4番は上へ動かすとそろうので、先の向きを変えるか、ピックの背で押します。ハーフダイヤモンドも、1枚ずつ動かすのに使われます。'],
+        'テンションをかけ、フックピックの先を3番の板の窓に入れた図', null, ''],
+      ['ボール・ハーフ|ダイヤモンドで|かく（レーキング）', 'rake',
+        ['1枚ずつ探さずに、ピックを奥へ入れ、窓の縁に押し当てながら手前へ引いて、板をまとめてかく方法です。軽いテンションのまま何度もかくと、挟まれた板から順にそろいます。ディスクタンブラー錠ではレーキングでよく開く、という経験談が多くあります。この模型では、1回のかきでそろうのは挟まれた1枚だけです。'],
+        'テンションをかけ、ボールピックを窓の下の縁に押し当てて手前へ引いている図', null, ''],
+      ['ボール・ダイヤモンドは|裏返しが|いらない', '',
+        ['ボールとダイヤモンドは先が上下に対称なので、上の溝へ出る板も下の溝へ出る板も、裏返さずに1本で動かせます。フックやハーフダイヤモンドのように片側だけの形は、先の向きを変えて使います。両面の錠前では板を上へも下へも動かすので、この違いが使い勝手に出ます。'],
+        '', ['', ['ピック', '先の形', '上と下の板'], [['フック', '曲がった先（片側）', '先の向きを変えるか、背で押す'], ['ハーフダイヤモンド', '片側だけの三角', '先の向きを変えるか、背で押す'], ['ボール', '丸（上下対称）', '裏返さずに上へも下へも押せる'], ['ダイヤモンド', 'ひし形（上下対称）', '裏返さずに上へも下へも押せる']]], ''],
+      ['人型と|L型の|テンションレンチ', 'wrenches',
+        ['L型のテンションレンチは先が長く、鍵穴の奥まで入ります。両面ディスクタンブラー錠では、その長い先が中の板に当たり、板の動きを邪魔します。そこで、短い2本の脚を鍵穴の上の端と下の端にかける人型のレンチを使います。片面の錠前なら、板が出ない側にL型を入れてもかまいません。'],
+        '上は、L型のレンチの長い先が鍵穴の奥で板に当たる図。下は、人型のレンチの短い脚が鍵穴の入口の上と下にかかる図', null,
+        '柄は鍵穴の軸と直角に、横へ伸びます（「道具で開ける」の正面からの図では右へ）。'],
+      ['テンションの強さと|押し当てる強さ', '',
+        ['この模型のボールピックでは、テンションの強さと押し当てる強さの組み合わせで結果が変わります。資料では、テンションは軽くかけて少しずつ強くする、と書くものが多い一方、ディスクタンブラー錠では中くらいから強めと書く資料もあり、食い違います。テンションが強いと板が固くて動かない、というのは資料ではなくこの模型の推論です。'],
+        '', ['', ['テンション', '弱く押し当てる', '強く押し当てる'], [['弱', '挟まれた板がそろう', '引き込みすぎる'], ['強', '固くて動かない（推論）', '引き込みすぎる']]], ''],
+      ['鍵違いの|数え方', 'count',
+        ['鍵山が1か所でも違えば、別の鍵が要る錠前になります。この違いを鍵違いと呼びます。1か所の選び方を板の枚数だけ掛けると鍵違い数になり、この模型は1か所5段・5枚なので、5×5×5×5×5＝3,125通りです。'],
+        '鍵違いの数え方の図。5枚の板それぞれに5段の目盛りがあり、5×5×5×5×5＝3,125通りと書いてある', null, ''],
+      ['板を逆さに|入れて|鍵違いを|増やす', '',
+        ['板を上下どちらの向きにも入れられると、1か所の選び方が2倍になります。板を逆さに入れて鍵違いを増やす方法は、1960年代の米国特許にも書かれています。ただし、この模型のリバーシブルの鍵は上下の縁に同じ鍵山があるので、向きの違いを区別できず、鍵違いは増えません。'],
+        '', ['', ['鍵（板は上下どちらにも入れられる）', '1か所の選び方', '5枚で'], [['片側ずつ刻んだ鍵', '出る側2通り×5段＝10通り', '100,000通り'], ['リバーシブルの鍵', '5通り（出る側を区別できない）', '3,125通り']]], ''],
+      ['売っている|鍵違いの数', '',
+        ['カタログにある鍵違いの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。板と溝にはゆとり（公差）があり、似た鍵で開くことがあるので、メーカーは2段以上離した番号を使うことがあります。売る数は枚数だけでは決まらず、メーカーが選びます。'],
+        '', ['', ['製品（カタログ）', '板の枚数', '鍵違いの数'], [['CCLのカムロック', '5枚', '200通り'], ['CCLのカムロック', '6枚', '700通り'], ['CompXのカムロック', '書いていない', '200通り'], ['CompXのカムロック（リバーシブルの鍵）', '書いていない', '100通り'], ['Kaba IlcoのN54G', '5枚', '200通り']]], ''],
+      ['いちばん細い所と|鍵の強さ', 'blade',
+        ['リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物では、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つ、とした特許があります（回す力で折れないため）。この模型では、それに合わせて、残る幅が刃の幅の半分以下の鍵を「危険な鍵」とします。'],
+        'リバーシブルの鍵のいちばん深い段の図。上と下から削られ、残る幅が2になっている', null, ''],
+      ['現実的な|鍵違い数の|頭打ち', '',
+        ['全体から危険な鍵を引いた数を、現実的な鍵違い数と呼びます。リバーシブルの鍵では、段を増やしても増えるのは危険な深い段だけなので、5枚では243通りで頭打ちになります。段が少ないときに浅いほうの高さを使うのは模型の決まりで、実際は段の深さの刻み方を刃の幅に合わせて決めます。'],
+        '', ['リバーシブルの鍵・5枚', ['段の数', '全体', '危険', '現実的'], [['2段', '32', '0', '32'], ['3段', '243', '0', '243'], ['4段', '1,024', '781', '243'], ['5段', '3,125', '2,882', '243']]], ''],
+      ['名前：wafer tumblerと|disc tumbler', '',
+        ['日本語のディスクタンブラー錠は、英語ではwafer tumbler lockと呼ぶのが一般的です。英語のdisc tumblerは、回る円盤を使う別の錠（ディスクディテイナー錠）を指すことが多い語です。錠前の業界の辞典には、板の意味でdisc tumblerを使う例も残っています。'],
+        '', ['', ['呼び方', '指すもの'], [['ディスクタンブラー錠（日本語）', '板が上下に動く錠（このツール）'], ['wafer tumbler lock（英語）', '板が上下に動く錠（このツール）'], ['disc tumbler lock（英語）', '回る円盤を使う錠が多い']]], ''],
+      ['防犯の経緯', '',
+        ['2000年ごろ、ピッキング用具を使った侵入盗が増えました。2003年に特殊開錠用具の所持の禁止等に関する法律（平成15年法律第65号）ができ、業務などの正当な理由のない特殊開錠用具の所持が禁じられました。2004年には、侵入に5分以上かかる建物部品に付けるCPマークが決まりました。'],
+        '', ['', ['年', 'できごと'], [['2000年', 'ピッキング用具を使った侵入盗が全国で29,211件'], ['2003年', '特殊開錠用具の所持の禁止等に関する法律の公布'], ['2004年', '防犯性能の高い建物部品のCPマークの決定']]], ''],
+      ['ほかの錠前と|比べる', '',
+        ['同じシリーズのツールで、ほかの錠前の仕組みを動く図で確かめられます。下の表は、3つの錠前の違いをまとめたものです。'],
+        '', ['', ['', 'ピンタンブラー錠', 'ディスクディテイナー錠', 'ディスクタンブラー錠'], [['動く部品', '上下2本のピン', '回る円盤', '板1枚'], ['動く向き', '上下', '鍵の軸のまわり', '上下（両面では上下の両側へ）'], ['内筒を止める部品', 'シアラインをまたぐピン', '外筒の溝に入ったサイドバー', '溝に入った板の端'], ['開く条件', 'ピンの切れ目がシアラインに', '円盤の切り欠きが一列に', '板の両端が内筒の中に']]], '']
+    ],
+    en: [
+      ['How a wafer tumbler lock is built', 'parts',
+        ['A wafer tumbler lock is a lock used on lockers, desks, and the like. Each thin wafer has a window in the middle for the key, and it moves only up and down inside the plug. A spring pushes the end of the wafer into a groove in the housing, which stops the plug from turning. A double-sided lock has grooves both above and below.'],
+        'One wafer seen from the front. The window is in the middle of the wafer, and the spring beside it pushes the end of the wafer into a groove in the housing', null, ''],
+      ['Wafers that stick out up or down', 'sides',
+        ['In a double-sided lock, some wafers stick out into the upper groove and some into the lower one. In this model they take turns from the front: up, down, up, down, up. That is only how this model is set up; real locks place them in their own ways.'],
+        'The lock with no key, seen from the side. Wafers 1, 3, and 5 stick out into the upper groove; wafers 2 and 4, into the lower groove', null, ''],
+      ['Why the right key opens it', 'open',
+        ['The edge of the blade meets the edge of each window and pulls the wafer into the plug against its spring. With the right key all the way in, both ends of all five wafers fit inside the plug, and no wafer crosses the two shear lines (the boundaries between the plug and the housing, above and below). Each wafer is as long as the plug is wide, so there is only one place where it fits.'],
+        'The right key all the way in. Both ends of all five wafers are between the upper and lower shear lines', null, ''],
+      ['Why a wrong key is stopped', 'wrong',
+        ['A cut that is too low cannot pull the wafer in far enough, and its end stays in the groove on the spring side. A cut that is too high pulls it in too far, and its other end goes into the groove on the other side. Either way, the plug cannot turn. As with a pin pushed up too far in a pin tumbler lock, going too far stops it too.'],
+        'A key with cut 3 too low. The end of wafer 3 stays in the upper groove, marked with a ×', null, ''],
+      ['Telling the lock by its keyway', 'keyway',
+        ['If you look into the keyway and see the ends of wafers, it is a wafer tumbler lock. If you see them both above and below, it is a double-sided one. In a pin tumbler lock, you see only the round tips of pins, and only above.'],
+        'The keyway seen from the front. The ends of wafers show above and below, deep in the keyway', null, ''],
+      ['The reversible key', '',
+        ['A key with the same cuts on its upper and lower edges opens either way up. It is called a reversible key. A key cut on one edge per wafer works only one way up: turned over, the wafers rest on uncut edges.'],
+        '', ['', ['Key', 'How it is cut', 'Upside down'], [['Reversible key', 'The same cuts on the upper and lower edges', 'Opens'], ['Cut on one edge per wafer', 'Wafers 1, 3, 5 on the lower edge; 2, 4 on the upper edge', 'Does not open']]], ''],
+      ['How it differs from a pin tumbler lock', '',
+        ['In a pin tumbler lock, the part at each place is split into a driver pin and a key pin, and the break between them must reach the shear line. The wafer of a wafer tumbler lock is a single piece, and both of its ends must fit inside the plug. In both, a wrong key leaves a part across the boundary, and that part stops the plug.'],
+        '', ['', ['', 'Pin tumbler lock', 'Wafer tumbler lock'], [['Parts at one place', 'A driver pin, a key pin, and a spring', 'One wafer and a spring'], ['What must line up', 'The break between the pins, at the shear line', 'Both ends of the wafer, inside the plug'], ['What stops the plug', 'A pin across the shear line', 'The end of a wafer in a groove']]], ''],
+      ['Tension and the pinched wafer', 'pinched',
+        ['When a tension wrench applies a turning force (tension) to the plug, the end of a wafer in a groove is pressed against the side of the groove. This is called being pinched, and only one wafer is pinched at a time. Without tension no wafer is pinched, and a wafer lined up by the pick goes back with its spring when the pick lets go.'],
+        'Wafer 3 under tension, seen from the front. Its end touches the side of the groove, marked with a red-brown arrow', null,
+        'Drawing the end of the wafer pinched against the side of its groove is how this model shows it, inferred in part from sources on pin tumbler locks.'],
+      ['Why there is an order of pinching', 'offsets',
+        ['The places of the wafers and their grooves differ slightly, as no part is made perfectly. With tension, the wafers are pinched in order, starting with the one that is off furthest in the turning direction (the drawing shows the values of this model, tilted much more than they are).',
+          'The spring is on one side of each wafer, but if the springs caused it, every wafer in the same groove would tilt the same way; in the drawing the offsets differ from wafer to wafer. A US patent from 1885 says that springs on one side make the wafers tilt slightly, but whether that happens in today’s simple locks has not been confirmed.'],
+        'Five wafers side by side, seen from the front. Each tilts by a different amount and way; wafer 3, off furthest clockwise, is pinched first', null,
+        'That small differences in making set the order is inferred from sources on pin tumbler locks.'],
+      ['Why a lined-up wafer stays', 'set',
+        ['Move the pinched wafer exactly to the middle, and the plug turns a little. Both ends of the wafer pass the edges of the grooves and rest on the inner surface of the housing, so the spring cannot push it back. This is called staying. Then another wafer is pinched, and when all five stay, the plug turns.'],
+        'Wafer 3 lined up under tension. Both ends rest on the inner surface of the housing, marked in green', null,
+        'Sources confirm only that the plug moves a little each time a wafer lines up; resting on the inner surface of the housing is how this model explains it.'],
+      ['Pulled in too far, and pushed back', 'overset',
+        ['Move the pinched wafer past the middle, and its other end goes into the groove on the other side and is pinched there. This is called being pulled in too far. The wafer is a single piece, so pushing it back from the other edge of the window leaves it staying at the middle. Release the tension, and the springs push back every wafer, whether it stayed or was pulled in too far.'],
+        'Wafer 3 pulled in too far. Its other end is in the lower groove, marked with a ×', null, ''],
+      ['No false set', '',
+        ['In a pin tumbler lock, when the narrow waist of a pin reaches the shear line, the plug turns a little and the lock feels almost open. This is called a false set. A wafer is a single piece with no break, and people who pick these locks report that a false set does not happen.'],
+        '', ['', ['', 'Pin tumbler lock', 'Wafer tumbler lock'], [['Parts', 'Two pins (some with a narrow waist)', 'One wafer'], ['False set', 'Can happen', 'Said not to happen (from experience)']]], ''],
+      ['One at a time with a hook pick (single picking)', 'hook',
+        ['Find the pinched wafer, move only that wafer with a hook pick, and leave it staying at the right place. Repeat this for all five, and the plug turns. Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up, so turn the tip over or push with the back of the pick. The half diamond is also used to move wafers one at a time.'],
+        'Tension applied, with the tip of the hook pick in the window of wafer 3', null, ''],
+      ['Raking with a ball or a half diamond', 'rake',
+        ['Instead of finding the wafers one by one, put the pick in to the back, press it against the edges of the windows, and draw it out, raking over all the wafers. Raked again and again under light tension, the wafers line up, starting with the pinched one. Many people who pick these locks report that raking often opens them. In this model, one stroke lines up only the pinched wafer.'],
+        'Tension applied, with the ball pick pressed against the lower edges of the windows and drawn out', null, ''],
+      ['No need to turn a ball or a diamond over', '',
+        ['The tip of a ball or a diamond pick is the same above and below, so one pick moves the wafers in the upper groove and those in the lower groove without being turned over. A tip on one side only, like a hook or a half diamond, is used with its tip turned the right way. A double-sided lock needs its wafers moved both up and down, so this difference matters there.'],
+        '', ['', ['Pick', 'Tip', 'Upper and lower wafers'], [['Hook', 'Bent tip (one side)', 'Turn the tip over, or push with the back'], ['Half diamond', 'Triangle on one side', 'Turn the tip over, or push with the back'], ['Ball', 'Round (the same above and below)', 'Pushes up and down without turning over'], ['Diamond', 'Rhombus (the same above and below)', 'Pushes up and down without turning over']]], ''],
+      ['Two-pronged and L-shaped tension wrenches', 'wrenches',
+        ['An L-shaped tension wrench has a long tip that goes deep into the keyway. In a double-sided wafer tumbler lock, that long tip hits the wafers inside and gets in their way. So a two-pronged wrench is used, with two short legs resting on the upper and lower ends of the keyway. On a single-sided lock, an L-shaped wrench can go in on the side with no wafers.'],
+        'Above, the long tip of an L-shaped wrench hits the wafers deep in the keyway. Below, the short legs of a two-pronged wrench rest on the upper and lower ends of the keyway entrance', null,
+        'The handle goes sideways, at right angles to the keyway (to the right in the front view of “Open with tools”).'],
+      ['Force of the tension and how hard the ball presses', '',
+        ['With the ball pick of this model, the result depends on both the force of the tension and how hard the ball presses. Many sources say to apply light tension and raise it little by little, but for wafer locks some sources say moderate to heavy, so they do not agree. That heavy tension leaves the wafer too stiff to move is not from a source but an inference of this model.'],
+        '', ['', ['Tension', 'Pressed lightly', 'Pressed firmly'], [['Light', 'The pinched wafer lines up', 'Pulled in too far'], ['Heavy', 'Too stiff to move (inference)', 'Pulled in too far']]], ''],
+      ['Counting key differs', 'count',
+        ['If even one cut differs, the lock needs another key. This difference is called a key differ. Multiplying the ways to make one place once for each wafer gives the number of key differs: with 5 steps and 5 wafers, this model has 5 × 5 × 5 × 5 × 5 = 3,125.'],
+        'How the key differs are counted: five wafers with five steps each, and 5 × 5 × 5 × 5 × 5 = 3,125', null, ''],
+      ['Wafers upside down for more key differs', '',
+        ['If a wafer can be put in either way up, there are twice as many ways to make each place. Putting wafers in upside down for more key differs is described in a US patent from the 1960s as well. But the reversible key of this model has the same cuts on both edges, so it cannot tell the two ways apart, and the count does not grow.'],
+        '', ['', ['Key (wafers can go either way up)', 'Ways for one place', 'With 5 wafers'], [['Cut on one edge per wafer', '2 sides × 5 steps = 10', '100,000'], ['Reversible key', '5 (it cannot tell the sides apart)', '3,125']]], ''],
+      ['Key differs in products', '',
+        ['The key differs in catalogs are about 100 to 700, far fewer than the 3,125 of this model. The wafers and grooves have some play (tolerance), and a similar key may open a lock, so makers sometimes use only codes that are at least two steps apart. How many to sell is not set by the number of wafers alone; the maker chooses.'],
+        '', ['', ['Product (catalog)', 'Wafers', 'Key differs'], [['CCL cam lock', '5', '200'], ['CCL cam lock', '6', '700'], ['CompX cam lock', 'Not given', '200'], ['CompX cam lock (reversible key)', 'Not given', '100'], ['Kaba Ilco N54G', '5', '200']]], ''],
+      ['The narrowest part and the strength of the key', 'blade',
+        ['A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. On a real key, a patent keeps the cuts on the two edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it). Following that example, this model calls a key risky when what is left is half the blade width or less.'],
+        'The deepest step of a reversible key, cut from above and below, leaving a width of 2', null, ''],
+      ['The realistic count stops growing', '',
+        ['The count without the risky keys is the realistic number of key differs. For a reversible key, more steps only add risky deep ones, so with 5 wafers it stops at 243. Using the shallow heights when there are few steps is a rule of this model; on a real key, how deep each step is cut is set to fit the width of the blade.'],
+        '', ['Reversible key, 5 wafers', ['Steps', 'All', 'Risky', 'Realistic'], [['2', '32', '0', '32'], ['3', '243', '0', '243'], ['4', '1,024', '781', '243'], ['5', '3,125', '2,882', '243']]], ''],
+      ['Names: wafer tumbler and disc tumbler', '',
+        ['In Japanese, the lock in this tool is called a disc tumbler lock, but in English it is usually called a wafer tumbler lock. In English, “disc tumbler” often means a different lock with rotating discs (a disc detainer lock). Some locksmith dictionaries still use “disc tumbler” for a flat wafer as well.'],
+        '', ['', ['Name', 'What it means'], [['“Disc tumbler lock” in Japanese', 'A lock with wafers that move up and down (this tool)'], ['“Wafer tumbler lock” in English', 'A lock with wafers that move up and down (this tool)'], ['“Disc tumbler lock” in English', 'Often a lock with rotating discs']]], ''],
+      ['Crime prevention in Japan', '',
+        ['Around 2000, break-ins using lock-picking tools increased in Japan. In 2003, a law (Act No. 65 of 2003) banned possessing special unlocking tools without a legitimate reason such as work. In 2004, the CP mark was decided for building parts that take five minutes or more to break through.'],
+        '', ['', ['Year', 'Event'], [['2000', '29,211 break-ins with lock-picking tools across Japan'], ['2003', 'The law on special unlocking tools promulgated'], ['2004', 'The CP mark for building parts that resist break-ins decided']]], ''],
+      ['Compare with other locks', '',
+        ['Other tools in this series show how other locks work, with moving diagrams. The table below sums up how the three locks differ.'],
+        '', ['', ['', 'Pin tumbler', 'Disc detainer', 'Wafer tumbler'], [['What moves', 'Two pins, up and down', 'Rotating discs', 'One wafer'], ['How it moves', 'Up and down', 'Around the axis of the key', 'Up and down (both ways in a double-sided lock)'], ['What stops the plug', 'A pin across the shear line', 'A sidebar in a groove of the housing', 'The end of a wafer in a groove'], ['What opens it', 'The break between the pins at the shear line', 'The gates of the discs in a line', 'Both ends of every wafer inside the plug']]], '']
+    ]
+  };
+  // The tools of this series, linked from the last card (in a new tab).
+  const others = [
+    ['https://ipusiron.github.io/pin-tumbler-explorer/', 'Pin Tumbler Explorer', 'Day133'],
+    ['https://ipusiron.github.io/disc-detainer-explorer/', 'Disc Detainer Explorer', 'Day134']
+  ];
+  // The cards are read in four groups: [heading, lead, number of cards].
+  const groups = {
+    ja: [
+      ['作りと鍵で開く理由', '錠前の中の部品と、合う鍵で内筒が回る理由です。', 7],
+      ['道具で開ける', '鍵を使わずに、テンションレンチとピックで内筒を回す仕組みです。板の挟まれ方や残り方には、この模型の考え方や推論を含み、カードごとにそう書きます。', 10],
+      ['鍵違いと鍵の強さ', '錠前を何通りに作り分けられるかと、リバーシブルの鍵の細い所の話です。', 5],
+      ['名前と経緯', '呼び方の違い、防犯の経緯、ほかの錠前との比べ方です。', 3]
+    ],
+    en: [
+      ['How it is built and why the key opens it', 'The parts inside the lock, and why the right key lets the plug turn.', 7],
+      ['Open with tools', 'How a tension wrench and a pick can turn the plug without a key. How the wafers get pinched and stay includes the ideas and inferences of this model; each card says which.', 10],
+      ['Key differs and the strength of the key', 'How many ways the lock can be made, and the narrow part of a reversible key.', 5],
+      ['Names and history', 'The names of the lock, crime prevention in Japan, and how other locks compare.', 3]
+    ]
+  };
+  // The sources the cards rest on, all opened and read.
+  const sources = [
+    ['https://en.wikipedia.org/wiki/Wafer_tumbler_lock', 'Wikipedia: Wafer tumbler lock'],
+    ['https://en.wikipedia.org/wiki/Disc_tumbler_lock', 'Wikipedia: Disc tumbler lock'],
+    ['https://lockwiki.com/index.php/Wafer', 'LockWiki: Wafer'],
+    ['https://en.wikipedia.org/wiki/Lock_picking', 'Wikipedia: Lock picking'],
+    ['https://en.wikibooks.org/wiki/Locksmithing/Techniques', 'Wikibooks: Locksmithing/Techniques'],
+    ['https://archive.org/details/visual-guide-to-lockpicking', 'Mark McCloud: Visual Guide to Lock Picking (pp. 26, 30, 48–50)'],
+    ['https://www.lysator.liu.se/mit-guide/', 'MIT Guide to Lock Picking'],
+    ['https://www.lockpicking101.com/viewtopic.php?p=143456', 'Lock Picking 101 Forum: picking wafer/disk locks'],
+    ['https://www.lockpicking101.com/viewtopic.php?p=157181', 'Lock Picking 101 Forum: wafer locks'],
+    ['https://patents.google.com/patent/US332459A/en', 'US332459A: Lock (1885)'],
+    ['https://patents.google.com/patent/US3208248A/en', 'US3208248A: Wafer tumbler key system (1965)'],
+    ['https://patents.google.com/patent/US5265455A/en', 'US5265455A: Cylinder lock and key set with reversible key (1993)'],
+    ['https://s3.amazonaws.com/s3-absupply-net/pdf/schlage/schlage-wafer-locks-keynotes-article.pdf', 'William M. Lynk: Schlage Wafer Locks, Keynotes, January 2011 (PDF)'],
+    ['https://www.locksmithledger.com/home/article/10756365/wafer-lock-key-fitting', 'Locksmith Ledger: Wafer Lock Key Fitting'],
+    ['https://www.locksmithledger.com/home/article/11499268/cam-and-cabinet-locks-an-overview', 'Locksmith Ledger: Cam and Cabinet Locks: An Overview'],
+    ['https://mrlock.com/content/camlock.pdf', 'CCL Security Products: disc tumbler cam locks (PDF)'],
+    ['https://compx.com/resources/compxnational_sept2020.pdf', 'CompX National: Stock Locks, 2020 (PDF, pp. 12, 22)'],
+    ['https://www.npa.go.jp/hakusyo/h13/h130300.html', '警察庁：平成13年版 警察白書 第3章', 'National Police Agency: White Paper on Police 2001, chapter 3 (in Japanese)'],
+    ['https://laws.e-gov.go.jp/law/415AC0000000065', 'e-Gov法令検索：特殊開錠用具の所持の禁止等に関する法律', 'e-Gov Law Search: Act No. 65 of 2003, on special unlocking tools (in Japanese)'],
+    ['https://www.npa.go.jp/safetylife/seianki26/theme_b/b_c_1_main.html', '警察庁：防犯性能の高い建物部品', 'National Police Agency: building parts that resist break-ins (in Japanese)']
+  ];
+
+  // Each question: text, three choices, index of the right one, the reason
+  // shown after a right answer, the card to read after a wrong one, and an
+  // optional hint for a wrong answer that does not give the answer away.
+  // The right answers are spread over the three positions, never three in a
+  // row at the same one. In Japanese, | marks where a line may break.
+  const quizzes = {
+    ja: [
+      ['板の端が|入って、|内筒を|止めるのは|どこですか。', ['外筒の溝', '鍵の窓', '内筒の|真ん中'], 0,
+        '鍵がないとき、ばねに押された板の端が外筒の溝に入り、内筒を止めます。', 1, ''],
+      ['鍵山が|高すぎる|鍵を|入れると、|板は|どうなりますか。', ['ばね側の|溝に|残る', 'ちょうど|そろう', '反対側の|溝へ|出る'], 2,
+        '引き込みすぎて、板の反対の端が反対側の溝へ出ます。行きすぎても内筒は止まります。', 4, ''],
+      ['鍵穴の|奥の|上と|下の|両方に|板の端が|見えたら、|どの|錠前ですか。', ['ピンタンブラー錠', '両面の|ディスク|タンブラー錠', '片面の|ディスク|タンブラー錠'], 1,
+        '上と下の両方に板の端が見えれば、両面のディスクタンブラー錠です。', 5, ''],
+      ['リバーシブルの鍵を|裏返して|差すと、|どうなりますか。', ['開く', '開かない', '3枚だけ|そろう'], 0,
+        '上と下の縁に同じ鍵山があるので、裏返しても同じ高さで板に当たり、開きます。', 6, ''],
+      ['ピンタンブラー錠の|上ピンと|下ピンの|組に|当たる|部品は、|どれですか。', ['ばね', '外筒の溝', '1枚の板'], 2,
+        'ディスクタンブラー錠では、1か所の部品が1枚の板です。切れ目がなく、板の両端を内筒の中に収めます。', 7, ''],
+      ['テンションを|かけずに|板を|そろえてから|ピックを|離すと、|板は|どうなりますか。', ['ばねで|元に|戻る', 'そろった|位置に|残る', '引き込み|すぎになる'], 0,
+        'テンションがないと、どの板も挟まれず、外筒の内面に乗ることもありません。ピックを離すと、ばねで元に戻ります。', 8, ''],
+      ['挟まれる|順が|生まれる|理由は、|どれですか。', ['ばねの|強さの|違い', '加工の|わずかな|ばらつき', '鍵の形'], 1,
+        '板や溝の位置のわずかなばらつきで、回す方向へいちばんずれている板から挟まれます。', 9, ''],
+      ['1番の板（上の溝へ|出る板）は、|ピックで|上と|下の|どちらへ|動かすと|そろいますか。', ['上', '下', 'どちらでも|よい'], 1,
+        '上の溝へ出る板は、下へ動かすと真ん中へ向かいます。2・4番は反対に、上へ動かします。', 13, ''],
+      ['そろった|板が、|ばねに|押されても|戻らないのは|なぜですか。', ['ばねが|弱くなるから', '鍵穴が|ふさがるから', '板の|両端が|外筒の|内面に|乗るから'], 2,
+        '内筒がわずかに回り、板の両端が溝の縁を越えて外筒の内面に乗るからです（この模型の考え方）。', 10, ''],
+      ['挟まれた|板を|真ん中より|先へ|動かすと、|どうなりますか。', ['反対の端が|反対側の|溝で|挟まれる', 'そろって|残る', '内筒が|回る'], 0,
+        '引き込みすぎて、板の反対の端が反対側の溝へ出て、そこで挟まれます。窓の反対の縁から押し戻すと、真ん中で残ります。', 11, ''],
+      ['テンションを|抜くと、|そろって|残った|板は|どうなりますか。', ['残ったまま', 'ばねで|元に|戻る', '引き込み|すぎになる'], 1,
+        '板を外筒の内面に乗せていたのは、テンションで少し回った内筒です。テンションを抜くと、残った板もばねで元に戻ります。', 11, ''],
+      ['ディスクタンブラー錠で|偽のセットが|起きないと|されるのは|なぜですか。', ['ばねが|弱いから', '板が|1枚もので|切れ目が|ないから', '板が|5枚だから'], 1,
+        '偽のセットは、ピンのくびれがシアラインに来て起きます。板は1枚もので切れ目がないので、起きないとされます。', 12, ''],
+      ['ボールピックが|裏返さずに|上の板も|下の板も|動かせるのは|なぜですか。', ['先が|上下に|対称だから', '先が|太いから', '柄が|長いから'], 0,
+        'ボールの先は上下に同じ形なので、上へも下へも押せます。', 15, ''],
+      ['両面ディスク|タンブラー錠で、|L型の|テンション|レンチを|使わないのは|なぜですか。', ['柄が|短いから', '長い先が|中の板に|当たるから', '鍵穴に|入らないから'], 1,
+        'L型の長い先は鍵穴の奥まで入り、中の板に当たって動きを邪魔します。人型のレンチは、短い脚を鍵穴の上と下の端にかけます。', 16, ''],
+      ['この模型で、|テンションを|強くして|ボールを|弱く|押し当てると、|挟まれた|板は|どうなりますか。', ['そろって|残る', '引き込み|すぎる', '固くて|動かない'], 2,
+        'この模型では、テンションが強いと、弱く押し当てたかきでは挟まれた板が動きません。資料ではなく、この模型の推論です。', 17, ''],
+      ['1か所5段で|板が|5枚なら、|鍵違い数は|何通りですか。', ['25通り', '125通り', '3,125通り'], 2,
+        '5×5×5×5×5＝3,125通りです。', 18, '板が2枚なら、5×5＝25通りです。'],
+      ['板を|上下|どちらの|向きにも|入れられ、|片側ずつ|刻んだ鍵を|使うと、|1か所の|選び方は|何通りですか（5段）。', ['5通り', '10通り', '25通り'], 1,
+        '出る側の2通り×5段で10通りです。5枚なら100,000通りになります。', 19, ''],
+      ['リバーシブルの鍵の|いちばん深い|段が|細くなるのは|なぜですか。', ['材質が|柔らかいから', '鍵が|短いから', '上下の|同じ位置を|同じ深さで|刻むから'], 2,
+        '上下の縁の同じ位置を同じ深さで刻むので、両側から削られて細くなります。', 21, ''],
+      ['この模型で、|リバーシブルの鍵（5枚）を|4段から|5段にすると、|現実的な|鍵違い数は|どうなりますか。', ['増える', '変わらない', '0になる'], 1,
+        '増えるのは危険な深い段だけなので、現実的な数は243通りのままです。', 22, ''],
+      ['カタログにある|鍵違いの数は、|模型の|3,125通りと|比べて|どうですか。', ['ずっと|少ない', 'ほぼ|同じ', 'ずっと|多い'], 0,
+        'カタログの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。', 20, ''],
+      ['英語の|disc tumblerが|指すことの|多い|錠は、|どれですか。', ['板が|上下に|動く錠', 'ピンタンブラー錠', '回る|円盤を|使う錠'], 2,
+        '英語のdisc tumblerは、回る円盤を使う錠を指すことが多い語です。板が上下に動く錠は、英語ではwafer tumblerと呼びます。', 23, ''],
+      ['2003年に|できた|法律が|禁じたのは、|どれですか。', ['正当な|理由の|ない|特殊開錠用具の|所持', '錠前の|販売', '鍵の|複製'], 0,
+        '特殊開錠用具の所持の禁止等に関する法律は、業務などの正当な理由のない特殊開錠用具の所持を禁じています。', 24, '']
+    ],
+    en: [
+      ['Where does the end of a wafer go to stop the plug?', ['A groove in the housing', 'The window of the key', 'The middle of the plug'], 0,
+        'With no key, the spring pushes the end of each wafer into a groove in the housing, and it stops the plug.', 1, ''],
+      ['If a cut is too high, what happens to the wafer?', ['It stays in the groove on the spring side', 'It lines up exactly', 'It goes into the groove on the other side'], 2,
+        'It is pulled in too far, and its other end goes into the groove on the other side. Going too far stops the plug too.', 4, ''],
+      ['If you see the ends of wafers both above and below in the keyway, what lock is it?', ['A pin tumbler lock', 'A double-sided wafer tumbler lock', 'A single-sided wafer tumbler lock'], 1,
+        'Ends of wafers both above and below mean a double-sided wafer tumbler lock.', 5, ''],
+      ['What happens when a reversible key goes in upside down?', ['It opens', 'It does not open', 'Only three wafers line up'], 0,
+        'It has the same cuts on both edges, so the wafers meet the same heights either way up, and it opens.', 6, ''],
+      ['Which part takes the place of the pair of pins in a pin tumbler lock?', ['The spring', 'The groove in the housing', 'One wafer'], 2,
+        'In a wafer tumbler lock, the part at each place is one wafer. It has no break, and both of its ends must fit inside the plug.', 7, ''],
+      ['With no tension, a wafer is lined up and then the pick lets go. What happens to the wafer?', ['Its spring pushes it back', 'It stays lined up', 'It is pulled in too far'], 0,
+        'Without tension, no wafer is pinched and none rests on the housing. When the pick lets go, the spring pushes it back.', 8, ''],
+      ['Why is there an order in which the wafers get pinched?', ['The springs differ in strength', 'Slight differences in making', 'The shape of the key'], 1,
+        'Slight differences in where the wafers and grooves are mean that the wafer off furthest in the turning direction is pinched first.', 9, ''],
+      ['Wafer 1 sticks out into the upper groove. Which way does the pick move it to line it up?', ['Up', 'Down', 'Either way'], 1,
+        'A wafer in the upper groove moves toward the middle when moved down. Wafers 2 and 4 are moved up instead.', 13, ''],
+      ['Why does a lined-up wafer not go back when its spring pushes it?', ['The spring gets weaker', 'The keyway is blocked', 'Both ends rest on the inner surface of the housing'], 2,
+        'The plug turns a little, and both ends pass the edges of the grooves and rest on the inner surface of the housing (how this model explains it).', 10, ''],
+      ['What happens if a pinched wafer is moved past the middle?', ['Its other end is pinched in the other groove', 'It stays lined up', 'The plug turns'], 0,
+        'It is pulled in too far: its other end goes into the groove on the other side and is pinched there. Pushed back from the other edge of the window, it stays at the middle.', 11, ''],
+      ['When the tension is released, what happens to the wafers that stayed?', ['They stay as they are', 'The springs push them back', 'They are pulled in too far'], 1,
+        'What held them on the housing was the plug, turned a little by the tension. Released, the springs push them back too.', 11, ''],
+      ['Why is a false set said not to happen in a wafer tumbler lock?', ['The springs are weak', 'Each wafer is a single piece with no break', 'There are five wafers'], 1,
+        'A false set happens when the waist of a pin reaches the shear line. A wafer is a single piece with no break, so it is said not to happen.', 12, ''],
+      ['Why can a ball pick move the upper and lower wafers without being turned over?', ['Its tip is the same above and below', 'Its tip is thick', 'Its handle is long'], 0,
+        'The ball is the same shape above and below, so it can push both up and down.', 15, ''],
+      ['Why is an L-shaped tension wrench not used on a double-sided wafer tumbler lock?', ['Its handle is short', 'Its long tip hits the wafers inside', 'It does not fit in the keyway'], 1,
+        'The long tip of an L-shaped wrench goes deep into the keyway and gets in the way of the wafers. A two-pronged wrench rests its short legs on the upper and lower ends of the keyway.', 16, ''],
+      ['In this model, with heavy tension and the ball pressed lightly, what happens to the pinched wafer?', ['It lines up and stays', 'It is pulled in too far', 'It is too stiff to move'], 2,
+        'In this model, under heavy tension a light stroke does not move the pinched wafer. This is an inference of the model, not from a source.', 17, ''],
+      ['With 5 steps at each place and 5 wafers, how many key differs are there?', ['25', '125', '3,125'], 2,
+        '5 × 5 × 5 × 5 × 5 = 3,125.', 18, 'With two wafers, there would be 5 × 5 = 25.'],
+      ['If wafers can go in either way up and the key is cut on one edge per wafer, how many ways are there for one place (5 steps)?', ['5', '10', '25'], 1,
+        '2 sides × 5 steps = 10. With 5 wafers, that makes 100,000.', 19, ''],
+      ['Why is the deepest step of a reversible key thin?', ['The metal is soft', 'The key is short', 'Both edges are cut at the same place to the same depth'], 2,
+        'Both edges are cut at the same place to the same depth, so it is cut from both sides and gets thin.', 21, ''],
+      ['In this model, if a reversible key (5 wafers) goes from 4 steps to 5, what happens to the realistic count?', ['It grows', 'It stays the same', 'It becomes 0'], 1,
+        'More steps only add risky deep ones, so the realistic count stays at 243.', 22, ''],
+      ['How do the key differs in catalogs compare with the 3,125 of this model?', ['Far fewer', 'About the same', 'Far more'], 0,
+        'Catalogs list about 100 to 700, far fewer than the 3,125 of this model.', 20, ''],
+      ['Which lock does “disc tumbler” often mean in English?', ['A lock with wafers that move up and down', 'A pin tumbler lock', 'A lock with rotating discs'], 2,
+        '“Disc tumbler” often means a lock with rotating discs. A lock with wafers that move up and down is called a wafer tumbler lock in English.', 23, ''],
+      ['What did the law made in Japan in 2003 ban?', ['Possessing special unlocking tools without a legitimate reason', 'Selling locks', 'Copying keys'], 0,
+        'The law bans possessing special unlocking tools without a legitimate reason such as work.', 24, '']
+    ]
+  };
+  // The questions are read in four groups: [heading, number of questions].
+  const quizGroups = {
+    ja: [['作りと鍵で開く理由', 5], ['道具とレンチ', 10], ['鍵違いと鍵の強さ', 5], ['名前と経緯', 2]],
+    en: [['How it is built and why the key opens it', 5], ['Tools and wrenches', 10], ['Key differs and the strength of the key', 5], ['Names and history', 2]]
+  };
+
+  function quiz(lang) {
+    return quizzes[lang === 'en' ? 'en' : 'ja'].map(function (question) {
+      return { correct: question[2], card: pad(question[4]) };
+    });
+  }
+  // In Japanese, | marks where a line may break.
+  function breakable(value) { return value.split('|').map(escape).join('<wbr>'); }
+
+  // The "Quiz" tab: the questions in their groups, then the score.
+  function quizPage(lang) {
+    const language = lang === 'en' ? 'en' : 'ja';
+    const en = language === 'en';
+    const items = quizzes[language].map(function (question, i) {
+      const number = pad(question[4]);
+      const wrong = (en ? 'Not quite. ' : 'ちがいます。') + question[5] +
+        (en ? (question[5] ? ' ' : '') + 'Read card ' + number + ', then choose again.' : 'カード' + number + 'を読んで、もう一度選んでください。');
+      return '<fieldset class="quiz-item" id="quiz-q-' + i + '" tabindex="-1">' +
+        '<legend>' + (en ? 'Q' + (i + 1) + '. ' : '問' + (i + 1) + '　') + breakable(question[0]) + '</legend>' +
+        '<div class="quiz-options">' + question[1].map(function (choice, j) {
+          return '<button type="button" class="quiz-option" id="quiz-opt-' + i + '-' + j + '" aria-pressed="false">' +
+            '<span class="quiz-mark" id="quiz-mark-' + i + '-' + j + '" aria-hidden="true"></span>' +
+            '<span class="quiz-choice">' + breakable(choice) + '</span><span class="sr-only" id="quiz-note-' + i + '-' + j + '"></span></button>';
+        }).join('') + '</div>' +
+        // Both messages are always laid out in the same place, so the box is
+        // as tall as the longest one and nothing below moves after an answer.
+        '<div class="quiz-result">' +
+        '<p class="quiz-wait">' + (en ? 'The result appears here after you choose.' : '答えを選ぶと、ここに結果が出ます。') + '</p>' +
+        '<p class="quiz-right"><b>' + (en ? 'Correct. ' : '正解です。') + '</b>' + escape(question[3]) + '</p>' +
+        '<p class="quiz-wrong"><span>' + escape(wrong) + '</span> ' +
+        '<a class="quiz-review" id="quiz-review-' + i + '" href="#theory-' + number + '">' + (en ? 'Read card ' + number : 'カード' + number + 'を読む') + '</a></p>' +
+        '</div>' +
+        '<p class="quiz-feedback sr-only" id="quiz-feedback-' + i + '" role="status" aria-live="polite" aria-atomic="true"></p>' +
+        '</fieldset>';
+    });
+    let first = 0;
+    const groupHTML = quizGroups[language].map(function (group, i) {
+      const part = items.slice(first, first + group[1]).join('');
+      first += group[1];
+      return '<section class="theory-group" aria-labelledby="quiz-group-' + (i + 1) + '">' +
+        '<h2 id="quiz-group-' + (i + 1) + '">' + escape(group[0]) + '</h2>' +
+        '<div class="card quiz">' + part + '</div></section>';
+    }).join('');
+    const total = quizzes[language].length;
+    return '<p class="guide" id="quiz-title" tabindex="-1">' + (en ? 'These ' + total + ' questions check what the cards in “Learn” explain. Choose one of the three answers. If you get one wrong, you can choose again as many times as you like.' : '「座学」のカードの内容を、' + total + '問で確かめます。3つの中から1つ選んでください。まちがえても、何度でも選び直せます。') + '</p>' +
+      groupHTML +
+      '<div class="card quiz-end"><p id="quiz-score" role="status"></p><button type="button" id="quiz-reset">' + (en ? 'Start the questions over' : '最初からやり直す') + '</button></div>';
+  }
+
+  function table(data, en) {
+    const head = data[1], rows = data[2];
+    return '<div class="table-wrap"><table class="card-table">' + (data[0] ? '<caption>' + escape(data[0]) + '</caption>' : '') +
+      '<thead><tr>' + head.map(function (cell) { return '<th scope="col">' + escape(cell) + '</th>'; }).join('') + '</tr></thead>' +
+      '<tbody>' + rows.map(function (row) {
+        return '<tr>' + row.map(function (cell, k) { return k ? '<td>' + escape(cell) + '</td>' : '<th scope="row">' + escape(cell) + '</th>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  // The "Learn" tab: the cards in their groups, then this model and the sources.
+  function learning(lang) {
+    const language = lang === 'en' ? 'en' : 'ja';
+    const en = language === 'en';
+    const cardLink = function (number) {
+      return '<a href="#theory-' + number + '">' + (en ? 'card ' : 'カード') + number + '</a>';
+    };
+    const last = cards[language].length - 1;
+    const cardHTML = cards[language].map(function (card, i) {
+      const number = pad(i + 1);
+      return '<article class="card theory-card" id="theory-' + number + '" tabindex="-1">' +
+        '<h3><span class="kicker">' + number + '</span> ' + breakable(card[0]) + '</h3>' +
+        '<a class="quiz-back" id="theory-back-' + number + '" href="#panel-quiz" hidden></a>' +
+        (card[1] ? '<svg class="theory-svg" data-example="' + card[1] + '" role="img" aria-label="' + escape(card[3]) + '"></svg>' : '') +
+        card[2].map(function (paragraph) {
+          // A link keeps the brackets right next to it on its line.
+          return '<p>' + escape(paragraph).replace(/([（(]?)\{(\d\d)\}([）)]?)/g, function (_, open, n, close) {
+            return '<span class="nowrap">' + open + cardLink(n) + close + '</span>';
+          }) + '</p>';
+        }).join('') +
+        (card[4] ? table(card[4], en) : '') +
+        (card[5] ? '<p class="small">' + escape(card[5]) + '</p>' : '') +
+        (i === last ? '<ul class="other-tools">' + others.map(function (tool) {
+          return '<li><a href="' + tool[0] + '" target="_blank" rel="noopener">' + escape(tool[1]) + '</a>' + (en ? ' (' + tool[2] + ')' : '（' + tool[2] + '）') + '</li>';
+        }).join('') + '</ul>' : '') +
+        '</article>';
+    });
+    let first = 0;
+    const groupHTML = groups[language].map(function (group, i) {
+      const part = cardHTML.slice(first, first + group[2]).join('');
+      first += group[2];
+      return '<section class="theory-group" aria-labelledby="theory-group-' + (i + 1) + '">' +
+        '<h2 id="theory-group-' + (i + 1) + '">' + escape(group[0]) + '</h2>' +
+        '<p class="small">' + escape(group[1]) + '</p>' +
+        '<div class="cards-grid">' + part + '</div></section>';
+    }).join('');
+    const total = quizzes[language].length;
+    return '<p class="guide">' + (en ? 'Short texts and drawings explain how the lock works. Check what you have read with the <a class="quiz-jump" href="#panel-quiz">' + total + ' questions in “Quiz”</a>.' : '図と短い文で、錠前の仕組みを説明します。読んだことは、<a class="quiz-jump" href="#panel-quiz">「確認問題」の' + total + '問</a>で確かめられます。') + '</p>' +
+      groupHTML +
+      '<section class="card" aria-labelledby="sources-title"><h2 id="sources-title">' + (en ? 'This model and sources' : 'この模型と参考資料') + '</h2>' +
+      '<p>' + (en ? 'This model is a fictional lock with five wafers. Its dimensions are teaching values, not those of any real product. The drawings were made for this tool.' : 'この模型は、5枚の板を持つ架空の錠前です。寸法は教材上の値で、実在の製品のものではありません。図は、この教材のために描いたものです。') + '</p>' +
+      '<p class="small">' + (en ? 'The cards keep apart the rules of this model, what the sources say, and what is inferred. Few sources describe how a wafer tumbler lock opens with tools, so the cards on tools include what is inferred from sources on pin tumbler locks.' : 'カードでは、この模型の決まり、資料で確かめたこと、推論を分けて書いています。ディスクタンブラー錠が道具で開く仕組みを書いた資料は少ないので、道具のカードには、ピンタンブラー錠の資料からの類推を含みます。') + '</p>' +
+      '<div class="reference-links">' + sources.map(function (source) {
+        return '<a href="' + source[0] + '" target="_blank" rel="noopener noreferrer">' + escape(en && source[2] ? source[2] : source[1]) + '</a>';
+      }).join('') + '</div></section>';
   }
 
   // Each help section is a heading with paragraphs (strings) and lists (arrays).
@@ -22,8 +445,8 @@
           'Open with tools: apply tension with a tension wrench, line up the wafers one at a time with a hook pick or rake them with a ball pick, and turn the plug',
           'Compare keys: change one wafer of the lock (upside down, or another step) and see whether the original key still opens it',
           'Count key differs: change how the lock and the key are made, and count the key differs',
-          'Learn: coming soon',
-          'Quiz: coming soon']],
+          'Learn: twenty-five cards with drawings and tables, on how the lock is built, opening it with tools, key differs, and names and history',
+          'Quiz: twenty-two questions on the cards. After a wrong answer, “Read card” opens the card that has the answer, and the button on the card brings you back to the question']],
       ['Moving the key and the tools',
         ['Key: drag the key in the diagram left or right. The “Insert key” button moves it too',
           'Plug: when the key is all the way in and all five wafers are lined up, “Turn the plug” turns it. Press “Turn back” before pulling the key out',
@@ -97,8 +520,8 @@
           '道具で開ける：テンションレンチでテンションをかけ、フックピックで板を1枚ずつそろえるか、ボールピックで板をかいて、内筒を回す',
           '鍵を比べる：錠前の板を1か所変えて（逆さに入れる・段を変える）、もとの鍵で開くかを比べる',
           '鍵違いを数える：錠前と鍵の作り方を変えて、鍵違い数を数える',
-          '座学：準備中',
-          '確認問題：準備中']],
+          '座学：錠前の作り、道具で開ける仕組み、鍵違い、名前と経緯を、図や表のある25枚のカードで説明する',
+          '確認問題：カードの内容を22問で確かめる。まちがえたときは「カードを読む」で答えのあるカードへ移り、カードのボタンで問題に戻る']],
       ['鍵と道具の動かし方',
         ['鍵：図の鍵を左右にドラッグする。「鍵を入れる」のボタンでも動く',
           '内筒：鍵を奥まで入れて板が5枚そろうと、「内筒を回す」で回せる。鍵を抜く前に「元に戻す」を押す',
@@ -174,5 +597,7 @@
     }).join('') + '</div>';
   }
 
-  root.WaferContent = Object.freeze({ help: help, pending: pending });
+  if (cards.ja.length !== cards.en.length) throw new Error('Both languages need the same cards.');
+  if (quizzes.ja.length !== quizzes.en.length) throw new Error('Both languages need the same questions.');
+  root.WaferContent = Object.freeze({ help: help, learning: learning, quiz: quiz, quizPage: quizPage, cardCount: cards.ja.length, questionCount: quizzes.ja.length });
 }(typeof globalThis === 'object' ? globalThis : this));

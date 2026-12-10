@@ -84,6 +84,8 @@ const countPanel = markup => markup.slice(markup.indexOf('<section id="panel-cou
 const comparePanel = markup => markup.slice(markup.indexOf('<section id="panel-compare"'), markup.indexOf('<section id="panel-count"'));
 const helpOf = markup => markup.slice(markup.indexOf('<dialog id="help"'));
 const toolPanel = markup => markup.slice(markup.indexOf('<section id="panel-tool"'), markup.indexOf('<section id="panel-compare"'));
+const learnPanel = markup => markup.slice(markup.indexOf('<section id="panel-learn"'), markup.indexOf('<section id="panel-quiz"'));
+const quizPanel = markup => markup.slice(markup.indexOf('<section id="panel-quiz"'), markup.indexOf('</main>'));
 // Controls inside <details> are folded away: a fold counts once when it
 // holds controls; one with only text is not counted. A radio group is one
 // stop for the Tab key and counts once.
@@ -140,17 +142,60 @@ for (const lang of ['ja', 'en']) {
     assert.match(key, /<details id="key-legend"><summary>/);
   });
 
-  test('the two tabs not built yet are there, each with one line saying it is coming soon, in ' + lang, () => {
+  test('Learn and Quiz are built: the cards and the questions, no tab left coming soon, in ' + lang, () => {
     const markup = boot(lang).markup();
-    assert.doesNotMatch(countPanel(markup) + comparePanel(markup) + toolPanel(markup), /class="pending"/);
-    for (const id of ['learn', 'quiz']) {
-      const panel = markup.slice(markup.indexOf('<section id="panel-' + id + '"'), markup.indexOf('</section>', markup.indexOf('<section id="panel-' + id + '"')));
-      assert.match(panel, lang === 'ja' ? /<p class="pending">このタブは準備中です。<\/p>/ : /<p class="pending">This tab is coming soon.<\/p>/, id);
-      assert.doesNotMatch(panel, /<(button|input|select|svg)\b/, id);
-    }
+    assert.doesNotMatch(markup, /class="pending"|準備中|coming soon/);
+    const learn = learnPanel(markup), quiz = quizPanel(markup);
+    assert.equal((learn.match(/<article class="card theory-card"/g) || []).length, 25);
+    assert.equal((quiz.match(/<fieldset class="quiz-item"/g) || []).length, 22);
+    // Learn has no control but its links; Quiz has three choices for each question and one button to start over.
+    assert.doesNotMatch(learn, /<(button|input|select)\b/);
+    assert.equal((quiz.match(/<button\b/g) || []).length, 22 * 3 + 1);
     assert.equal((markup.match(/role="tab"/g) || []).length, 6);
   });
 }
+
+test('Quiz: a wrong answer leads to its card, the card leads back, and the score counts the first tries', () => {
+  for (const lang of ['ja', 'en']) {
+    const page = boot(lang);
+    const ev = { preventDefault() {}, target: { closest() { return null; } } };
+    click(page, 'tab-quiz');
+    assert.equal(page.elements.get('panel-quiz').hidden, false);
+    // Question 1: the right answer is the first choice; choose the second first.
+    page.listeners.get('quiz-opt-0-1:click')(ev);
+    assert.equal(page.elements.get('quiz-q-0').dataset.result, 'wrong');
+    assert.equal(text(page, 'quiz-mark-0-1'), '×');
+    assert.equal(page.elements.get('quiz-opt-0-1').dataset.mark, 'wrong');
+    // "Read card 01": the Learn tab, the card, and the way back named.
+    page.listeners.get('quiz-review-0:click')(ev);
+    assert.deepEqual([page.elements.get('panel-learn').hidden, page.elements.get('panel-quiz').hidden], [false, true]);
+    assert.equal(page.elements.get('theory-back-01').hidden, false);
+    assert.equal(text(page, 'theory-back-01'), lang === 'ja' ? '問1に戻る' : 'Back to question 1');
+    const link = (cls, href) => ({ classList: { contains: c => c === cls }, getAttribute: () => href, closest: () => null });
+    page.listeners.get('panel-learn:click')({ preventDefault() {}, target: { closest: () => link('quiz-back', '#panel-quiz') } });
+    assert.deepEqual([page.elements.get('panel-learn').hidden, page.elements.get('panel-quiz').hidden], [true, false]);
+    assert.equal(page.elements.get('theory-back-01').hidden, true);
+    // The right answer now: solved, but not on the first try.
+    page.listeners.get('quiz-opt-0-0:click')(ev);
+    assert.equal(page.elements.get('quiz-q-0').dataset.result, 'right');
+    assert.equal(text(page, 'quiz-mark-0-0'), lang === 'ja' ? '○' : '✓');
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '正解した問題：1/22問' : 'Solved: 1 of 22');
+    // Every other question right on the first try.
+    const answers = page.markup().match(/<fieldset class="quiz-item"/g).length;
+    const g = {}; g.globalThis = g;
+    vm.runInNewContext(read('content.js'), g);
+    const correct = Array.from(g.WaferContent.quiz(lang), a => a.correct);
+    for (let q = 1; q < answers; q++) page.listeners.get(`quiz-opt-${q}-${correct[q]}:click`)(ev);
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '1回目の答えで正解：22問中21問' : 'Right on the first try: 21 of 22');
+    // Start over.
+    page.listeners.get('quiz-reset:click')(ev);
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '正解した問題：0/22問' : 'Solved: 0 of 22');
+    // The guide on Learn goes to the quiz.
+    click(page, 'tab-learn');
+    page.listeners.get('panel-learn:click')({ preventDefault() {}, target: { closest: () => link('quiz-jump', '#panel-quiz') } });
+    assert.equal(page.elements.get('panel-quiz').hidden, false);
+  }
+});
 
 test('six tabs: "Compare keys" third and "Count key differs" fourth, with short names', () => {
   const ja = boot('ja').markup(), en = boot('en').markup();
@@ -361,7 +406,10 @@ test('the count says its numbers are worked out, not taken from a product', () =
   assert.match(read('content.js'), /「鍵違いを数える」の数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）で数えた値で、製品の資料にある数ではありません。/);
   // No patent or utility model numbers on the page, except the one example
   // of how wide a reversible key is kept.
-  assert.doesNotMatch((read('app.js') + read('content.js')).replace(/US5265455A/g, ''), /JP[HS]?\d{5,}|US\d{6,}/);
+  // The list of sources under the cards of "Learn" names the patents it rests on.
+  const sources = read('content.js').match(/const sources = \[[\s\S]*?\n  \];/)[0];
+  assert.deepEqual([...new Set([...sources.matchAll(/US\d{6,}A/g)].map(m => m[0]))], ['US332459A', 'US3208248A', 'US5265455A']);
+  assert.doesNotMatch((read('app.js') + read('content.js').replace(sources, '')).replace(/US5265455A/g, ''), /JP[HS]?\d{5,}|US\d{6,}/);
 });
 
 test('nothing about pins is left on the page, except the one comparison under the keyway view and the tools tab', () => {
@@ -371,12 +419,13 @@ test('nothing about pins is left on the page, except the one comparison under th
     assert.match(note, lang === 'ja' ? /ピンタンブラー錠では、鍵穴の上に丸いピンの先だけが見えます。/ : /In a pin tumbler lock, you see only the round tips of pins, and only above\./);
     // The tools tab and the help talk about the pick and the tension; the
     // other tabs do not.
-    const rest = markup.slice(0, markup.indexOf('<dialog id="help"')).replace(toolPanel(markup), '').replace(note, '');
+    const rest = markup.slice(0, markup.indexOf('<dialog id="help"')).replace(toolPanel(markup), '').replace(learnPanel(markup), '').replace(quizPanel(markup), '').replace(note, '');
     assert.doesNotMatch(rest, lang === 'ja' ? /ピン|ピック|テンション|バンプ/ : /\bpins?\b|pick|tension|bump/i);
   }
   // The tools tab names no bump key or pick gun.
   assert.doesNotMatch(read('app.js') + read('content.js'), /バンプ|ピックガン|bump key|pick gun/i);
-  assert.doesNotMatch(read('app.js') + read('diagrams.js') + read('content.js') + read('index.html'), /PinCore|PinDiagrams|PinContent|pin-tumbler/);
+  // No code is taken over from Day133 by name; its page is only linked from the last card.
+  assert.doesNotMatch(read('app.js') + read('diagrams.js') + read('content.js') + read('index.html'), /PinCore|PinDiagrams|PinContent|pin-tumbler(?!-explorer\/['"])/);
 });
 
 test('two views (side, front); the front view shows the wafer or the keyway with its own switch; the note tells how to recognize the lock', () => {

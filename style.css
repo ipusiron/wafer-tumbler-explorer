@@ -298,3 +298,53 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 @media(min-width:430px){#tool-status:lang(ja){--lines:6}}
 @media(min-width:600px){#tool-status{--lines:7}#tool-status:lang(ja){--lines:5}}
 @media(min-width:1024px){#tool-status{--lines:5}#tool-status:lang(ja){--lines:4}}
+/* "Learn" and "Quiz" (as in Day133): cards in groups, one to three columns;
+   a drawing or a table on each card; the questions with three choices. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.theory-group{display:grid;gap:.6rem}
+.cards-grid{display:grid;gap:1rem}
+@media(min-width:700px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1050px){.cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.theory-card{box-shadow:none;align-content:start;align-self:start;gap:.7rem;scroll-margin-top:4.5rem}
+.theory-card h3{word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+.kicker{font-size:.875rem;letter-spacing:.08em;color:var(--muted)}
+.theory-card svg{width:100%;height:auto;max-width:420px;justify-self:center;background:#fff;border:1px solid var(--border);border-radius:8px}
+.theory-card p{line-height:1.65}
+.theory-card p a,.quiz-review{display:inline-block;padding:.75rem .2rem;margin:-.75rem -.2rem}
+.table-wrap{min-width:0;overflow-x:auto}
+.card-table{width:100%;border-collapse:collapse;font-size:.8125rem;line-height:1.45}
+.card-table caption{text-align:left;font-weight:700;color:var(--muted);padding-bottom:.2rem}
+.card-table th,.card-table td{border:1px solid var(--border);padding:.3rem .4rem;text-align:left;vertical-align:top}
+.card-table thead th{background:var(--soft)}
+.card-table tbody th{font-weight:700}
+.other-tools{display:grid;gap:.2rem;margin:0;padding-left:1.2rem}
+.other-tools a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.reference-links{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.reference-links a{min-height:44px;display:inline-flex;align-items:center}
+.quiz{display:grid;gap:1rem}
+.quiz fieldset{border:1px solid var(--border);border-radius:8px;padding:.8rem;min-width:0;margin:0;scroll-margin-top:4.5rem}
+.quiz legend{padding:0 .3rem;font-weight:700}
+.quiz-item legend{word-break:keep-all;overflow-wrap:anywhere}
+.quiz-back{display:inline-flex;align-items:center;justify-self:start;min-height:44px;padding:0 .8rem;border:1px solid var(--accent);border-radius:9px;font-weight:700;text-decoration:none}
+.quiz-options{display:grid;gap:.4rem;margin:.4rem 0}
+.quiz-option{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left}
+.quiz-choice{word-break:keep-all;overflow-wrap:anywhere}
+.quiz-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 1.5em;height:1.5em;border:1px solid currentColor;border-radius:50%;font-weight:700;line-height:1}
+.quiz-option[aria-disabled=true]{cursor:default}
+.quiz-option[data-mark=wrong]{border-color:var(--warn);color:var(--warn);border-style:dashed}
+.quiz-option[data-mark=none][aria-disabled=true]{opacity:.55}
+.quiz-option[data-mark=right] .quiz-mark{border-color:transparent}
+.quiz-result{display:grid;font-size:.875rem}
+.quiz-result>*{grid-area:1/1;visibility:hidden}
+.quiz-wait{color:var(--muted)}
+.quiz-item[data-result=none] .quiz-wait,.quiz-item[data-result=right] .quiz-right,.quiz-item[data-result=wrong] .quiz-wrong{visibility:visible}
+.quiz-review{font-weight:700}
+.quiz-end{display:grid;justify-items:start;gap:.5rem}
+.quiz-end p{font-weight:700}
+.guide a,.quiz-jump{display:inline-block;padding:.75rem .2rem;margin:-.75rem -.2rem;font-weight:700}
+#quiz-title:focus,.theory-card:focus,.quiz-item:focus{outline:none}
+#quiz-title:focus-visible,.theory-card:focus-visible,.quiz-item:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(min-width:600px){.quiz-end{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+@media(min-width:700px){.quiz-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(hover:hover){button.quiz-option[aria-disabled=true]:not(:disabled):not([aria-pressed=true]):not([aria-selected=true]):not(.primary):hover{background:var(--surface)}}
+@media(forced-colors:active){.quiz-option[data-mark=wrong]{border-style:dashed}}

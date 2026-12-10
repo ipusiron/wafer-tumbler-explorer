@@ -56,7 +56,11 @@
     // "Compare keys": the kind of key, and the lock with one wafer changed
     // (flip: the other way up; window: another step). Only one of the two
     // at a time. None of this is saved.
-    change: { keyType: 'reversible', index: 2, flip: false, window: null }, changeNote: null
+    change: { keyType: 'reversible', index: 2, flip: false, window: null }, changeNote: null,
+    // "Quiz": for each question, the wrong choices so far, whether it is
+    // solved, and whether the first choice was right. quizBack is the
+    // question or the card that a card was opened from. None of this is saved.
+    quiz: T.quiz('ja').map(() => ({ wrong: [], right: false, first: false })), quizBack: null
   };
   const cut = () => ({ type: state.keyType, flipped: state.flipped });
   let raf = 0, last = null, keyDrag = null, toolDrag = null, toolGesture = false, autoToolFront = false;
@@ -158,7 +162,7 @@
           <p class="small">${U('図の番号の丸を押すと、その板を正面から見た図に替わります。','Select a numbered circle in the diagram to see that wafer from the front.')}</p>
         </div>
       </section>
-      ${TABS.slice(1).map(([id])=>`<section id="panel-${id}" class="panel" role="tabpanel" aria-labelledby="tab-${id}">${id==='tool'?toolPanel():id==='count'?countPanel():id==='compare'?comparePanel():T.pending(state.lang)}</section>`).join('')}
+      ${TABS.slice(1).map(([id])=>`<section id="panel-${id}" class="panel" role="tabpanel" aria-labelledby="tab-${id}">${id==='tool'?toolPanel():id==='count'?countPanel():id==='compare'?comparePanel():id==='learn'?T.learning(state.lang):T.quizPage(state.lang)}</section>`).join('')}
       </main><footer><p>© 2026 IPUSIRON</p><div class="footer-links"><a href="https://hackinglab.online/" target="_blank" rel="noopener noreferrer">${U('ハッキング・ラボ・オンライン','Hacking Lab Online')}</a><span class="footer-separator" aria-hidden="true"></span><a href="https://github.com/ipusiron/wafer-tumbler-explorer" target="_blank" rel="noopener noreferrer">GitHub</a></div></footer>
       <dialog id="help" aria-labelledby="help-title"><div class="dialog-head"><h2 id="help-title">${U('使い方','Help')}</h2><button id="help-close" type="button" class="icon-button" aria-label="${U('ヘルプを閉じる','Close help')}">×</button></div>${T.help(state.lang)}</dialog>`;
     $('theme').setAttribute('aria-label', U(state.theme==='dark'?'ライトモードに切り替える':'ダークモードに切り替える',state.theme==='dark'?'Switch to light mode':'Switch to dark mode'));
@@ -167,7 +171,9 @@
     $('speed').value = state.speed;previewKey = '';iconKind = '';
     // The button already says which key it is; the small picture adds nothing to read aloud.
     for (const name of Object.keys(presets)) $('key-shape-'+name).setAttribute('aria-hidden','true');
-    bind(); render();
+    bind(); render(); renderQuiz();
+    // The drawings on the cards of "Learn" are drawn once for each language.
+    document.querySelectorAll('.theory-svg').forEach(el=>D.renderLearning(el,el.dataset.example,state.lang));
   }
 
   // How to use the pick, under the status: the hook or the ball.
@@ -733,6 +739,78 @@
     on('tool-order','toggle',e=>{state.open.toolOrder=e.target.open;});
     on('tool-legend','toggle',e=>{state.open.toolLegend=e.target.open;});
     bindToolDiagram();
+    bindQuiz();
+  }
+
+  // "Learn" and "Quiz": a wrong answer leads to the card with the answer,
+  // and the card leads back to the question (or to the card it was opened
+  // from). Focus moves with the reader.
+  function showCard(number) {
+    const card=$('theory-'+number);
+    card.scrollIntoView({block:'start'});card.focus({preventScroll:true});
+  }
+  function showQuestion(q) {
+    const item=$('quiz-q-'+q);
+    item.scrollIntoView({block:'start'});item.focus({preventScroll:true});
+  }
+  function bindQuiz() {
+    T.quiz(state.lang).forEach((answer,q)=>{
+      for(let j=0;j<3;j++)on(`quiz-opt-${q}-${j}`,'click',()=>{
+        const record=state.quiz[q];
+        if(record.right||record.wrong.includes(j))return;
+        if(j===answer.correct){record.right=true;record.first=record.wrong.length===0;}
+        else record.wrong.push(j);
+        renderQuiz();
+        // The visible message is switched with CSS; this one is read aloud.
+        $('quiz-feedback-'+q).textContent=$('quiz-q-'+q).querySelector(record.right?'.quiz-right':'.quiz-wrong span').textContent;
+      });
+      on('quiz-review-'+q,'click',event=>{event.preventDefault();state.quizBack={card:answer.card,q};switchTab('learn');renderQuiz();showCard(answer.card);});
+    });
+    on('quiz-reset','click',()=>{
+      state.quiz.forEach(record=>{record.wrong=[];record.right=false;record.first=false;});state.quizBack=null;renderQuiz();
+      $('quiz-title').scrollIntoView({block:'start'});$('quiz-title').focus({preventScroll:true});
+    });
+    on('panel-learn','click',event=>{
+      const link=event.target.closest('a[href^="#"]');
+      if(!link)return;
+      if(link.classList.contains('quiz-back')){
+        event.preventDefault();
+        const back=state.quizBack||{q:0};
+        state.quizBack=null;renderQuiz();
+        if(back.from)showCard(back.from);
+        else{switchTab('quiz');showQuestion(back.q);}
+      }else if(link.getAttribute('href')==='#panel-quiz'){
+        event.preventDefault();
+        switchTab('quiz');$('quiz-title').focus({preventScroll:true});
+      }else if(/^#theory-\d\d$/.test(link.getAttribute('href'))){
+        event.preventDefault();
+        const number=link.getAttribute('href').slice(8),from=link.closest('.theory-card');
+        state.quizBack=from?{card:number,from:from.id.slice(7)}:null;renderQuiz();showCard(number);
+      }
+    });
+  }
+  function renderQuiz() {
+    T.quiz(state.lang).forEach((answer,q)=>{
+      const record=state.quiz[q];
+      $('quiz-q-'+q).dataset.result=record.right?'right':record.wrong.length?'wrong':'none';
+      for(let j=0;j<3;j++){
+        const option=$(`quiz-opt-${q}-${j}`),right=record.right&&j===answer.correct,wrong=record.wrong.includes(j);
+        option.setAttribute('aria-pressed',String(right));
+        option.setAttribute('aria-disabled',String(wrong||(record.right&&!right)));
+        option.dataset.mark=right?'right':wrong?'wrong':'none';
+        // A mark as well as a color: a circle or check for right, a cross for wrong.
+        setText(`quiz-mark-${q}-${j}`,right?U('○','✓'):wrong?'×':'');
+        setText(`quiz-note-${q}-${j}`,right?U('（正解）',' (correct)'):wrong?U('（ちがう）',' (not this one)'):'');
+      }
+    });
+    const total=state.quiz.length,solved=state.quiz.filter(record=>record.right).length,first=state.quiz.filter(record=>record.first).length;
+    setText('quiz-score',solved<total?U(`正解した問題：${solved}/${total}問`,`Solved: ${solved} of ${total}`):
+      U(`1回目の答えで正解：${total}問中${first}問`,`Right on the first try: ${first} of ${total}`)+(first===total?U('。全問正解です。','. A perfect score.'):''));
+    for(let n=1;n<=T.cardCount;n++){
+      const number=String(n).padStart(2,'0'),show=state.quizBack!==null&&state.quizBack.card===number;
+      $('theory-back-'+number).hidden=!show;
+      if(show)setText('theory-back-'+number,state.quizBack.from?U(`カード${state.quizBack.from}に戻る`,`Back to card ${state.quizBack.from}`):U(`問${state.quizBack.q+1}に戻る`,`Back to question ${state.quizBack.q+1}`));
+    }
   }
 
   // "Compare keys": the lock is this model's double-sided lock; a wafer can

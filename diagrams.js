@@ -741,6 +741,13 @@
       { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.blocked, 'data-part': 'blade-left-label' });
     text(svg, X(v.to), 26, reversible ? (en ? 'Cut from both edges' : '上下の両側から刻む') : (en ? 'Cut from one edge' : '片側だけ刻む'),
       { 'text-anchor': 'end', 'font-size': 20, fill: C.muted, 'data-part': 'blade-kind' });
+    // At risk of breaking when what is left is half the blade (core
+    // RISKY_WIDTH) or less: this key (height 1 at one place) is an example
+    // of a risky key when it is reversible.
+    const risky = r.width <= c.RISKY_WIDTH;
+    svg.setAttribute('data-risky', String(risky));
+    text(svg, 16, 26, risky ? (en ? 'A risky key' : '危険な鍵の例') : (en ? 'Not at risk' : '危険ではない'),
+      { 'font-size': 20, 'font-weight': 700, fill: risky ? C.blocked : C.good, 'data-part': 'blade-risk' });
   }
 
   // ---- Opening with tools ----

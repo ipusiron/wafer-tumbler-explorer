@@ -305,6 +305,33 @@ test('a lock with one wafer changed', () => {
   assert.equal(core.sample(B, 1, single, { sides: single.sides }).canTurn, true);
 });
 
+test('keys at risk of breaking (what is left is half the blade, 5.5, or less) and the realistic count', () => {
+  assert.equal(core.RISKY_WIDTH, 5.5);
+  assert.equal(core.RISKY_WIDTH * 2, core.narrowestBlade().blade);
+  // Reversible, 5 steps and 5 wafers: heights 1 and 2 leave 2 and 4 (at
+  // risk); 3, 4, 5 leave 6, 8, 10. 3,125 - 2,882 = 243 = 3^5.
+  let r = core.riskyKeys({ keyType: 'reversible', steps: 5, wafers: 5 });
+  assert.deepEqual([r.riskyHeights, r.safeHeights, r.total, r.risky, r.realistic, r.perPlace, r.example, r.narrowest], [[1, 2], [3, 4, 5], 3125, 2882, 243, 3, 1, 2]);
+  // Every count of steps and wafers, either way the lock is built: safe = (steps - 2)^wafers.
+  for (const faces of ['single', 'double']) for (const orientation of ['fixed', 'free']) for (let steps = 2; steps <= 5; steps += 1) for (let wafers = 3; wafers <= 6; wafers += 1) {
+    r = core.riskyKeys({ faces, orientation, keyType: 'reversible', steps, wafers });
+    assert.equal(r.realistic, (steps - 2) ** wafers);
+    assert.equal(r.total, steps ** wafers);
+    assert.equal(r.total - r.risky, r.realistic);
+    // Counting the keys one by one gives the same.
+    let safe = 0;
+    const walk = (i, ok) => { if (i === wafers) { if (ok) safe += 1; return; } for (let h = 1; h <= steps; h += 1) walk(i + 1, ok && 2 * h > 5.5); };
+    if (steps ** wafers <= 4096) { walk(0, true); assert.equal(safe, r.realistic); }
+    // Cut on one edge per wafer: never at risk; the realistic count is the whole count (sides included).
+    const s = core.riskyKeys({ faces, orientation, keyType: 'split', steps, wafers });
+    assert.deepEqual([s.risky, s.realistic, s.total, s.riskyHeights.length, s.example, s.narrowest], [0, s.total, core.countKeyDiffers({ faces, orientation, keyType: 'split', steps, wafers }).total, 0, null, 6.5]);
+  }
+  // Two steps: no reversible key is safe.
+  r = core.riskyKeys({ keyType: 'reversible', steps: 2, wafers: 5 });
+  assert.deepEqual([r.total, r.risky, r.realistic, r.safeHeights], [32, 32, 0, []]);
+  assert.throws(() => core.riskyKeys({ steps: 6 }), RangeError);
+});
+
 test('the narrowest part of the blade: 2 on a reversible key, 6.5 on a key cut on one edge per wafer, for any number of steps', () => {
   // The blank is 5.5 each side of the middle: 11 wide.
   assert.equal(core.BLADE * 2, 11);

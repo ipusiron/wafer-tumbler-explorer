@@ -246,11 +246,14 @@
           <p class="small">${U('ここの数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）の決まりで数えた値です。実際の製品の資料にある数ではありません。製品の鍵違いの数は、メーカーの決め方によって変わります。','These numbers are counted with the rules of this model (a simple double-sided lock whose wafers read the edges of the blade). They are not figures from any product. How many key differs a real product has depends on how its maker sets it up.')}</p>
           <div class="narrow" role="group" aria-labelledby="narrow-title">
             <h3 id="narrow-title">${U('いちばん細い所の幅','The narrowest part of the blade')}</h3>
-            <p class="guide">${U('上で選んだ鍵の種類で、いちばん深い段を刻んだときに残る刃の幅を見ます。段の数を変えても、いちばん深い段は高さ1なので、この幅は変わりません。','For the kind of key chosen above, this shows how much of the blade is left where the deepest step is cut. The deepest step is height 1 for any number of steps, so this width does not change with the steps.')}</p>
+            <p class="guide">${U('上で選んだ鍵の種類で、いちばん深い段を刻んだときに残る刃の幅を見ます。段の数を変えても、いちばん深い段は高さ1なので、この幅は変わりません。この幅から、折れるおそれのある鍵を除いた、現実的な鍵違い数も出します。','For the kind of key chosen above, this shows how much of the blade is left where the deepest step is cut. The deepest step is height 1 for any number of steps, so this width does not change with the steps. From this width, it also counts the realistic key differs: those that are not at risk of breaking.')}</p>
             <div class="narrow-chart">${svg('narrow-chart')}</div>
             <p id="narrow-value" class="narrow-value"></p>
             <p class="small">${U('リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物の例では、プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。','A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. As a real example, a patent for a reversible key of a plate tumbler lock (US5265455A) keeps the cuts on the upper and lower edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it).')}</p>
-            <p class="small">${U('この模型では、強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは、この模型からは決まりません。この幅は、上の鍵違い数の計算には入れていません。','This model judges strength by the width of the narrowest part only. It leaves out the material, the thickness, and the turning force. The scale is the model’s, not a real size, and the model cannot say what width is enough not to break. This width is not part of the count of key differs above.')}</p>
+            <p class="small">${U('この模型では、強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは模型からは決まらないので、ここでは上の特許の例（幅約8mmの鍵で、上下の刻みの間を4mmより大きく保つ）に合わせて、残る刃の幅が刃の幅の半分（5.5）以下になる鍵を、折れるおそれのある鍵（危険な鍵）とします。実在の規格ではなく、この例に合わせた模型の基準です。','This model judges strength by the width of the narrowest part only. It leaves out the material, the thickness, and the turning force. The scale is the model’s, not a real size. The model cannot say what width is enough not to break, so here it follows the patent example above (a key about 8 mm wide keeps the cuts on its two edges more than 4 mm apart): a key that leaves half the blade width (5.5) or less is one that may break (a risky key). This is not a real standard but a rule of this model fitted to that example.')}</p>
+            <h4 class="realistic-title">${U('現実的な鍵違い数','Realistic key differs')}</h4>
+            <p id="narrow-count" class="narrow-count"></p>
+            <p class="small">${U('上の鍵違い数から危険な鍵を引いた数です。段の数が少ないと極端になります（2段なら、どの鍵も危険で0通り）。模型では段の高さが1（いちばん深い段）から始まるので、段が少ないと深い段ばかりになるためです。','The count above minus the risky keys. With few steps it goes to extremes (with 2 steps every key is risky, and none is left). In the model the heights start at 1 (the deepest step), so with few steps only deep steps are left.')}</p>
           </div>
         </div>`;
   }
@@ -810,6 +813,19 @@
       body:U(`${n}番の板を逆さに入れました。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。`,`Wafer ${n} is now in upside down. A reversible key has the same cuts on both edges, so it meets the upside-down wafer at the same height. The original key opens it.`),
       aha:U('この模型のリバーシブルの鍵では、板を逆さに入れても、鍵違いは増えません。','With the reversible key of this model, putting a wafer in upside down does not add a key differ.')};
   }
+  // The realistic count, as "whole − risky = realistic" with the numbers of
+  // the choices now, and why.
+  function riskText(r) {
+    const formula=U(`${nw(`${fmt(r.total)}（全体）`)} − ${nw(`${fmt(r.risky)}（危険）`)} ${nw(`＝ ${fmt(r.realistic)}通り`)}`,`${nw(`${fmt(r.total)} (all)`)} − ${nw(`${fmt(r.risky)} (risky)`)} ${nw(`= ${fmt(r.realistic)}`)}`);
+    const o=r.options,limit=r.limit;
+    if(o.keyType==='split')return formula+U(`。片側ずつ刻んだ鍵は、いちばん細い所でも${r.narrowest}が残り、基準の${limit}より太いので、危険な鍵はありません。`,`. A key cut on one edge per wafer keeps at least ${r.narrowest}, more than the limit of ${limit}, so no key is risky.`);
+    const risky=U(r.riskyHeights.join('か'),r.riskyHeights.join(' or '));
+    const left=r.riskyHeights.map(h=>2*h);
+    const why=U(`高さ${risky}を1か所でも刻むと、残る幅が${left.join('・')}で、基準の${limit}以下になります。`,`Cut height ${risky} at any place and what is left is ${left.join(' or ')}: ${limit} or less.`);
+    if(!r.safeHeights.length)return formula+U('。','. ')+why+U(`段が${o.steps}つでは、刻める高さがこれだけなので、どの鍵も危険です。`,` With ${o.steps} steps there is no other height, so every key is risky.`);
+    const safe=r.safeHeights.length>1?U(`${r.safeHeights[0]}〜${r.safeHeights[r.safeHeights.length-1]}の${r.perPlace}通り`,`${r.safeHeights[0]} to ${r.safeHeights[r.safeHeights.length-1]}, ${r.perPlace} ways`):U(`${r.safeHeights[0]}の1通り`,`${r.safeHeights[0]} only, 1 way`);
+    return formula+U('。','. ')+why+U(`危険でない高さは${safe}なので、${nw(`${Array(o.wafers).fill(r.perPlace).join('×')}＝${fmt(r.realistic)}`)}です。`,` The heights that are not risky are ${safe}: ${nw(`${Array(o.wafers).fill(r.perPlace).join(' × ')} = ${fmt(r.realistic)}`)}.`);
+  }
   function renderCount() {
     const count=C.countKeyDiffers(state.count);
     COUNT_GROUPS.forEach(([id,,,options])=>options.forEach(([value])=>{
@@ -825,10 +841,14 @@
     const thin=C.narrowestBlade(state.count),percent=Math.round(thin.ratio*100);
     D.renderBlade($('narrow-chart'),{result:thin,lang:state.lang});
     setRich('narrow-value',thin.keyType==='reversible'
-      ?U(`リバーシブルの鍵：いちばん深い段（高さ${thin.deepest}）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は${nw(`${thin.deepest}＋${thin.deepest}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。`,`Reversible key: the deepest step (height ${thin.deepest}) is cut at the same place on both the upper and the lower edge. What is left of the blade is ${nw(`${thin.deepest} + ${thin.deepest} = ${thin.width}`)}, about ${percent}% of its width of ${thin.blade}.`)
-      :U(`片側ずつ刻んだ鍵：いちばん深い段（高さ${thin.deepest}）は、片方の縁だけに刻みます。反対の縁は${C.BLADE}のまま残るので、残る刃の幅は${nw(`${thin.deepest}＋${C.BLADE}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。`,`Key cut on one edge per wafer: the deepest step (height ${thin.deepest}) is cut on one edge only. The other edge stays at ${C.BLADE}, so what is left is ${nw(`${thin.deepest} + ${C.BLADE} = ${thin.width}`)}, about ${percent}% of the blade width of ${thin.blade}.`));
+      ?U(`リバーシブルの鍵：いちばん深い段（高さ${thin.deepest}）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は${nw(`${thin.deepest}＋${thin.deepest}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。基準の${C.RISKY_WIDTH}（刃の幅の半分）以下なので、この鍵は危険です。`,`Reversible key: the deepest step (height ${thin.deepest}) is cut at the same place on both the upper and the lower edge. What is left of the blade is ${nw(`${thin.deepest} + ${thin.deepest} = ${thin.width}`)}, about ${percent}% of its width of ${thin.blade}. That is no more than the limit of ${C.RISKY_WIDTH} (half the blade), so this key is risky.`)
+      :U(`片側ずつ刻んだ鍵：いちばん深い段（高さ${thin.deepest}）は、片方の縁だけに刻みます。反対の縁は${C.BLADE}のまま残るので、残る刃の幅は${nw(`${thin.deepest}＋${C.BLADE}＝${thin.width}`)}で、刃の幅${thin.blade}の約${percent}%です。基準の${C.RISKY_WIDTH}（刃の幅の半分）より太いので、危険ではありません。`,`Key cut on one edge per wafer: the deepest step (height ${thin.deepest}) is cut on one edge only. The other edge stays at ${C.BLADE}, so what is left is ${nw(`${thin.deepest} + ${C.BLADE} = ${thin.width}`)}, about ${percent}% of the blade width of ${thin.blade}. That is more than the limit of ${C.RISKY_WIDTH} (half the blade), so it is not at risk.`));
+    // Keys at risk of breaking (what is left is half the blade or less), and
+    // what is left of the count: the whole − the risky = the realistic.
+    const risk=C.riskyKeys(state.count);
+    setRich('narrow-count',riskText(risk));
     const panel=$('panel-count');
-    Object.assign(panel.dataset,{faces:state.count.faces,orientation:state.count.orientation,keyType:state.count.keyType,steps:state.count.steps,wafers:state.count.wafers,total:count.total,narrow:thin.width});
+    Object.assign(panel.dataset,{faces:state.count.faces,orientation:state.count.orientation,keyType:state.count.keyType,steps:state.count.steps,wafers:state.count.wafers,total:count.total,narrow:thin.width,risky:risk.risky,realistic:risk.realistic});
   }
   function renderCompare() {
     const i=state.change.index;

@@ -201,6 +201,12 @@ test('the narrowest part of the blade: the edges are the core profiles, and the 
     assert.ok(Math.abs(span('blade-left') - result.width) < 1e-9);
     const label = svg.querySelector('[data-part="blade-left-label"]').textContent;
     assert.equal(label, lang === 'ja' ? `いちばん細い所：${result.width}（刃の幅の約${Math.round(result.ratio * 100)}%）` : `Narrowest: ${result.width} (about ${Math.round(result.ratio * 100)}% of the blade)`);
+    // Half the blade (5.5) or less is at risk: the reversible key (height 1 at one place) is an example.
+    const risky = keyType === 'reversible';
+    assert.equal(svg.attrs['data-risky'], String(risky));
+    const mark = svg.querySelector('[data-part="blade-risk"]').attrs;
+    assert.equal(svg.querySelector('[data-part="blade-risk"]').textContent, risky ? (lang === 'ja' ? '危険な鍵の例' : 'A risky key') : (lang === 'ja' ? '危険ではない' : 'Not at risk'));
+    assert.equal(mark.fill, risky ? '#a94025' : '#087767');
     // Every text is at least 20 units high.
     const sizes = []; const walk = l => l.forEach(x => { if (x.tag === 'text') sizes.push(Number(x.attrs['font-size'])); walk(x.childNodes); }); walk(svg.childNodes);
     assert.ok(Math.min(...sizes) >= 20);

@@ -219,20 +219,41 @@ test('the count: the narrowest part of the blade follows the kind of key, not th
     const panel = page.elements.get('panel-count');
     assert.equal(panel.dataset.narrow, 2);
     assert.equal(text(page, 'narrow-value'), lang === 'ja'
-      ? 'リバーシブルの鍵：いちばん深い段（高さ1）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は1＋1＝2で、刃の幅11の約18%です。'
-      : 'Reversible key: the deepest step (height 1) is cut at the same place on both the upper and the lower edge. What is left of the blade is 1 + 1 = 2, about 18% of its width of 11.');
+      ? 'リバーシブルの鍵：いちばん深い段（高さ1）を、上の縁と下の縁の同じ位置に刻みます。残る刃の幅は1＋1＝2で、刃の幅11の約18%です。基準の5.5（刃の幅の半分）以下なので、この鍵は危険です。'
+      : 'Reversible key: the deepest step (height 1) is cut at the same place on both the upper and the lower edge. What is left of the blade is 1 + 1 = 2, about 18% of its width of 11. That is no more than the limit of 5.5 (half the blade), so this key is risky.');
+    // The realistic count: the whole − the risky = the realistic, with the numbers now (5 steps, 5 wafers).
+    assert.deepEqual([panel.dataset.risky, panel.dataset.realistic], [2882, 243]);
+    assert.equal(text(page, 'narrow-count'), lang === 'ja'
+      ? '3,125（全体） − 2,882（危険） ＝ 243通り。高さ1か2を1か所でも刻むと、残る幅が2・4で、基準の5.5以下になります。危険でない高さは3〜5の3通りなので、3×3×3×3×3＝243です。'
+      : '3,125 (all) − 2,882 (risky) = 243. Cut height 1 or 2 at any place and what is left is 2 or 4: 5.5 or less. The heights that are not risky are 3 to 5, 3 ways: 3 × 3 × 3 × 3 × 3 = 243.');
     // The formula does not break in the middle.
     assert.deepEqual(page.elements.get('narrow-value').parts.filter(p => typeof p === 'object').map(p => p.textContent), [lang === 'ja' ? '1＋1＝2' : '1 + 1 = 2']);
     click(page, 'count-keyType-split');
     assert.equal(panel.dataset.narrow, 6.5);
     assert.equal(text(page, 'narrow-value'), lang === 'ja'
-      ? '片側ずつ刻んだ鍵：いちばん深い段（高さ1）は、片方の縁だけに刻みます。反対の縁は5.5のまま残るので、残る刃の幅は1＋5.5＝6.5で、刃の幅11の約59%です。'
-      : 'Key cut on one edge per wafer: the deepest step (height 1) is cut on one edge only. The other edge stays at 5.5, so what is left is 1 + 5.5 = 6.5, about 59% of the blade width of 11.');
+      ? '片側ずつ刻んだ鍵：いちばん深い段（高さ1）は、片方の縁だけに刻みます。反対の縁は5.5のまま残るので、残る刃の幅は1＋5.5＝6.5で、刃の幅11の約59%です。基準の5.5（刃の幅の半分）より太いので、危険ではありません。'
+      : 'Key cut on one edge per wafer: the deepest step (height 1) is cut on one edge only. The other edge stays at 5.5, so what is left is 1 + 5.5 = 6.5, about 59% of the blade width of 11. That is more than the limit of 5.5 (half the blade), so it is not at risk.');
+    assert.deepEqual([panel.dataset.risky, panel.dataset.realistic], [0, 3125]);
+    assert.equal(text(page, 'narrow-count'), lang === 'ja'
+      ? '3,125（全体） − 0（危険） ＝ 3,125通り。片側ずつ刻んだ鍵は、いちばん細い所でも6.5が残り、基準の5.5より太いので、危険な鍵はありません。'
+      : '3,125 (all) − 0 (risky) = 3,125. A key cut on one edge per wafer keeps at least 6.5, more than the limit of 5.5, so no key is risky.');
     // Fewer steps: the deepest is still height 1, and the count changes as before.
     page.listeners.get('count-steps:change')({ target: { value: '2' } });
     assert.deepEqual([panel.dataset.narrow, panel.dataset.total], [6.5, 32]);
     click(page, 'count-keyType-reversible');
     assert.deepEqual([panel.dataset.narrow, panel.dataset.total], [2, 32]);
+    // Two steps: every reversible key is risky, none is left.
+    assert.deepEqual([panel.dataset.risky, panel.dataset.realistic], [32, 0]);
+    assert.equal(text(page, 'narrow-count'), lang === 'ja'
+      ? '32（全体） − 32（危険） ＝ 0通り。高さ1か2を1か所でも刻むと、残る幅が2・4で、基準の5.5以下になります。段が2つでは、刻める高さがこれだけなので、どの鍵も危険です。'
+      : '32 (all) − 32 (risky) = 0. Cut height 1 or 2 at any place and what is left is 2 or 4: 5.5 or less. With 2 steps there is no other height, so every key is risky.');
+    // Three steps, six wafers: only height 3 is safe.
+    page.listeners.get('count-steps:change')({ target: { value: '3' } });
+    page.listeners.get('count-wafers:change')({ target: { value: '6' } });
+    assert.deepEqual([panel.dataset.total, panel.dataset.risky, panel.dataset.realistic], [729, 728, 1]);
+    assert.match(text(page, 'narrow-count'), lang === 'ja' ? /危険でない高さは3の1通りなので、1×1×1×1×1×1＝1です。$/ : /The heights that are not risky are 3 only, 1 way: 1 × 1 × 1 × 1 × 1 × 1 = 1\.$/);
+    // The formula does not break in the middle of a number.
+    assert.deepEqual(page.elements.get('narrow-count').parts.filter(p => typeof p === 'object').map(p => p.textContent).slice(0, 3), lang === 'ja' ? ['729（全体）', '728（危険）', '＝ 1通り'] : ['729 (all)', '728 (risky)', '= 1']);
   }
 });
 
@@ -319,7 +340,11 @@ test('the count says its numbers are worked out, not taken from a product', () =
     const panel = countPanel(boot(lang).markup());
     assert.equal((panel.match(/US5265455A/g) || []).length, 1);
     assert.match(panel, lang === 'ja' ? /プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a plate tumbler lock \(US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart on a key about 8 mm wide/);
-    assert.match(panel, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは、この模型からは決まりません。/ : /judges strength by the width of the narrowest part only/);
+    assert.match(panel, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは模型からは決まらないので、ここでは上の特許の例（幅約8mmの鍵で、上下の刻みの間を4mmより大きく保つ）に合わせて、残る刃の幅が刃の幅の半分（5\.5）以下になる鍵を、折れるおそれのある鍵（危険な鍵）とします。実在の規格ではなく、この例に合わせた模型の基準です。/ : /The model cannot say what width is enough not to break, so here it follows the patent example above[^<]*half the blade width \(5\.5\) or less[^<]*not a real standard but a rule of this model fitted to that example\./);
+    // Why few steps go to extremes.
+    assert.match(panel, lang === 'ja' ? /段の数が少ないと極端になります（2段なら、どの鍵も危険で0通り）。模型では段の高さが1（いちばん深い段）から始まるので/ : /With few steps it goes to extremes \(with 2 steps every key is risky, and none is left\)\. In the model the heights start at 1/);
+    // It no longer says the model cannot say anything about it at all.
+    assert.doesNotMatch(panel, /どの幅なら折れないかは、この模型からは決まりません|この幅は、上の鍵違い数の計算には入れていません/);
   }
 });
 

@@ -336,6 +336,36 @@
     const width = o.keyType === 'reversible' ? 2 * DEEPEST : DEEPEST + BLADE;
     return { keyType: o.keyType, steps: o.steps, deepest: DEEPEST, blade: blade, width: width, ratio: width / blade };
   }
+  // Keys at risk of breaking, and the realistic number of key differs. The
+  // model cannot say which width is strong enough, so it takes one rule from
+  // the example of patent US5265455A (a key about 8 mm wide keeps the cuts
+  // on its two edges more than 4 mm apart, half its width): a key is at
+  // risk where what is left of the blade is RISKY_WIDTH (half the blade,
+  // BLADE = 5.5) or less. Not a real standard; a rule of the model fitted to
+  // that example. Where height h is cut, a reversible key keeps h + h (cut
+  // from both edges); a key cut on one edge per wafer keeps h + BLADE.
+  //  reversible: heights 1 and 2 leave 2 and 4: a key with either at any
+  //              place is at risk. Safe = (steps - 2)^wafers. With 2 steps
+  //              no key is safe (the heights start at 1 in the model).
+  //  split:      at least 1 + 5.5 = 6.5 is left: none at risk.
+  // The choices of up or down (countKeyDiffers' sideChoices) count as they
+  // do in the total.
+  const RISKY_WIDTH = BLADE;
+  function riskyKeys(options) {
+    const o = validateCount(options), count = countKeyDiffers(o);
+    const left = function (h) { return o.keyType === 'reversible' ? 2 * h : h + BLADE; };
+    const safeHeights = [], riskyHeights = [];
+    for (let h = 1; h <= o.steps; h += 1) (left(h) > RISKY_WIDTH ? safeHeights : riskyHeights).push(h);
+    let safe = 1;
+    for (let i = 0; i < o.wafers; i += 1) safe *= count.sideChoices * safeHeights.length;
+    return {
+      options: o, limit: RISKY_WIDTH, blade: 2 * BLADE,
+      safeHeights: safeHeights, riskyHeights: riskyHeights,
+      perPlace: count.sideChoices * safeHeights.length,
+      total: count.total, risky: count.total - safe, realistic: safe,
+      narrowest: left(1), example: riskyHeights.length ? riskyHeights[0] : null
+    };
+  }
   // A lock like this model's, with one wafer changed: flip puts it in the
   // other way up; window moves the window edge to another cut height.
   // faces: 'single' locks have every wafer sticking out upward.
@@ -896,6 +926,8 @@
     countKeyDiffers: countKeyDiffers,
     DEEPEST: DEEPEST,
     narrowestBlade: narrowestBlade,
+    RISKY_WIDTH: RISKY_WIDTH,
+    riskyKeys: riskyKeys,
     changedLock: changedLock,
     validateLock: validateLock,
     CORRECT: CORRECT,

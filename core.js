@@ -53,7 +53,25 @@
 
   // A wafer that sticks out upward is pulled down by the lower edge of the
   // key; one that sticks out downward is pulled up by the upper edge.
-  function edgeOf(index) { return SIDES[index] === 'up' ? 'lower' : 'upper'; }
+  // sides: the way each wafer sticks out (SIDES when not given).
+  function edgeOf(index, sides) { return (sides || SIDES)[index] === 'up' ? 'lower' : 'upper'; }
+
+  function validateSides(sides) {
+    if (!Array.isArray(sides) || sides.length !== POSITIONS.length || sides.some(function (side) { return side !== 'up' && side !== 'down'; })) {
+      throw new RangeError('The sides must be five of up or down.');
+    }
+    return sides.slice();
+  }
+
+  // A lock: which way each wafer sticks out, and where the window edge that
+  // the key touches sits (the same scale as the cuts of a key).
+  function validateLock(lock) {
+    if (lock === undefined) return { sides: SIDES.slice(), windows: WINDOWS.slice() };
+    if (!lock || typeof lock !== 'object') throw new TypeError('A lock must be an object.');
+    const sides = lock.sides === undefined ? SIDES.slice() : validateSides(lock.sides);
+    const windows = lock.windows === undefined ? WINDOWS.slice() : validateKey(lock.windows);
+    return { sides: sides, windows: windows };
+  }
 
   function validateKey(key) {
     if (!Array.isArray(key) || key.length !== POSITIONS.length) {
@@ -88,7 +106,11 @@
     if (KEY_TYPES.indexOf(type) < 0) throw new RangeError('The key type must be split or reversible.');
     const flipped = options.flipped === undefined ? false : options.flipped;
     if (typeof flipped !== 'boolean') throw new TypeError('Flipped must be true or false.');
-    return { type: type, flipped: flipped };
+    const result = { type: type, flipped: flipped };
+    // cut.sides: the lock the key was cut for (which edge each cut is on, for
+    // a 'split' key). SIDES when not given.
+    if (options.sides !== undefined) result.sides = validateSides(options.sides);
+    return result;
   }
 
   // One edge of the double-bitted blade. The uncut blank is BLADE high on
@@ -105,7 +127,7 @@
     const options = validateCut(cut);
     // Upside down, this edge was the other edge of the key.
     const own = options.flipped ? (edge === 'lower' ? 'upper' : 'lower') : edge;
-    const indexes = POSITIONS.map(function (x, i) { return i; }).filter(function (i) { return options.type === 'reversible' || edgeOf(i) === own; });
+    const indexes = POSITIONS.map(function (x, i) { return i; }).filter(function (i) { return options.type === 'reversible' || edgeOf(i, options.sides) === own; });
     const points = [{ x: 0, y: BLADE }];
     const taper = TIP - TIP_TAPER;
     let previous = null;
@@ -127,6 +149,12 @@
       points.push({ x: x - CUT_FLAT, y: h }, { x: x + CUT_FLAT, y: h });
       previous = { x: x, h: h, ramp: ramp };
     });
+    // An edge with no cuts (the upper edge of a key cut for a single-sided
+    // lock) stays at the full height of the blank.
+    if (previous === null) {
+      points.push({ x: taper, y: BLADE }, { x: TIP, y: 0 });
+      return points;
+    }
     // After the last cut: back up to the full height, unless the tip taper
     // starts first.
     const end = previous.x + CUT_FLAT + previous.ramp;
@@ -173,33 +201,35 @@
     return heightOnProfile(edgeProfile(key, edge, cut), x);
   }
 
-  // cut: { type: 'split' | 'reversible', flipped: boolean } (both optional).
-  function sample(key, p, cut) {
-    return sampleOn({ lower: edgeProfile(key, 'lower', cut), upper: edgeProfile(key, 'upper', cut) }, TIP, p);
+  // cut: { type: 'split' | 'reversible', flipped: boolean, sides } (all optional).
+  // lock: { sides, windows } (both optional; this model's lock when not given).
+  function sample(key, p, cut, lock) {
+    return sampleOn({ lower: edgeProfile(key, 'lower', cut), upper: edgeProfile(key, 'upper', cut) }, TIP, p, lock);
   }
 
   // The wafers on a key whose two edges are profiles.lower and
   // profiles.upper, with the shoulder at x=0 and the tip at length, inserted
   // by the fraction p of that length.
-  function sampleOn(profiles, length, p) {
+  function sampleOn(profiles, length, p, lock) {
     if (!profiles || !Array.isArray(profiles.lower) || !Array.isArray(profiles.upper)) {
       throw new TypeError('Both edges of the key are required.');
     }
     if (!Number.isFinite(p) || p < 0 || p > 1) {
       throw new RangeError('Insertion must be a finite number from 0 to 1.');
     }
+    const built = validateLock(lock);
     const translation = length * (p - 1);
     const wafers = POSITIONS.map(function (x, i) {
       // Move the whole key under stationary wafers. Each wafer reads the
       // edge where it is now, rather than moving straight to its final place.
-      const side = SIDES[i];
-      const edge = edgeOf(i);
+      const side = built.sides[i];
+      const edge = edgeOf(i, built.sides);
       const other = edge === 'lower' ? 'upper' : 'lower';
       // The key is under this wafer only once its tip has reached it.
       const reached = x - translation <= length;
       const contactHeight = heightOnProfile(profiles[edge], x - translation);
       const otherHeight = heightOnProfile(profiles[other], x - translation);
-      const reach = WINDOWS[i] - contactHeight;
+      const reach = built.windows[i] - contactHeight;
       // Positive: toward the spring side (out with no key); negative: the other way.
       const out = Math.min(REST, reach);
       const aligned = Math.abs(out) <= ALIGNMENT_EPSILON;
@@ -209,7 +239,7 @@
         x: x,
         side: side,
         edge: edge,
-        window: WINDOWS[i],
+        window: built.windows[i],
         contactHeight: contactHeight,
         otherHeight: otherHeight,
         out: out,
@@ -236,7 +266,87 @@
     };
   }
 
+  // Counting key differs: how many locks of one design need different keys.
+  // faces: 'single' (every wafer sticks out upward) or 'double'.
+  // orientation (double only): 'fixed' (the wafers take turns, up first, as
+  // in this model) or 'free' (each wafer may be put in either way up).
+  // keyType: as in validateCut. steps: the cut heights are 1 to steps (there
+  // is no uncut step 0). wafers: how many wafers.
+  // The counts are products worked out from these rules, not figures for
+  // any real product.
+  const FACES = Object.freeze(['single', 'double']);
+  const ORIENTATIONS = Object.freeze(['fixed', 'free']);
+  const STEP_RANGE = Object.freeze([2, 5]);
+  const WAFER_RANGE = Object.freeze([3, 6]);
+  function validateCount(options) {
+    const o = options || {};
+    const faces = o.faces === undefined ? 'double' : o.faces;
+    const orientation = o.orientation === undefined ? 'fixed' : o.orientation;
+    const keyType = o.keyType === undefined ? 'reversible' : o.keyType;
+    const steps = o.steps === undefined ? 5 : o.steps;
+    const wafers = o.wafers === undefined ? 5 : o.wafers;
+    if (FACES.indexOf(faces) < 0) throw new RangeError('Faces must be single or double.');
+    if (ORIENTATIONS.indexOf(orientation) < 0) throw new RangeError('The orientation must be fixed or free.');
+    if (KEY_TYPES.indexOf(keyType) < 0) throw new RangeError('The key type must be split or reversible.');
+    if (!Number.isInteger(steps) || steps < STEP_RANGE[0] || steps > STEP_RANGE[1]) throw new RangeError('Steps must be an integer from 2 to 5.');
+    if (!Number.isInteger(wafers) || wafers < WAFER_RANGE[0] || wafers > WAFER_RANGE[1]) throw new RangeError('Wafers must be an integer from 3 to 6.');
+    return { faces: faces, orientation: orientation, keyType: keyType, steps: steps, wafers: wafers };
+  }
+  // The way each wafer sticks out in a lock of `count` wafers whose up or
+  // down is fixed: all up on a single-sided lock; up, down, up, ... on a
+  // double-sided one.
+  function fixedSides(faces, count) {
+    const out = [];
+    for (let i = 0; i < count; i += 1) out.push(faces === 'single' || i % 2 === 0 ? 'up' : 'down');
+    return out;
+  }
+  function countKeyDiffers(options) {
+    const o = validateCount(options);
+    // Up or down adds a choice only when the lock may be built either way
+    // and the key can tell the two apart: a key cut on one edge per wafer
+    // has the cut on one edge only. A reversible key has the same cut on both
+    // edges, so a wafer meets the same height either way up.
+    const sideChoices = o.faces === 'double' && o.orientation === 'free' && o.keyType === 'split' ? 2 : 1;
+    const perPlace = sideChoices * o.steps;
+    let total = 1;
+    for (let i = 0; i < o.wafers; i += 1) total *= perPlace;
+    return {
+      options: o,
+      sideChoices: sideChoices,
+      // The lock may be built either way up (whether or not the key can tell).
+      sidesFree: o.faces === 'double' && o.orientation === 'free',
+      perPlace: perPlace,
+      factors: Array(o.wafers).fill(perPlace),
+      total: total,
+      sides: fixedSides(o.faces, o.wafers)
+    };
+  }
+  // A lock like this model's, with one wafer changed: flip puts it in the
+  // other way up; window moves the window edge to another cut height.
+  // faces: 'single' locks have every wafer sticking out upward.
+  function changedLock(faces, index, change) {
+    if (FACES.indexOf(faces) < 0) throw new RangeError('Faces must be single or double.');
+    if (!Number.isInteger(index) || index < 0 || index >= POSITIONS.length) throw new RangeError('The wafer index must be from 0 to 4.');
+    const c = change || {};
+    const sides = fixedSides(faces, POSITIONS.length), windows = WINDOWS.slice();
+    if (c.flip) sides[index] = sides[index] === 'up' ? 'down' : 'up';
+    if (c.window !== undefined) {
+      if (!Number.isInteger(c.window) || c.window < 1 || c.window > 5) throw new RangeError('The window must be an integer from 1 to 5.');
+      windows[index] = c.window;
+    }
+    return { sides: sides, windows: windows };
+  }
+
   return Object.freeze({
+    FACES: FACES,
+    ORIENTATIONS: ORIENTATIONS,
+    STEP_RANGE: STEP_RANGE,
+    WAFER_RANGE: WAFER_RANGE,
+    validateCount: validateCount,
+    fixedSides: fixedSides,
+    countKeyDiffers: countKeyDiffers,
+    changedLock: changedLock,
+    validateLock: validateLock,
     CORRECT: CORRECT,
     WINDOWS: WINDOWS,
     POSITIONS: POSITIONS,

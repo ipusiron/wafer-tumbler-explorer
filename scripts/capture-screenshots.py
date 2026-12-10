@@ -1,5 +1,6 @@
 """Capture the key tab with the matching key in (wafers, keyway, turned), the compare tab
-(one wafer upside down) and the count tab (100,000 key differs), in Japanese and English.
+(one wafer upside down), the count tab (100,000 key differs) and the tools tab (two wafers
+staying, with the hint), in Japanese and English.
 
 Requires an existing Python Playwright installation and Chromium browser.
 No dependencies are installed and no external requests are allowed.
@@ -69,12 +70,28 @@ def main():
                 expect(page.locator('#count-title')).to_contain_text('100,000')
                 page.mouse.move(0, 0)
                 page.locator('#panel-count > .card').screenshot(path=str(destination / 'screenshot5.png'), caret='initial')
+                # Open with tools: with tension and the hint, wafers 3 and 1 stay
+                # (layout A, clockwise), and the pick is at wafer 4, pinched next.
+                page.locator('#tab-tool').click()
+                expect(page.locator('#panel-tool')).to_be_visible()
+                page.locator('#tool-tension').check(force=True)
+                page.locator('#tool-hint').check(force=True)
+                for index, key in ((2, 'ArrowDown'), (0, 'ArrowDown')):
+                    circle = page.locator(f'[data-tool-wafer="{index}"]')
+                    circle.focus()
+                    for _ in range(4):
+                        circle = page.locator(f'[data-tool-wafer="{index}"]')
+                        circle.press(key)
+                page.locator('[data-tool-wafer="3"]').press('Enter')
+                expect(page.locator('#tool-title')).to_contain_text('2/5')
+                page.mouse.move(0, 0)
+                page.locator('#panel-tool > .card').screenshot(path=str(destination / 'screenshot6.png'), caret='initial')
                 if errors:
                     raise RuntimeError('\n'.join(errors))
                 context.close()
         finally:
             browser.close()
-    print('Created screenshot1.png to screenshot5.png, plus their en/ versions.')
+    print('Created screenshot1.png to screenshot6.png, plus their en/ versions.')
 
 
 if __name__ == '__main__':

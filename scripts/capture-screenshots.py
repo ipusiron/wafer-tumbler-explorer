@@ -1,4 +1,5 @@
-"""Capture the key tab with the matching key in (wafers, keyway, turned), in Japanese and English.
+"""Capture the key tab with the matching key in (wafers, keyway, turned), the compare tab
+(one wafer upside down) and the count tab (100,000 key differs), in Japanese and English.
 
 Requires an existing Python Playwright installation and Chromium browser.
 No dependencies are installed and no external requests are allowed.
@@ -50,12 +51,30 @@ def main():
                 expect(page.locator('#panel-key')).to_have_attribute('data-angle', '90')
                 page.mouse.move(0, 0)
                 page.locator('#panel-key > .card').screenshot(path=str(destination / 'screenshot2.png'), caret='initial')
+                # Compare keys: wafer 3 put in upside down, with a key cut on one edge per wafer.
+                page.locator('#tab-compare').click()
+                expect(page.locator('#panel-compare')).to_be_visible()
+                page.locator('#change-kind-split').click()
+                page.locator('#change-number-2').click()
+                page.locator('#change-flip').click()
+                expect(page.locator('#change-flip')).to_have_attribute('aria-pressed', 'true')
+                expect(page.locator('#change-title')).to_contain_text('4/5')
+                page.mouse.move(0, 0)
+                page.locator('#panel-compare > .card').screenshot(path=str(destination / 'screenshot4.png'), caret='initial')
+                # Count key differs: each wafer either way up, with a key cut on one edge per wafer.
+                page.locator('#tab-count').click()
+                expect(page.locator('#panel-count')).to_be_visible()
+                page.locator('#count-orientation-free').click()
+                page.locator('#count-keyType-split').click()
+                expect(page.locator('#count-title')).to_contain_text('100,000')
+                page.mouse.move(0, 0)
+                page.locator('#panel-count > .card').screenshot(path=str(destination / 'screenshot5.png'), caret='initial')
                 if errors:
                     raise RuntimeError('\n'.join(errors))
                 context.close()
         finally:
             browser.close()
-    print('Created screenshot1.png, screenshot2.png and screenshot3.png, plus their en/ versions.')
+    print('Created screenshot1.png to screenshot5.png, plus their en/ versions.')
 
 
 if __name__ == '__main__':

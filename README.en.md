@@ -13,6 +13,7 @@
 Wafer Tumbler Explorer is a simulator of how a wafer tumbler lock, the kind used on lockers and desks, works, shown by how a key moves its wafers.
 Move the key in the diagram yourself to see why the right key lines up all five wafers inside the plug, and why the plug can then turn.
 You can also compare keys with one cut too low or too high, insert a reversible key and a key cut on one edge per wafer upside down, look at the ends of the wafers through the keyway, and try a key with cuts you choose.
+You can also change one wafer of the lock to see whether the original key still opens it, and change how the lock and the key are made to count the key differs (how many locks of one design need different keys).
 
 ## 🏷️ About the name
 
@@ -41,18 +42,27 @@ For local use, open [index.html](index.html) in a browser and select EN.
 
 *Turn the plug: the plug, the key, the wafers, and their springs turn 90° together.*
 
+![The Compare keys tab with wafer 3 put in upside down, using a key cut on one edge per wafer](assets/en/screenshot4.png)
+
+*Compare keys: with a key cut on one edge per wafer, putting just wafer 3 in upside down makes a lock that the original key does not open.*
+
+![The Count key differs tab at 100,000 key differs, with each wafer either way up and a key cut on one edge per wafer](assets/en/screenshot5.png)
+
+*Count key differs: when each wafer may stick out either way and the key can tell the sides apart, each wafer can be made in 10 ways, and there are 100,000 key differs.*
+
 ## ✨ Features
 
 | Tab | What to do and learn |
 |---|---|
 | Open with a key | Insert keys A, B, and C and watch the wafers move up and down along the cuts. When all five line up, turn the plug 90° with a button. Change the kind of key and which way up it goes in, switch the front view to the keyway, and make your own key by changing the cuts |
 | Open with tools | Coming soon |
-| Compare keys | Coming soon |
+| Compare keys | Change just one wafer of the lock (put it in upside down, or raise or lower its step) and compare, in two front views and the status text, whether the key for the original lock still opens it. See that the result of an upside-down wafer depends on the kind of key |
+| Count key differs | Choose single- or double-sided, how the side each wafer sticks out is set, the kind of key, the number of steps, and the number of wafers, and count the key differs with a picture of the wafers and a multiplication |
 | Learn | Coming soon |
 | Quiz | Coming soon |
 
 - Direct controls in the diagram: drag the key left and right; select numbered circles 1 to 5 to see that wafer from the front
-- Few buttons: "Insert key / Pull key out" and "Turn the plug / Turn back". While something is moving, the button you pressed becomes "Stop"
+- Few buttons: on "Open with a key," "Insert key / Pull key out" and "Turn the plug / Turn back". While something is moving, the button you pressed becomes "Stop"
 - Status text: shows how many wafers are lined up, what has just happened, and which wafer and groove stop the plug, right below the diagram, with a one-sentence "Aha" note on why
 - Front view shows: a switch above the diagram chooses between Wafer (the chosen wafer, its window, its spring, and the key's cross-section) and Keyway (the face of the lock with the ends of the wafers seen inside). Both views are drawn at the same scale, and the keyway view has a 2× close-up
 - Two kinds of key: a reversible key (the one at first) and a key cut on one edge per wafer. "Insert it upside down" shows whether each still opens upside down
@@ -113,6 +123,55 @@ If you see the ends of wafers inside the keyway, it is a wafer tumbler lock; if 
 Wafers further back are drawn darker.
 A key in the lock is drawn as its cross-section at the keyway, in pale gold.
 
+### Change one wafer of the lock and compare
+
+The Compare keys tab works the other way round from Open with a key: it changes just one wafer of the lock and shows whether the original key still opens it.
+The lock is the same double-sided lock with five wafers and five steps as in Open with a key, and the key for the original lock is all the way in.
+
+1. Under "Kind of key," choose the reversible key or the key cut on one edge per wafer.
+2. Under "Wafer to change," choose a wafer from 1 to 5.
+3. Press "Put it in upside down," "Lower the step," or "Raise the step."
+4. Compare the chosen wafer from the front in the two diagrams, "Original lock" and "Changed lock." Above each diagram, the side that wafer sticks out on and its step are shown (for example, "up, step 2").
+5. The status text below shows how many wafers line up with the original key, and why. "Back to the original lock" undoes the change.
+
+| Change | Reversible key | Key cut on one edge per wafer |
+|---|---|---|
+| Put the wafer in upside down | The same cuts are on both edges, so the key meets the upside-down wafer at the same height and the original key opens it (5/5) | The cut for that wafer is on one edge only, so the upside-down wafer rests on an uncut edge and the lock does not open (4/5) |
+| Raise or lower the step | That wafer does not line up, and the lock does not open | That wafer does not line up, and the lock does not open |
+
+Only one wafer can be changed at a time.
+Choosing another number puts the earlier wafer back as it was, and the status text says so.
+If one wafer differs, the lock opens only with another key: it is a key differ.
+
+### Count the key differs
+
+The box at the top of the Count key differs tab defines the terms.
+
+- Key differ: the difference between locks that open only with different keys, because the cuts are in a different order. Each different way of building the lock counts as one
+- Number of key differs: how many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key
+
+Choose how the lock and the key are made with the buttons for "Lock," "Side the wafers stick out," and "Kind of key," and the boxes for "Steps" (2 to 5) and "Wafers" (3 to 6).
+The three choices affect the number of key differs as follows.
+
+| Choice | Options | Effect on the number of key differs |
+|---|---|---|
+| Lock | Single-sided / Double-sided | On a single-sided lock, every wafer sticks out into the upper groove, and the side is not a choice |
+| Side the wafers stick out | Take turns / Either way, per wafer | On a double-sided lock, whether each wafer sticks out into the upper or the lower groove. Taking turns gives one way; choosing per wafer gives two, upper and lower |
+| Kind of key | Reversible key / Cut on one edge per wafer | A key cut on one edge per wafer tells the sides apart by which edge the cut is on, so the side is a key differ too. A reversible key has the same cuts on both edges, so the side is not a key differ |
+
+Ways for one wafer = the number of steps × (2, only when the side can be chosen and the key can tell it), and the number of key differs is that, multiplied once for each wafer.
+With the first choices (double-sided, take turns, reversible key, 5 steps, 5 wafers), each wafer can be made in 5 ways, giving 5 × 5 × 5 × 5 × 5 = 3,125.
+Choose "Either way, per wafer" and the key cut on one edge per wafer, and each wafer can be made in 2 × 5 = 10 ways, giving 10 × 10 × 10 × 10 × 10 = 100,000.
+With the same steps and wafers, putting wafers in either way up makes 32 times as many key differs.
+With "Either way, per wafer" and the reversible key, the same key opens both ways up, so the count goes back to 3,125.
+
+The picture shows, for each wafer, a wafer that sticks out into the upper groove (blue) and one that sticks out into the lower groove (orange), with ticks for the heights the window can have (the steps).
+A side this lock does not use is pale, and when a reversible key opens both sides with the same key, the two are joined by "=".
+Below the picture are the multiplication and the number of key differs; the status text explains why.
+
+These numbers are counted with the rules of this model (a simple double-sided lock whose wafers read the edges of the blade).
+They are not figures from any product; how many key differs a real product has depends on how its maker sets it up.
+
 ### Display and keyboard
 
 Use "EN" ("JA" on the English screen) at the top right to switch the language, and the moon and sun icon to switch the theme.
@@ -125,7 +184,7 @@ Press Tab to move to the next control, and press buttons with Enter or Space.
 | Row of tabs | Left and right arrows go to the next tab; Home and End go to either end |
 | Key in the diagram | Left and right arrows move it 5% at a time; Home and End move it to either end |
 | Numbered circles | Enter or Space shows that wafer from the front |
-| Keys A, B, C; "Side \| Front"; kind of key | Left and right arrows move to the next choice |
+| Keys A, B, C; "Side \| Front"; kind of key; the choices in "Compare keys" and "Count key differs" | Left and right arrows move to the next choice |
 | "Front view shows" and "Insert it upside down" switches | Space switches them |
 | Help | Esc closes it |
 
@@ -137,7 +196,8 @@ Uses unique to this tool
 - See a check that fails both below and above the target: people learning about conditions in programs can compare key A (wafer 3 left 1 into the upper groove) with key C (wafer 3 pushed 1 into the lower groove) and follow a check that passes only at exactly the right value, not at "this value or more."
 - Compare a design that depends on orientation with one that does not: people who design tools or screens can see that a key cut on one edge per wafer gives 0/5 upside down while a reversible key gives 5/5, and explain how symmetry lets a user ignore which way up. It does not describe how real keys are cut or any product's specification.
 - Infer the inside from the outside: as observation practice, set the front view to Keyway and recognize a double-sided lock from the ends of wafers above and below. The picture shows this model; it does not guarantee the shape of real keyways or how reliable such identification is.
-- Count combinations: people learning math can confirm that with five positions and five heights there are 5×5×5×5×5 = 3,125 keys, and only one fits this lock. This is how the model counts; it is not a measure of a real lock's security.
+- Count combinations: people learning math can use "Count key differs" to confirm that five positions with five heights give 5×5×5×5×5 = 3,125, and that when wafers can go in either way up and the key can tell the sides apart, it becomes 10×10×10×10×10 = 100,000. It is an example of the multiplication rule and of how the count changes when there are more choices. This is how the model counts; it is not a measure of a real lock's security.
+- Show that one difference means another key: in "Compare keys," put just one wafer in upside down and compare a key cut on one edge per wafer, which does not open it, with a reversible key, which does. Within this model, it shows a trade-off between convenience (inserting the key either way up) and how many key differs can be built.
 
 It can also show the inside of a lock at a study session, explain locker and desk keys at home, or review the part names from the reference book with moving diagrams.
 Next to [Pin Tumbler Explorer](https://ipusiron.github.io/pin-tumbler-explorer/?lang=en), it shows the difference between lining up the break between two pins at the shear line and fitting both ends of a single wafer inside the plug.
@@ -147,6 +207,7 @@ Next to [Pin Tumbler Explorer](https://ipusiron.github.io/pin-tumbler-explorer/?
 
 This is a fictional lock with five wafers.
 Values have no units and do not match the dimensions or cut numbers of any product.
+"Count key differs" also changes the number of steps (2 to 5) and wafers (3 to 6), and counts with the same rules.
 The display ends when the plug turns; it does not show a door or drawer opening.
 It does not cover opening a lock without a key.
 
@@ -210,7 +271,7 @@ Interaction and calculation happen in the browser; the tool uses no input-sendin
 Opening the page loads static files from the hosting origin, and external links open only when you follow them.
 
 - Saved settings: only the language and the theme, in localStorage.
-- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, and which sections are open. Reloading starts over.
+- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, which sections are open, the wafer changed in "Compare keys," and the choices in "Count key differs." Reloading starts over.
 - Display: control values are validated, and changing text uses textContent. HTML strings are built from a fixed page structure and validated values.
 - Delivery: a meta CSP limits scripts and styles to the same origin and blocks connections. Referrer-Policy is no-referrer.
 - External links: links that open in a new tab use noopener and noreferrer.
@@ -249,7 +310,7 @@ With Node.js 22 or later, run the tests without installing any packages:
 npm test
 ```
 
-The tests check how far each wafer sticks out and the reference cases (keys A, B, and C, the two kinds of key and upside down, and partway in), that the two front views use the same frame and scale, the controls and status texts, the CSP, saved values and external links, and the published files.
+The tests check how far each wafer sticks out and the reference cases (keys A, B, and C, the two kinds of key and upside down, and partway in), a lock with one wafer changed and how key differs are counted, that the two front views use the same frame and scale, the key differ picture, the controls and status texts, the CSP, saved values and external links, and the published files.
 GitHub Actions runs the same tests.
 Unit tests do not guarantee that the model matches real physics or that every browser displays it correctly.
 
@@ -273,9 +334,9 @@ python scripts/capture-screenshots.py --out assets
 wafer-tumbler-explorer/          # Project root
 ├── index.html                   # Entry page and CSP
 ├── app.js                       # Screen state, controls, animation
-├── core.js                      # Key edges and how far each wafer sticks out
-├── diagrams.js                  # SVG drawing of the key, side view, front views
-├── content.js                   # Japanese and English help, "coming soon" text
+├── core.js                      # Key edges, how far each wafer sticks out, key differs
+├── diagrams.js                  # SVG drawing of the key, side view, front views, key differs
+├── content.js                   # Japanese and English help, text for tabs coming soon
 ├── style.css                    # Styles for screen widths and themes
 ├── favicon.svg                  # Browser icon
 ├── package.json                 # Node.js test settings
@@ -290,8 +351,8 @@ wafer-tumbler-explorer/          # Project root
 │   └── workflows/               # Automated checks
 │       └── test.yml             # GitHub Actions tests
 ├── tests/                       # Node.js built-in tests
-│   ├── core.test.cjs            # Key edges and wafer positions
-│   ├── diagrams.test.cjs        # Diagram shapes and matching front views
+│   ├── core.test.cjs            # Key edges, wafer positions, key differs
+│   ├── diagrams.test.cjs        # Diagram shapes, matching front views, key differ picture
 │   ├── ui.test.cjs              # Controls, interaction, text
 │   ├── security.test.cjs        # CSP, saved values, external links
 │   └── publication.test.cjs     # Published files and help
@@ -301,10 +362,14 @@ wafer-tumbler-explorer/          # Project root
     ├── screenshot1.png          # Key B all the way in
     ├── screenshot2.png          # The plug turned 90°
     ├── screenshot3.png          # Front view showing the keyway
+    ├── screenshot4.png          # Compare keys: wafer 3 upside down
+    ├── screenshot5.png          # Count key differs: 100,000
     └── en/                      # English screenshots
         ├── screenshot1.png      # Key B all the way in
         ├── screenshot2.png      # The plug turned 90°
-        └── screenshot3.png      # Front view showing the keyway
+        ├── screenshot3.png      # Front view showing the keyway
+        ├── screenshot4.png      # Compare keys: wafer 3 upside down
+        └── screenshot5.png      # Count key differs: 100,000
 ```
 
 ## 💻 Requirements

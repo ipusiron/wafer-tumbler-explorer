@@ -85,7 +85,8 @@ The key cannot be pulled out while the plug is turned, so turn it back first.
 On a wide screen, the side view and the front view are shown side by side.
 On a narrow screen, choose between them with "Side | Front" above the diagram.
 There, "Turn the plug" switches to the front view, and the side view returns after turning back.
-The turn is shown only in the front view; the side view shows the positions before the turn.
+The turn is shown only in the front view.
+After the turn, the side view stays at the positions before turning, drawn pale, under the line "This view stays as it was before turning. See the front view for the turn."
 Select a numbered circle in the diagram to switch to that wafer seen from the front.
 Open "Key position and speed" for the key position slider, the speed, and "Start over."
 

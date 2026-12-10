@@ -200,29 +200,49 @@ test('the key has no wide invisible outline that could show around the neck', ()
 });
 
 // ---- "Open with tools" ----
+const r = v => String(Number(v.toFixed(3)));
 const all = (svg, part) => { const out = []; const walk = list => list.forEach(c => { if (c.attrs['data-part'] === part) out.push(c); walk(c.childNodes); }); walk(svg.childNodes); return out; };
 
-test('the tools side view: the hook points the way it pushes, its tip on the edge of the window, and the marks follow the core', () => {
+test('the tools side view: the hook points the way chosen by hand, its tip or its back on the edge of the window, and the marks follow the core', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;
   const draw = (state, extra) => { const svg = node('svg'); D.renderToolSide(svg, Object.assign({ model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true }, extra)); return svg; };
   const pick = (state, i, out, edge = 'align') => core.updateTool(state, { type: 'contact', selected: i, inserted: 1, out, edge });
+  const face = (state, facing) => core.updateTool(state, { type: 'face', facing });
+  const toolOf = state => draw(state).querySelector('[data-part="tool-assembly"]').attrs;
   let state = pick(core.createToolState({ tension: true }), 2, null);
-  let tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
-  // Wafer 3 sticks out upward: the hook points down onto the lower edge of its window (height 0).
-  assert.deepEqual([tool['data-hook'], tool['data-tip-y'], tool['data-tip-x']], ['down', '190', String(492 + 72 * 3)]);
-  // Wafer 2 sticks out downward: the hook points up onto the upper edge (height 5 - 2 = 3).
-  tool = draw(pick(state, 1, null)).querySelector('[data-part="tool-assembly"]').attrs;
-  assert.deepEqual([tool['data-hook'], tool['data-tip-y']], ['up', String(190 - 3 * 8)]);
+  let tool = toolOf(state);
+  // At first the tip points down. Wafer 3 sticks out upward: the tip is on
+  // the lower edge of its window (height 0).
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y'], tool['data-tip-x']], ['down', 'tip', '190', String(492 + 72 * 3)]);
+  // Wafer 2 sticks out downward: the back of the shaft is on the upper edge
+  // (height 5 - 2 = 3, the shaft 0.3 inside), the tip 3.5 below it.
+  tool = toolOf(pick(state, 1, null));
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['down', 'back', r(190 - (3 - 0.3 - 3.5) * 8)]);
+  // Turned over by hand: the tip is on the upper edge of wafer 2, the back on the lower edge of wafer 3.
+  tool = toolOf(pick(face(state, 'up'), 1, null));
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['up', 'tip', String(190 - 3 * 8)]);
+  tool = toolOf(pick(face(state, 'up'), 2, null));
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['up', 'back', r(190 - (0 + 0.3 + 3.5) * 8)]);
   // The hint marks the pinched wafer only when it is on.
   assert.equal(all(draw(state), 'binding-mark').length, 0);
   assert.equal(all(draw(state, { hint: true }), 'binding-mark').length, 2);
-  // Pulled in too far: the hook turns over to push it back, and the wafer is marked.
+  // Pulled in too far: the hook does not turn over by itself; its back lies
+  // on the upper edge, ready to push it back; the wafer is marked.
   state = pick(state, 2, -1);
   state = pick(state, 2, null);
   const over = draw(state);
-  assert.equal(over.querySelector('[data-part="tool-assembly"]').attrs['data-hook'], 'up');
+  assert.deepEqual([over.querySelector('[data-part="tool-assembly"]').attrs['data-hook'], over.querySelector('[data-part="tool-assembly"]').attrs['data-push']], ['down', 'back']);
   assert.equal(all(over, 'overset-mark').length, 1);
+  // The tension wrench: its legs go only 2 into the lock (the first wafer
+  // is at 24), at the upper and lower ends of the keyway; no long leg.
+  const wrench = draw(core.createToolState({ tension: true })).querySelector('[data-part="tension-wrench-side"]').attrs;
+  assert.equal(Number(wrench['data-into']), 2);
+  const xs = [...wrench.d.matchAll(/[MLH] ([\d.-]+)/g)].map(m => Number(m[1]));
+  assert.equal(Math.max(...xs), 492 + 2 * 3);
+  assert.match(wrench.d, new RegExp('M 498 ' + r(190 - 5.4 * 8) + ' H'));
+  assert.match(wrench.d, new RegExp('L 482 ' + r(190 + 5.4 * 8) + ' H 498'));
+  assert.doesNotMatch(wrench.d, /V/);
   // Before the pick goes in, it waits outside the lock, named.
   const outside = draw(core.createToolState());
   assert.equal(Number(outside.querySelector('[data-part="tool-assembly"]').attrs['data-tip-x']), 492 - 12 * 3);
@@ -256,4 +276,47 @@ test('the tools front view: the grooves leave the gap of the model, a wafer that
   assert.equal(svg.querySelector('[data-part="tool-front-heading"]').textContent, 'Wafer 3 · 3°');
   // Turned with "Turn the plug": no box, since nothing is left at the groove.
   assert.equal(all(draw(state, { angle: 45, turn: 50 }), 'zoom-view').length, 0);
+});
+test('turned, both side views are pale under one line that says they stay before the turn; the names of the shear lines go to the empty left end when there is room', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const texts = svg => { const out = []; const walk = list => list.forEach(c => { if (c.tag === 'text') out.push(c); walk(c.childNodes); }); walk(svg.childNodes); return out; };
+  const tool = (angle, lang, crop) => { const svg = node('svg'); D.renderToolSide(svg, { model: core.sampleTool(core.createToolState({ tension: true })), lang, angle, crop }); return svg; };
+  const key = (angle, lang, crop) => { const svg = node('svg'); D.renderSide(svg, { key: [3, 5, 2, 4, 3], insertion: 1, angle, lang, crop }); return svg; };
+  for (const draw of [tool, key]) {
+    for (const lang of ['ja', 'en']) {
+      for (const crop of [true, false]) {
+        assert.equal(all(draw(0, lang, crop), 'before-turn-note').length, 0);
+        const svg = draw(30, lang, crop);
+        // The veil and the note come last, over everything, and take no touch.
+        const last = svg.childNodes.slice(-2);
+        assert.deepEqual(last.map(c => c.attrs['data-part']), ['before-turn-veil', 'before-turn-note']);
+        assert.ok(last.every(c => c.attrs['pointer-events'] === 'none'));
+        const lines = texts(last[1]).map(t => t.textContent);
+        assert.equal(lines.join(lang === 'ja' ? '' : ' '), lang === 'ja' ? 'この図は回す前の位置のままです。回った様子は正面から見た図で見てください。' : 'This view stays as it was before turning. See the front view for the turn.');
+        assert.equal(lines.length, crop ? 2 : 1);
+        assert.doesNotMatch(JSON.stringify(texts(svg).map(t => t.textContent)), /参考|Before/);
+        // The names of the shear lines: at the left end of the whole window,
+        // over 500 away from the lock (x 492); in the narrow window, just left of it.
+        const shear = texts(svg).filter(t => t.attrs['data-part'] === 'shear-label');
+        assert.equal(shear.length, crop ? 4 : 2);
+        for (const t of shear) assert.equal(Number(t.attrs.x), crop ? 366 : -92);
+      }
+    }
+  }
+});
+
+test('the tools front view: the wrench rests on the upper and lower ends of the keyway; the pick shows its tip or its back on the edge', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const draw = state => { const svg = node('svg'); const model = core.sampleTool(state); D.renderToolFront(svg, { model, lang: 'ja', angle: 0, turn: model.turn }); return svg; };
+  let state = core.updateTool(core.createToolState({ tension: true }), { type: 'contact', selected: 1, inserted: 1, out: null });
+  let svg = draw(state);
+  const legs = all(svg, 'wrench-leg');
+  assert.equal(legs.length, 2);
+  // FACE: center 250,215, 8 per unit; the keyway ends at ±6.2.
+  assert.deepEqual(legs.map(l => [Number(l.attrs.y), Number(l.attrs.height)]), [[r(215 - 6.2 * 8), r(1.3 * 8)], [r(215 + (6.2 - 1.3) * 8), r(1.3 * 8)]].map(p => p.map(Number)));
+  assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['down', 'back']]);
+  svg = draw(core.updateTool(state, { type: 'face', facing: 'up' }));
+  assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['up', 'tip']]);
 });

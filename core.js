@@ -364,6 +364,8 @@
   // The tools that move one wafer at a time. Only the hook pick for now.
   const TOOL_KINDS = Object.freeze(['hook']);
   const EDGES = Object.freeze(['align', 'back']);
+  // Which way the tip of the hook points. It is turned over by hand only.
+  const FACINGS = Object.freeze(['down', 'up']);
 
   function requireObject(value, name) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(name + ' must be an object.');
@@ -384,15 +386,21 @@
   //            wafer toward the middle (down for wafers 1, 3, 5, up for 2, 4);
   //            the spring keeps the wafer against it. 'back': the other edge,
   //            which pushes the wafer back toward its spring.
+  //  facing    'down' (at first) or 'up': which way the tip of the hook
+  //            points. The tip pushes the edge it points to; the back of
+  //            the pick pushes the other edge. Either way the wafer moves
+  //            the same.
   function validateToolContact(contact) {
     requireObject(contact, 'Contact');
+    const facing = contact.facing === undefined ? 'down' : contact.facing;
+    if (FACINGS.indexOf(facing) < 0) throw new RangeError('The tip of the pick points down or up.');
     if (!Number.isInteger(contact.selected) || contact.selected < 0 || contact.selected >= POSITIONS.length) throw new RangeError('The wafer must be an integer from 0 to 4.');
     if (!Number.isFinite(contact.inserted) || contact.inserted < 0 || contact.inserted > 1) throw new RangeError('Insertion must be a finite number from 0 to 1.');
     const out = contact.out === undefined ? null : contact.out;
     if (out !== null && (!Number.isFinite(out) || out < PICK_RANGE[0] || out > PICK_RANGE[1])) throw new RangeError('The pick moves a wafer from -3 to 2.');
     const edge = contact.edge === undefined ? 'align' : contact.edge;
     if (EDGES.indexOf(edge) < 0) throw new RangeError('The edge must be align or back.');
-    return { selected: contact.selected, inserted: contact.inserted, out: out, edge: edge };
+    return { selected: contact.selected, inserted: contact.inserted, out: out, edge: edge, facing: facing };
   }
   function copyToolState(state) {
     requireObject(state, 'Tool state');
@@ -431,7 +439,7 @@
       direction: Object.hasOwn(o, 'direction') ? o.direction : 'cw',
       layout: Object.hasOwn(o, 'layout') ? o.layout : 'a',
       tool: Object.hasOwn(o, 'tool') ? o.tool : 'hook',
-      contact: { selected: 2, inserted: 0, out: null, edge: 'align' }
+      contact: { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' }
     };
     validateToolSettings(state);
     clearToolRetention(state);
@@ -471,8 +479,13 @@
   // Every change happens here; sampling never changes the state.
   //  configure: tension, direction, layout, or tool. A change lets every
   //             wafer go.
-  //  reset:     lets every wafer go and takes the pick out.
-  //  contact:   moves the pick (see validateToolContact).
+  //  reset:     lets every wafer go, takes the pick out, and points its tip
+  //             down.
+  //  contact:   moves the pick (see validateToolContact). Without facing,
+  //             the tip keeps pointing the way it did.
+  //  face:      turns the pick over (facing 'down' or 'up'). The pick stops
+  //             pushing first; wafers that stay or are pulled in too far
+  //             stay as they are.
   // With tension, the rules for the wafer at the tip:
   //  - the binding wafer moved to the middle stays (set);
   //  - moved past the middle, its other end goes into the other groove and
@@ -498,9 +511,13 @@
       if (changed) clearToolRetention(next);
     } else if (action.type === 'reset') {
       clearToolRetention(next);
-      next.contact = { selected: 2, inserted: 0, out: null, edge: 'align' };
+      next.contact = { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' };
+    } else if (action.type === 'face') {
+      const was = next.contact;
+      next.contact = validateToolContact({ selected: was.selected, inserted: was.inserted, out: null, edge: 'align', facing: action.facing });
+      next.justSet = null;
     } else if (action.type === 'contact') {
-      const c = validateToolContact(action);
+      const c = validateToolContact(Object.assign({}, action, { facing: action.facing === undefined ? next.contact.facing : action.facing }));
       next.contact = c;
       const i = c.selected, d = c.out;
       const holding = next.tension && c.inserted === 1 && d !== null;
@@ -556,16 +573,21 @@
     });
     const setCount = wafers.filter(function (w) { return w.set; }).length;
     const oversetIndex = wafers.findIndex(function (w) { return w.overset; });
-    // Where the tip of the pick is: on the edge it pushes, at the place the
-    // pick would put the wafer (the tip leaves the edge when the wafer cannot
-    // follow). Resting, it lies on the edge that would move the wafer next.
-    let tip = null, edge = pose.edge;
+    // Where the pick touches the window (at): on the edge it pushes, at the
+    // place the pick would put the wafer (the pick leaves the edge when the
+    // wafer cannot follow). Resting, it lies on the edge that would move the
+    // wafer next. Which part of the pick is there (part) follows from that
+    // edge and the way the tip points: the tip on the edge it points to,
+    // the back of the pick on the other one.
+    let at = null, edge = pose.edge, windowEdge = null, part = null;
     if (pose.inserted === 1) {
       const w = wafers[pose.selected];
       if (pose.out === null) edge = w.overset ? 'back' : 'align';
-      // The tip never goes into the wafer: it can only move off its edge.
+      // The pick never goes into the wafer: it can only move off its edge.
       const place = pose.out === null ? w.out : edge === 'align' ? Math.max(pose.out, w.out) : Math.min(pose.out, w.out);
-      tip = pickEdgeHeight(pose.selected, edge, place);
+      at = pickEdgeHeight(pose.selected, edge, place);
+      windowEdge = (SIDES[pose.selected] === 'up') === (edge === 'align') ? 'lower' : 'upper';
+      part = (windowEdge === 'lower') === (pose.facing === 'down') ? 'tip' : 'back';
     }
     return {
       wafers: wafers, bindingIndex: binding.index, setCount: setCount,
@@ -577,7 +599,7 @@
       order: bindingOrder(current.direction, current.layout),
       direction: current.direction, tension: current.tension, layout: current.layout, tool: current.tool,
       justSet: current.justSet,
-      contact: { selected: pose.selected, inserted: pose.inserted, out: pose.out, edge: edge, tip: tip }
+      contact: { selected: pose.selected, inserted: pose.inserted, out: pose.out, edge: edge, facing: pose.facing, at: at, windowEdge: windowEdge, part: part }
     };
   }
 
@@ -587,6 +609,7 @@
     TOOL_STEP: TOOL_STEP,
     PICK_RANGE: PICK_RANGE,
     TOOL_KINDS: TOOL_KINDS,
+    FACINGS: FACINGS,
     createToolState: createToolState,
     updateTool: updateTool,
     sampleTool: sampleTool,

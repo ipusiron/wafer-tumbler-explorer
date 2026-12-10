@@ -270,8 +270,10 @@
   // faces: 'single' (every wafer sticks out upward) or 'double'.
   // orientation (double only): 'fixed' (the wafers take turns, up first, as
   // in this model) or 'free' (each wafer may be put in either way up).
-  // keyType: as in validateCut. steps: the cut heights are 1 to steps (there
-  // is no uncut step 0). wafers: how many wafers.
+  // keyType: as in validateCut. steps: how many cut heights there are; they
+  // are the shallow ones, from 6 - steps to 5 (countHeights: with few steps
+  // there is no need to cut deep). There is no uncut step 0. wafers: how
+  // many wafers. The other tabs keep heights 1 to 5.
   // The counts are products worked out from these rules, not figures for
   // any real product.
   const FACES = Object.freeze(['single', 'double']);
@@ -321,20 +323,28 @@
       sides: fixedSides(o.faces, o.wafers)
     };
   }
+  // At risk of breaking where what is left of the blade is this or less
+  // (half the blade; see riskyKeys).
+  const RISKY_WIDTH = BLADE;
+  // The cut heights used in "Count key differs" with this many steps: the
+  // shallow ones, from 6 - steps to 5 (2 steps: 4 and 5; 5 steps: 1 to 5).
+  function countHeights(steps) {
+    const top = STEP_RANGE[1], out = [];
+    for (let h = top + 1 - steps; h <= top; h += 1) out.push(h);
+    return out;
+  }
   // The narrowest part of the blade, where the deepest step is cut, for the
-  // kind of key in options (as in validateCount). The cut heights are 1 to
-  // steps, so the deepest cut is height 1 whatever the number of steps. A
-  // reversible key is cut at the same place on both edges to the same depth,
-  // so 1 + 1 is left; a key cut on one edge per wafer keeps the other edge
-  // whole, so 1 + BLADE is left. Model units, not a real size. Strength is
-  // judged by this width only (no material, thickness, or turning force),
-  // and the model does not say which width is strong enough.
-  const DEEPEST = 1;
+  // kind of key and the steps in options (as in validateCount). The deepest
+  // cut is height 6 - steps. A reversible key is cut at the same place on
+  // both edges to the same depth, so h + h is left; a key cut on one edge
+  // per wafer keeps the other edge whole, so h + BLADE is left. Model units,
+  // not a real size. Strength is judged by this width only (no material,
+  // thickness, or turning force).
   function narrowestBlade(options) {
     const o = validateCount(options);
-    const blade = 2 * BLADE;
-    const width = o.keyType === 'reversible' ? 2 * DEEPEST : DEEPEST + BLADE;
-    return { keyType: o.keyType, steps: o.steps, deepest: DEEPEST, blade: blade, width: width, ratio: width / blade };
+    const blade = 2 * BLADE, deepest = countHeights(o.steps)[0];
+    const width = o.keyType === 'reversible' ? 2 * deepest : deepest + BLADE;
+    return { keyType: o.keyType, steps: o.steps, deepest: deepest, blade: blade, width: width, ratio: width / blade, risky: width <= RISKY_WIDTH };
   }
   // Keys at risk of breaking, and the realistic number of key differs. The
   // model cannot say which width is strong enough, so it takes one rule from
@@ -345,17 +355,18 @@
   // that example. Where height h is cut, a reversible key keeps h + h (cut
   // from both edges); a key cut on one edge per wafer keeps h + BLADE.
   //  reversible: heights 1 and 2 leave 2 and 4: a key with either at any
-  //              place is at risk. Safe = (steps - 2)^wafers. With 2 steps
-  //              no key is safe (the heights start at 1 in the model).
+  //              place is at risk. The heights are 6 - steps to 5, so with
+  //              2 or 3 steps none is at risk, and from 3 steps on the safe
+  //              keys stay 3^wafers (heights 3 to 5): more steps only add
+  //              risky deep ones.
   //  split:      at least 1 + 5.5 = 6.5 is left: none at risk.
   // The choices of up or down (countKeyDiffers' sideChoices) count as they
   // do in the total.
-  const RISKY_WIDTH = BLADE;
   function riskyKeys(options) {
     const o = validateCount(options), count = countKeyDiffers(o);
     const left = function (h) { return o.keyType === 'reversible' ? 2 * h : h + BLADE; };
     const safeHeights = [], riskyHeights = [];
-    for (let h = 1; h <= o.steps; h += 1) (left(h) > RISKY_WIDTH ? safeHeights : riskyHeights).push(h);
+    countHeights(o.steps).forEach(function (h) { (left(h) > RISKY_WIDTH ? safeHeights : riskyHeights).push(h); });
     let safe = 1;
     for (let i = 0; i < o.wafers; i += 1) safe *= count.sideChoices * safeHeights.length;
     return {
@@ -363,7 +374,7 @@
       safeHeights: safeHeights, riskyHeights: riskyHeights,
       perPlace: count.sideChoices * safeHeights.length,
       total: count.total, risky: count.total - safe, realistic: safe,
-      narrowest: left(1), example: riskyHeights.length ? riskyHeights[0] : null
+      narrowest: left(countHeights(o.steps)[0]), example: riskyHeights.length ? riskyHeights[0] : null
     };
   }
   // A lock like this model's, with one wafer changed: flip puts it in the
@@ -924,7 +935,7 @@
     validateCount: validateCount,
     fixedSides: fixedSides,
     countKeyDiffers: countKeyDiffers,
-    DEEPEST: DEEPEST,
+    countHeights: countHeights,
     narrowestBlade: narrowestBlade,
     RISKY_WIDTH: RISKY_WIDTH,
     riskyKeys: riskyKeys,

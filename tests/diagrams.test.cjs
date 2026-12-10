@@ -185,6 +185,11 @@ test('the narrowest part of the blade: the edges are the core profiles, and the 
     const svg = node('svg');
     const result = c.narrowestBlade({ keyType });
     context.WaferDiagrams.renderBlade(svg, { result, lang });
+    // With 3 steps the deepest is height 3: 6 is left on a reversible key, no risky key.
+    const three = node('svg');
+    context.WaferDiagrams.renderBlade(three, { result: c.narrowestBlade({ keyType, steps: 3 }), lang });
+    assert.deepEqual([three.attrs['data-deepest'], three.attrs['data-width'], three.attrs['data-risky']], ['3', keyType === 'reversible' ? '6' : '8.5', 'false']);
+    assert.equal(three.querySelector('[data-part="blade-risk"]').textContent, lang === 'ja' ? '危険な鍵はない' : 'No risky key');
     assert.equal(svg.attrs.viewBox, '0 0 480 270');
     assert.equal(svg.attrs['data-width'], String(result.width));
     // The upper and lower edges follow the core, cut 1 at the deepest step.
@@ -205,7 +210,7 @@ test('the narrowest part of the blade: the edges are the core profiles, and the 
     const risky = keyType === 'reversible';
     assert.equal(svg.attrs['data-risky'], String(risky));
     const mark = svg.querySelector('[data-part="blade-risk"]').attrs;
-    assert.equal(svg.querySelector('[data-part="blade-risk"]').textContent, risky ? (lang === 'ja' ? '危険な鍵の例' : 'A risky key') : (lang === 'ja' ? '危険ではない' : 'Not at risk'));
+    assert.equal(svg.querySelector('[data-part="blade-risk"]').textContent, risky ? (lang === 'ja' ? '危険な鍵の例' : 'A risky key') : (lang === 'ja' ? '危険な鍵はない' : 'No risky key'));
     assert.equal(mark.fill, risky ? '#a94025' : '#087767');
     // Every text is at least 20 units high.
     const sizes = []; const walk = l => l.forEach(x => { if (x.tag === 'text') sizes.push(Number(x.attrs['font-size'])); walk(x.childNodes); }); walk(svg.childNodes);

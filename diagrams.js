@@ -711,7 +711,7 @@
     svg.setAttribute('data-width', width);
     const X = function (x) { return v.x0 + (x - v.from) * v.sx; };
     const Y = function (y) { return v.mid - y * v.sy; };
-    const key = [c.DEEPEST, 5, 5, 5, 5], cut = { type: r.keyType };
+    const key = [r.deepest, 5, 5, 5, 5], cut = { type: r.keyType };
     const pts = function (edge) {
       const list = [];
       for (let x = v.from; x <= v.to; x += 0.5) list.push([X(x), Y((edge === 'upper' ? 1 : -1) * c.heightAt(key, edge, x, cut))]);
@@ -744,11 +744,13 @@
     text(svg, X(v.to), 26, reversible ? (en ? 'Cut from both edges' : '上下の両側から刻む') : (en ? 'Cut from one edge' : '片側だけ刻む'),
       { 'text-anchor': 'end', 'font-size': 20, fill: C.muted, 'data-part': 'blade-kind' });
     // At risk of breaking when what is left is half the blade (core
-    // RISKY_WIDTH) or less: this key (height 1 at one place) is an example
-    // of a risky key when it is reversible.
+    // RISKY_WIDTH) or less: then this key (the deepest step at one place) is
+    // an example of a risky key. Its deepest cut is the narrowest any key of
+    // these steps has, so otherwise there is no risky key.
     const risky = r.width <= c.RISKY_WIDTH;
     svg.setAttribute('data-risky', String(risky));
-    text(svg, 16, 26, risky ? (en ? 'A risky key' : '危険な鍵の例') : (en ? 'Not at risk' : '危険ではない'),
+    svg.setAttribute('data-deepest', String(r.deepest));
+    text(svg, 16, 26, risky ? (en ? 'A risky key' : '危険な鍵の例') : (en ? 'No risky key' : '危険な鍵はない'),
       { 'font-size': 20, 'font-weight': 700, fill: risky ? C.blocked : C.good, 'data-part': 'blade-risk' });
   }
 

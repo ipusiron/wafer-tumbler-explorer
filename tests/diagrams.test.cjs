@@ -198,3 +198,62 @@ test('the key has no wide invisible outline that could show around the neck', ()
   const d = svg.querySelector('[data-part="key-blade"]').attrs.d;
   assert.equal((d.match(/Q/g) || []).length, 4);
 });
+
+// ---- "Open with tools" ----
+const all = (svg, part) => { const out = []; const walk = list => list.forEach(c => { if (c.attrs['data-part'] === part) out.push(c); walk(c.childNodes); }); walk(svg.childNodes); return out; };
+
+test('the tools side view: the hook points the way it pushes, its tip on the edge of the window, and the marks follow the core', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const draw = (state, extra) => { const svg = node('svg'); D.renderToolSide(svg, Object.assign({ model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true }, extra)); return svg; };
+  const pick = (state, i, out, edge = 'align') => core.updateTool(state, { type: 'contact', selected: i, inserted: 1, out, edge });
+  let state = pick(core.createToolState({ tension: true }), 2, null);
+  let tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
+  // Wafer 3 sticks out upward: the hook points down onto the lower edge of its window (height 0).
+  assert.deepEqual([tool['data-hook'], tool['data-tip-y'], tool['data-tip-x']], ['down', '190', String(492 + 72 * 3)]);
+  // Wafer 2 sticks out downward: the hook points up onto the upper edge (height 5 - 2 = 3).
+  tool = draw(pick(state, 1, null)).querySelector('[data-part="tool-assembly"]').attrs;
+  assert.deepEqual([tool['data-hook'], tool['data-tip-y']], ['up', String(190 - 3 * 8)]);
+  // The hint marks the pinched wafer only when it is on.
+  assert.equal(all(draw(state), 'binding-mark').length, 0);
+  assert.equal(all(draw(state, { hint: true }), 'binding-mark').length, 2);
+  // Pulled in too far: the hook turns over to push it back, and the wafer is marked.
+  state = pick(state, 2, -1);
+  state = pick(state, 2, null);
+  const over = draw(state);
+  assert.equal(over.querySelector('[data-part="tool-assembly"]').attrs['data-hook'], 'up');
+  assert.equal(all(over, 'overset-mark').length, 1);
+  // Before the pick goes in, it waits outside the lock, named.
+  const outside = draw(core.createToolState());
+  assert.equal(Number(outside.querySelector('[data-part="tool-assembly"]').attrs['data-tip-x']), 492 - 12 * 3);
+  assert.equal(all(outside, 'tool-label').length, 1);
+  assert.equal(all(outside, 'tension-wrench-side').length, 0);
+  assert.equal(all(draw(core.createToolState({ tension: true })), 'tension-wrench-side').length, 1);
+  // The pick is one fixed shape for each tool; only the hook is drawn for now.
+  assert.deepEqual(Object.keys(D.PICK_SHAPES), ['hook']);
+});
+
+test('the tools front view: the grooves leave the gap of the model, a wafer that stays shows its ends on the housing, and the box enlarges the side of the groove', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const draw = (state, extra) => { const svg = node('svg'); const model = core.sampleTool(state); D.renderToolFront(svg, Object.assign({ model, lang: 'en', angle: 0, turn: model.turn }, extra)); return svg; };
+  let state = core.updateTool(core.createToolState({ tension: true }), { type: 'contact', selected: 2, inserted: 1, out: null });
+  let svg = draw(state);
+  // Each groove is the width of a wafer plus the gap on each side.
+  assert.equal(Number(svg.querySelector('[data-part="groove-upper-face"]').attrs.width), 2 * (5 + core.TOOL_GAP) * 8);
+  // The plug is turned by the model's small turn; the slot of wafer 3 by its offset.
+  assert.match(svg.querySelector('[data-part="rotating-group"]').attrs.transform, /^rotate\(0\.955 250 215\)$/);
+  assert.match(svg.querySelector('[data-part="wafer-part"]').attrs.transform, /^rotate\(4\.775 250 215\)$/);
+  assert.equal(all(svg, 'pick-front').length, 1);
+  assert.equal(all(svg, 'tension-wrench-front').length, 1);
+  assert.equal(all(svg, 'zoom-view').length, 1);
+  assert.equal(all(svg, 'set-mark').length, 0);
+  assert.equal(svg.querySelector('[data-part="tool-front-heading"]').textContent, 'Wafer 3 · 1°');
+  // Lined up: it stays, both ends marked where they rest on the housing.
+  state = core.updateTool(core.updateTool(state, { type: 'contact', selected: 2, inserted: 1, out: 0 }), { type: 'contact', selected: 2, inserted: 1, out: null });
+  svg = draw(state);
+  assert.equal(all(svg, 'set-mark').length, 2);
+  assert.equal(svg.querySelector('[data-part="tool-front-heading"]').textContent, 'Wafer 3 · 3°');
+  // Turned with "Turn the plug": no box, since nothing is left at the groove.
+  assert.equal(all(draw(state, { angle: 45, turn: 50 }), 'zoom-view').length, 0);
+});

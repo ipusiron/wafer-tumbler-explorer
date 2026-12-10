@@ -9,7 +9,8 @@
     stroke: 'var(--diagram-stroke, #637b86)', up: '#4788c2', upEdge: '#245578',
     down: '#e49a4b', downEdge: '#81501d', key: '#e6be5b', keyEdge: '#6f5010', keyPale: '#e9d8a6',
     hatch: '#8a9ba3', spring: '#6b7a82',
-    shear: '#7753a3', good: '#087767', goodEdge: '#04483f', selected: '#075f76', blocked: '#a94025'
+    shear: '#7753a3', good: '#087767', goodEdge: '#04483f', selected: '#075f76', blocked: '#a94025',
+    tool: '#5d6b7e', toolEdge: '#38434f', wrench: '#7753a3'
   });
   // Visible windows of the side view: the lock with the end of the blade for
   // narrow layouts, and the whole key for wide ones.
@@ -176,6 +177,49 @@
     return group;
   }
 
+  // The lock seen from the side, without the key or the tools: the housing
+  // with its two grooves, the plug, the slots, the keyway, the labels, and
+  // each whole wafer drawn faintly behind (the window is a hole in one
+  // plate, which the cut through the middle splits in two).
+  // framed: the wafer framed by a dashed line (null for none).
+  // Returns the attributes for the labels.
+  // plug: name the plug (the tools view leaves that room to the wrench).
+  function sideBase(svg, X, Y, sy, wafers, framed, rotated, en, plug) {
+    const c = core();
+    const fillHatch = hatch(svg, 'groove-hatch-side-' + (++titleSequence));
+    const lockLength = 140, outer = c.R + c.GROOVE + 2;
+    el(svg, 'rect', { x: X(0), y: Y(outer), width: lockLength * 3, height: n(Y(-outer) - Y(outer)), rx: 12, fill: C.housing, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'housing-side' });
+    // The two grooves run along the housing, above and below, past all five wafers.
+    [[c.R + c.GROOVE, c.R], [-c.R, -c.R - c.GROOVE]].forEach(function (span, i) {
+      el(svg, 'rect', { x: X(18), y: Y(span[0]), width: (128 - 18) * 3, height: n(Y(span[1]) - Y(span[0])), fill: fillHatch, stroke: C.hatch, 'stroke-width': 1, 'data-part': i ? 'groove-lower-side' : 'groove-upper-side' });
+    });
+    el(svg, 'rect', { x: X(0), y: Y(c.R), width: lockLength * 3, height: n(Y(-c.R) - Y(c.R)), fill: C.plug, stroke: C.stroke, 'stroke-width': 1.4, 'data-part': 'plug-side' });
+    // The slots the wafers slide in go right across the plug.
+    wafers.forEach(function (wafer, i) {
+      const x = X(wafer.x);
+      el(svg, 'rect', { x: x - 11, y: Y(c.R), width: 22, height: n(Y(-c.R) - Y(c.R)), fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1 });
+      if (i === framed) el(svg, 'rect', { x: x - 20, y: Y(c.R + c.GROOVE) - 6, width: 40, height: n(Y(-c.R - c.GROOVE) - Y(c.R + c.GROOVE) + 12), rx: 7, fill: 'none', stroke: C.selected, 'stroke-width': 2, 'stroke-dasharray': '4 4', 'pointer-events': 'none' });
+    });
+    el(svg, 'rect', { x: X(0), y: Y(c.KEYWAY.halfHeight), width: lockLength * 3 - 8, height: n(Y(-c.KEYWAY.halfHeight) - Y(c.KEYWAY.halfHeight)), fill: C.chamber, 'data-part': 'keyway-side', opacity: .85 });
+    // Labels never take a touch meant for the key or the pick.
+    const label = { 'font-size': KEY_LABEL, 'pointer-events': 'none' };
+    // The top right corner is left free for the switch between the views.
+    text(svg, 496, 40, en ? 'Housing' : '外筒', Object.assign({ fill: C.muted }, label));
+    if (plug !== false) text(svg, 498, 272, en ? 'Plug' : '内筒', label);
+    (en ? [['Upper', 56], ['shear line', 86], ['Lower', 314], ['shear line', 342]] : [['上の', 56], ['シアライン', 86], ['下の', 314], ['シアライン', 342]]).forEach(function (row) {
+      text(svg, 366, row[1], row[0], Object.assign({ fill: C.shear, 'font-weight': en ? 400 : 700, 'data-part': 'shear-label' }, label));
+    });
+    if (rotated) {
+      (en ? ['Before', 'turning'] : ['回す前の', '位置（参考）']).forEach(function (content, i) {
+        text(svg, 366, 376 + i * 28, content, Object.assign({ fill: '#5b3c81', 'data-part': 'before-turning-note' }, label));
+      });
+    }
+    wafers.forEach(function (wafer) {
+      el(svg, 'rect', { x: X(wafer.x) - 9, y: n(Y(wafer.center + c.R)), width: 18, height: 2 * c.R * sy, rx: 2, fill: wafer.side === 'up' ? C.up : C.down, 'fill-opacity': .22, stroke: wafer.side === 'up' ? C.upEdge : C.downEdge, 'stroke-opacity': .55, 'stroke-width': 1.2, 'pointer-events': 'none', 'data-part': 'wafer-outline' });
+    });
+    return label;
+  }
+
   function renderSide(svg, state) {
     const c = core();
     const m = model(state);
@@ -205,39 +249,7 @@
     svg.setAttribute('data-key-travel', c.TIP);
     svg.setAttribute('data-key-x', n(X(c.TIP * (m.insertion - 1))));
     svg.setAttribute('data-key-bottom', NUMBER_STRIP_TOP);
-    const fillHatch = hatch(svg, 'groove-hatch-side');
-    const lockLength = 140, outer = c.R + c.GROOVE + 2;
-    el(svg, 'rect', { x: X(0), y: Y(outer), width: lockLength * sx, height: n(Y(-outer) - Y(outer)), rx: 12, fill: C.housing, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'housing-side' });
-    // The two grooves run along the housing, above and below, past all five wafers.
-    [[c.R + c.GROOVE, c.R], [-c.R, -c.R - c.GROOVE]].forEach(function (span, i) {
-      el(svg, 'rect', { x: X(18), y: Y(span[0]), width: (128 - 18) * sx, height: n(Y(span[1]) - Y(span[0])), fill: fillHatch, stroke: C.hatch, 'stroke-width': 1, 'data-part': i ? 'groove-lower-side' : 'groove-upper-side' });
-    });
-    el(svg, 'rect', { x: X(0), y: Y(c.R), width: lockLength * sx, height: n(Y(-c.R) - Y(c.R)), fill: C.plug, stroke: C.stroke, 'stroke-width': 1.4, 'data-part': 'plug-side' });
-    // The slots the wafers slide in go right across the plug.
-    m.wafers.forEach(function (wafer, i) {
-      const x = X(wafer.x);
-      el(svg, 'rect', { x: x - 11, y: Y(c.R), width: 22, height: n(Y(-c.R) - Y(c.R)), fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1 });
-      if (i === selected && marked) el(svg, 'rect', { x: x - 20, y: Y(c.R + c.GROOVE) - 6, width: 40, height: n(Y(-c.R - c.GROOVE) - Y(c.R + c.GROOVE) + 12), rx: 7, fill: 'none', stroke: C.selected, 'stroke-width': 2, 'stroke-dasharray': '4 4', 'pointer-events': 'none' });
-    });
-    el(svg, 'rect', { x: X(0), y: Y(c.KEYWAY.halfHeight), width: lockLength * sx - 8, height: n(Y(-c.KEYWAY.halfHeight) - Y(c.KEYWAY.halfHeight)), fill: C.chamber, 'data-part': 'keyway-side', opacity: .85 });
-    // Labels never take a touch meant for the key.
-    const label = { 'font-size': KEY_LABEL, 'pointer-events': 'none' };
-    // The top right corner is left free for the switch between the views.
-    text(svg, 496, 40, en ? 'Housing' : '外筒', Object.assign({ fill: C.muted }, label));
-    text(svg, 498, 272, en ? 'Plug' : '内筒', label);
-    (en ? [['Upper', 56], ['shear line', 86], ['Lower', 314], ['shear line', 342]] : [['上の', 56], ['シアライン', 86], ['下の', 314], ['シアライン', 342]]).forEach(function (row) {
-      text(svg, 366, row[1], row[0], Object.assign({ fill: C.shear, 'font-weight': en ? 400 : 700, 'data-part': 'shear-label' }, label));
-    });
-    if (rotated) {
-      (en ? ['Before', 'turning'] : ['回す前の', '位置（参考）']).forEach(function (content, i) {
-        text(svg, 366, 376 + i * 28, content, Object.assign({ fill: '#5b3c81', 'data-part': 'before-turning-note' }, label));
-      });
-    }
-    // Behind the key, each whole wafer is drawn faintly: the window is a
-    // hole in one plate, which the cut through the middle splits in two.
-    m.wafers.forEach(function (wafer) {
-      el(svg, 'rect', { x: X(wafer.x) - 9, y: n(Y(wafer.center + c.R)), width: 18, height: 2 * c.R * sy, rx: 2, fill: wafer.side === 'up' ? C.up : C.down, 'fill-opacity': .22, stroke: wafer.side === 'up' ? C.upEdge : C.downEdge, 'stroke-opacity': .55, 'stroke-width': 1.2, 'pointer-events': 'none', 'data-part': 'wafer-outline' });
-    });
+    const label = sideBase(svg, X, Y, sy, m.wafers, marked ? selected : null, rotated, en);
     if (state.hint) {
       const hint = el(svg, 'g', { 'data-part': 'drag-hint', 'aria-hidden': 'true', 'pointer-events': 'none' });
       text(hint, 420, 268, en ? 'Drag' : '右へ', { 'font-size': KEY_LABEL, 'text-anchor': 'end', fill: C.selected, 'font-weight': 700 });
@@ -329,27 +341,8 @@
 
     // The housing, its grooves, and the plug: the same as in the keyway view.
     const moving = faceBase(svg, angle, false);
-    // The wafer, its slot, its spring chamber, and its spring are drawn as for
-    // a wafer that sticks out upward; one that sticks out downward is the
-    // same drawing turned half a turn.
-    const part = el(moving, 'g', wafer.side === 'down' ? { transform: 'rotate(180 ' + cx + ' ' + cy + ')' } : {});
-    const slotY = Math.sqrt(c.R * c.R - 5.5 * 5.5), r = c.R * s;
-    el(part, 'path', { d: 'M ' + FX(-5.5) + ' ' + n(FY(slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5.5) + ' ' + n(FY(slotY)) + ' L ' + FX(5.5) + ' ' + n(FY(-slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5.5) + ' ' + n(FY(-slotY)) + ' Z', fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'wafer-slot' });
-    // The spring chamber beside the slot. The spring sits on its floor and
-    // pushes on a small ledge on the side of the wafer.
-    const seat = -3, ledge = seat + wafer.springLength;
-    el(part, 'rect', { x: FX(5), y: FY(7.5), width: 3.6 * s, height: (7.5 - seat) * s, fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'spring-chamber' });
-    spring(part, FX(6.8), FY(ledge), FY(seat), 1.1 * s);
-    const out = wafer.out, ye = Math.sqrt(c.R * c.R - 25);
-    const windowLow = out - wafer.window, windowHigh = windowLow + c.WINDOW_HEIGHT;
-    const fill = wafer.side === 'up' ? C.up : C.down, edge = wafer.side === 'up' ? C.upEdge : C.downEdge;
-    el(part, 'path', {
-      d: 'M ' + FX(-5) + ' ' + n(FY(out + ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5) + ' ' + n(FY(out + ye)) +
-        ' L ' + FX(5) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge)) + ' L ' + FX(5) + ' ' + n(FY(ledge)) +
-        ' L ' + FX(5) + ' ' + n(FY(out - ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5) + ' ' + n(FY(out - ye)) + ' Z' +
-        ' M ' + FX(-3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowLow)) + ' L ' + FX(-3) + ' ' + n(FY(windowLow)) + ' Z',
-      fill: fill, stroke: edge, 'stroke-width': 1.6, 'fill-rule': 'evenodd', 'stroke-linejoin': 'round', 'data-part': 'wafer-front', 'data-out': n(out)
-    });
+    const drawn = waferFront(moving, wafer, FX, FY, s, 0);
+    const seat = drawn.seat, ledge = drawn.ledge, edge = drawn.edge;
     // The key, cut across where this wafer is. Its two edges are read at
     // this wafer: the one that touches the window is dark.
     const translation = c.TIP * (m.insertion - 1);
@@ -410,6 +403,34 @@
     if (!tight) text(svg, 250, 426, en ? 'Wafer ' + (selected + 1) + ', seen from the key side' : (selected + 1) + '番の板の所を、鍵を入れる側から見た図', { 'font-size': 22, 'text-anchor': 'middle', fill: C.muted, 'data-part': 'front-caption' });
   }
 
+  // One wafer seen from the front, with its slot, its spring chamber, and its
+  // spring, inside the turning group of the plug. It is drawn as a wafer
+  // that sticks out upward; one that sticks out downward is the same drawing
+  // turned half a turn. tilt: the slot turned off straight (degrees).
+  function waferFront(moving, wafer, FX, FY, s, tilt) {
+    const c = core(), cx = FX(0), cy = FY(0);
+    const turns = (tilt ? 'rotate(' + n(tilt) + ' ' + cx + ' ' + cy + ')' : '') + (wafer.side === 'down' ? ' rotate(180 ' + cx + ' ' + cy + ')' : '');
+    const part = el(moving, 'g', turns ? { transform: turns.trim(), 'data-part': 'wafer-part' } : { 'data-part': 'wafer-part' });
+    const slotY = Math.sqrt(c.R * c.R - 5.5 * 5.5), r = c.R * s;
+    el(part, 'path', { d: 'M ' + FX(-5.5) + ' ' + n(FY(slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5.5) + ' ' + n(FY(slotY)) + ' L ' + FX(5.5) + ' ' + n(FY(-slotY)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5.5) + ' ' + n(FY(-slotY)) + ' Z', fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'wafer-slot' });
+    // The spring chamber beside the slot. The spring sits on its floor and
+    // pushes on a small ledge on the side of the wafer.
+    const seat = -3, ledge = seat + wafer.springLength;
+    el(part, 'rect', { x: FX(5), y: FY(7.5), width: 3.6 * s, height: (7.5 - seat) * s, fill: C.chamber, stroke: '#9aaeb7', 'stroke-width': 1, 'data-part': 'spring-chamber' });
+    spring(part, FX(6.8), FY(ledge), FY(seat), 1.1 * s);
+    const out = wafer.out, ye = Math.sqrt(c.R * c.R - WAFER_HALF * WAFER_HALF);
+    const windowLow = out - wafer.window, windowHigh = windowLow + c.WINDOW_HEIGHT;
+    const fill = wafer.side === 'up' ? C.up : C.down, edge = wafer.side === 'up' ? C.upEdge : C.downEdge;
+    el(part, 'path', {
+      d: 'M ' + FX(-5) + ' ' + n(FY(out + ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(5) + ' ' + n(FY(out + ye)) +
+        ' L ' + FX(5) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge + 1.2)) + ' L ' + FX(8) + ' ' + n(FY(ledge)) + ' L ' + FX(5) + ' ' + n(FY(ledge)) +
+        ' L ' + FX(5) + ' ' + n(FY(out - ye)) + ' A ' + r + ' ' + r + ' 0 0 1 ' + FX(-5) + ' ' + n(FY(out - ye)) + ' Z' +
+        ' M ' + FX(-3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowLow)) + ' L ' + FX(-3) + ' ' + n(FY(windowLow)) + ' Z',
+      fill: fill, stroke: edge, 'stroke-width': 1.6, 'fill-rule': 'evenodd', 'stroke-linejoin': 'round', 'data-part': 'wafer-front', 'data-out': n(out)
+    });
+    return { seat: seat, ledge: ledge, edge: edge, part: part };
+  }
+
   // icon: the small picture on a key button. It shows the blade with the
   // heights drawn three times as tall as the lengths, so that a cut one
   // step lower or higher can be told apart at that size.
@@ -434,6 +455,10 @@
   // the same center, the same scale, the same housing, grooves, plug, and
   // keyway, so switching between them changes only what is inside.
   const FACE = Object.freeze({ cx: 250, cy: 215, s: 8 });
+  // Half the width of a wafer, and of a groove seen from the front: a wafer
+  // can move core.TOOL_GAP sideways in its groove before it touches the side.
+  const WAFER_HALF = 5;
+  function grooveHalf() { return WAFER_HALF + core().TOOL_GAP; }
   function keywayPath(X, Y) {
     return 'M ' + core().keywayOutline().map(function (p) { return n(X(p.x)) + ' ' + n(Y(p.y)); }).join(' L ') + ' Z';
   }
@@ -447,9 +472,12 @@
   function faceBase(svg, angle, hidden) {
     const c = core(), cx = FACE.cx, cy = FACE.cy, s = FACE.s;
     el(svg, 'circle', { cx: cx, cy: cy, r: c.HOUSING * s, fill: C.housing, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'housing-face' });
-    const fillHatch = hidden ? 'none' : hatch(svg, 'groove-hatch-front');
-    [[c.R + c.GROOVE, c.R - 1], [-c.R + 1, -c.R - c.GROOVE]].forEach(function (span, i) {
-      el(svg, 'rect', Object.assign({ x: cx - 5.6 * s, y: cy - span[0] * s, width: 11.2 * s, height: (span[0] - span[1]) * s, fill: fillHatch, stroke: C.hatch, 'stroke-width': hidden ? 1.4 : 1, 'data-part': i ? 'groove-lower-face' : 'groove-upper-face' }, hidden ? { 'stroke-dasharray': '4 3' } : {}));
+    const fillHatch = hidden ? 'none' : hatch(svg, 'groove-hatch-front-' + (++titleSequence));
+    // Each groove reaches down to the inner surface of the housing across its
+    // whole width (the plug, drawn over it, hides the rest).
+    const inner = Math.sqrt(c.R * c.R - grooveHalf() * grooveHalf()) - .3;
+    [[c.R + c.GROOVE, inner], [-inner, -c.R - c.GROOVE]].forEach(function (span, i) {
+      el(svg, 'rect', Object.assign({ x: cx - grooveHalf() * s, y: cy - span[0] * s, width: 2 * grooveHalf() * s, height: (span[0] - span[1]) * s, fill: fillHatch, stroke: C.hatch, 'stroke-width': hidden ? 1.4 : 1, 'data-part': i ? 'groove-lower-face' : 'groove-upper-face' }, hidden ? { 'stroke-dasharray': '4 3' } : {}));
     });
     const moving = el(svg, 'g', { transform: 'rotate(' + n(angle) + ' ' + cx + ' ' + cy + ')', 'data-part': 'rotating-group' });
     el(moving, 'circle', { cx: cx, cy: cy, r: c.R * s, fill: C.plug, stroke: C.stroke, 'stroke-width': 2, 'data-part': 'plug-face' });
@@ -633,5 +661,268 @@
     text(svg, mid, formulaTop + 72, en ? '= ' + fmtNumber(count.total) + ' key differs' : '＝ ' + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount });
+  // ---- Opening with tools ----
+  // An arrow in a red-brown circle: the wafer that is pinched now, pointing
+  // the way it lines up (down for a wafer that sticks out upward).
+  function arrowBadge(parent, x, y, radius, part, down) {
+    const badge = el(parent, 'g', { 'data-part': part, 'aria-hidden': 'true' });
+    const arm = radius * .55, k = down ? -1 : 1;
+    el(badge, 'circle', { cx: n(x), cy: n(y), r: radius, fill: C.blocked, stroke: '#ffffff', 'stroke-width': 1.5 });
+    el(badge, 'path', { d: 'M ' + n(x) + ' ' + n(y + k * arm) + ' V ' + n(y - k * arm) + ' M ' + n(x - arm) + ' ' + n(y) + ' L ' + n(x) + ' ' + n(y - k * arm) + ' L ' + n(x + arm) + ' ' + n(y), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    return badge;
+  }
+  // How far the hook of the pick stands from its shaft, in model units.
+  // Turned over, the same hook points down.
+  const HOOK = 3.5;
+  // Where the shaft lies while the pick moves between the wafers.
+  const PICK_TRAVEL_SHAFT = 1;
+  // The tools that move one wafer at a time, drawn with the tip at (0, 0)
+  // and the shaft h pixels below it (above it when turned over, flip -1).
+  // Each is one fixed shape: it moves and turns over as a whole.
+  const PICK_SHAPES = Object.freeze({
+    hook: function (h, flip) {
+      const y = function (v) { return n(v * flip); };
+      return 'M -405 ' + y(h) + ' L -16 ' + y(h) + ' Q -5 ' + y(h) + ' -4 ' + y(h * .5) + ' L -1 ' + y(h * .12) + ' L 0 0';
+    }
+  });
+  // The hook points up when its tip pushes the wafer up: a wafer that sticks
+  // out downward is moved up to line it up; the other edge moves it back.
+  function hookUp(side, edge) { return edge === 'align' ? side === 'down' : side === 'up'; }
+
+  // The lock from the side with the pick and the tension wrench.
+  // state.model: core.sampleTool(); state.angle: how far the plug is turned
+  // with "Turn the plug" (degrees); state.hint: mark the pinched wafer.
+  function renderToolSide(svg, state) {
+    const c = core(), m = state.model, en = state.lang === 'en';
+    const previous = svg.querySelector('[data-part="tool-assembly"]');
+    const rotated = Math.abs(Number(state.angle) || 0) > 0;
+    const x0 = 492, base = 190, sx = 3, sy = 8;
+    const X = function (x) { return x0 + x * sx; };
+    const Y = function (y) { return base - y * sy; };
+    reset(svg, 1000, 430,
+      en ? 'Five wafers and the tools, seen from the side' : '5枚の板と道具を横から見た図',
+      en ? 'A tension wrench is at the lower end of the keyway. The tip of the pick goes into the window of a wafer and moves it by an edge of the window.' : '鍵穴の下の端にテンションレンチが入っています。ピックの先は板の窓に入り、窓の縁を押して板を動かします。', previous);
+    svg.setAttribute('role', 'group');
+    const cropped = state.crop !== false;
+    const tall = cropped && Boolean(state.tall);
+    svg.setAttribute('viewBox', tall ? KEY_VIEW.tall : cropped ? KEY_VIEW.crop : KEY_VIEW.full);
+    svg.setAttribute('data-window', cropped ? 'crop' : 'full');
+    const background = svg.querySelector(':scope > rect');
+    background.setAttribute('x', '-110');
+    background.setAttribute('width', '1110');
+    svg.setAttribute('data-tool-origin-x', x0);
+    svg.setAttribute('data-tool-origin-y', base);
+    svg.setAttribute('data-tool-scale-x', sx);
+    svg.setAttribute('data-tool-scale-y', sy);
+    const pose = m.contact, inserted = clamp(pose.inserted, 0, 1), selected = pose.selected;
+    const label = sideBase(svg, X, Y, sy, m.wafers, inserted === 1 ? selected : null, rotated, en, false);
+    // The pick: one fixed shape that moves as a whole. Its group is kept, so
+    // a drag that started on it keeps its pointer and focus.
+    const target = c.POSITIONS[selected];
+    const tipX = X(target) - (target + 12) * sx * (1 - inserted);
+    const snapped = inserted === 1 && pose.tip !== null;
+    const up = snapped ? hookUp(m.wafers[selected].side, pose.edge) : true;
+    const tipY = Y(snapped ? pose.tip : PICK_TRAVEL_SHAFT + HOOK);
+    const tool = previous || el(svg, 'g', {});
+    const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': state.tool || 'hook', 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': up ? 'up' : 'down', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
+    Object.keys(attributes).forEach(function (key) { tool.setAttribute(key, String(attributes[key])); });
+    if (previous) Array.from(svg.childNodes).forEach(function (node) { if (node !== tool) svg.insertBefore(node, tool); });
+    const part = function (tag, name, attrs) {
+      const existing = tool.querySelector('[data-part="' + name + '"]');
+      const node = existing || el(tool, tag, { 'data-part': name });
+      Object.keys(attrs).forEach(function (key) { node.setAttribute(key, String(attrs[key])); });
+      return node;
+    };
+    const flip = up ? 1 : -1, h = HOOK * sy;
+    part('path', 'tool', { d: (PICK_SHAPES[state.tool] || PICK_SHAPES.hook)(h, flip), fill: 'none', stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    part('rect', 'tool-handle', { x: -445, y: n(flip * h - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
+    // One band around the shaft and the hook takes a touch, tall enough for a
+    // finger on a 320px screen, whichever way the hook points.
+    part('rect', 'tool-hit-band', { x: -445, y: -46, width: 481, height: 92, fill: 'transparent', 'pointer-events': 'all', 'data-tool-drag': 'true', 'aria-hidden': 'true' });
+    if (inserted === 0) text(svg, 366, 166, en ? 'Pick' : 'ピック', Object.assign({ fill: C.tool, 'font-weight': 700, 'data-part': 'tool-label' }, label));
+    // The tension wrench: a short leg on the floor of the keyway near its
+    // mouth, the long leg hanging down in front of the lock.
+    if (m.tension) {
+      el(svg, 'path', { d: 'M 486 ' + n(Y(-17.5)) + ' V ' + n(Y(-5.7)) + ' H ' + n(X(10)), fill: 'none', stroke: C.wrench, 'stroke-width': 6, 'stroke-linejoin': 'round', 'pointer-events': 'none', 'data-part': 'tension-wrench-side' });
+      text(svg, 479, 252, en ? 'Wrench' : 'レンチ', Object.assign({ 'text-anchor': 'end', fill: C.wrench, 'font-weight': 700, 'data-part': 'tension-label' }, label));
+    }
+    m.wafers.forEach(function (wafer, i) {
+      const x = X(wafer.x);
+      const pinched = Boolean(state.hint) && m.tension && wafer.binding && !wafer.overset;
+      const group = el(svg, 'g', { 'data-wafer': i + 1, 'pointer-events': 'none', 'data-set': String(wafer.set), 'data-binding': String(pinched), 'data-overset': String(wafer.overset), 'data-out': n(wafer.out) });
+      waferSide(group, x, Y, wafer, 9);
+      if (wafer.aligned) [c.R, -c.R].forEach(function (y) { line(group, x - 13, Y(y), x + 13, Y(y), { stroke: C.good, 'stroke-width': 4, 'data-part': 'aligned-end' }); });
+      // Pinched: two wedges at the end of the wafer that is in a groove.
+      if (pinched) {
+        const y = Y(wafer.groove === 'down' ? -c.R : c.R);
+        [-1, 1].forEach(function (k) { el(group, 'polygon', { points: n(x + k * 25) + ',' + n(y - 7) + ' ' + n(x + k * 25) + ',' + n(y + 7) + ' ' + n(x + k * 12) + ',' + n(y), fill: C.blocked, 'data-part': 'binding-mark' }); });
+      }
+      if (wafer.overset) crossBadge(group, x + 24, Y(wafer.groove === 'down' ? -c.R - 1.5 : c.R + 1.5), 10, 'overset-mark');
+      const here = inserted === 1 && i === selected;
+      const note = wafer.set ? (en ? ' (stays)' : '（残っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : '';
+      const target = el(svg, 'g', {
+        'data-tool-wafer': i, role: 'button', tabindex: rotated ? -1 : 0, 'aria-pressed': String(here), 'aria-disabled': String(rotated),
+        'aria-label': (en ? 'Put the pick into the window of wafer ' + (i + 1) : (i + 1) + '番の板の窓にピックを入れる') + note,
+        class: 'pin-select-target tool-wafer-target'
+      });
+      el(target, 'rect', { x: x - 36, y: NUMBER_STRIP_TOP, width: 72, height: (tall ? 430 : 410) - NUMBER_STRIP_TOP, fill: 'transparent', 'pointer-events': 'all', 'data-part': 'tool-wafer-hit', 'aria-hidden': 'true' });
+      const marked = wafer.overset || pinched;
+      el(target, 'circle', { cx: x, cy: NUMBER_Y, r: 17, fill: wafer.set ? C.good : C.bg, stroke: marked ? C.blocked : wafer.set ? C.good : C.selected, 'stroke-width': marked ? 3.5 : here ? 3 : 1.4, 'data-part': 'wafer-number' });
+      text(target, x, NUMBER_Y + 8, String(i + 1), { 'text-anchor': 'middle', 'font-size': KEY_LABEL, 'font-weight': 700, fill: wafer.set ? '#ffffff' : marked ? C.blocked : C.text });
+      if (wafer.overset) crossBadge(target, x + 15, NUMBER_Y - 15, 9, 'wafer-number-overset');
+      else if (pinched) arrowBadge(target, x + 15, NUMBER_Y - 15, 9, 'wafer-number-binding', wafer.side === 'up');
+    });
+    [c.R, -c.R].forEach(function (h, i) {
+      line(svg, -110, Y(h), 1000, Y(h), { stroke: C.shear, 'stroke-width': 2, 'stroke-dasharray': '7 5', opacity: .9, 'pointer-events': 'none', 'data-part': i ? 'shear-line-lower' : 'shear-line-upper' });
+    });
+  }
+
+  // The wafer at the tip of the pick, seen from the front, with the pick
+  // and the tension wrench. With tension the plug turns a little, and the
+  // slot of each wafer is turned off straight by its offset: the end of the
+  // pinched wafer touches the side of its groove, and the ends of a wafer
+  // that stays rest on the inner surface of the housing beside the grooves.
+  // These small turns are drawn as large as the model values (much larger
+  // than in a real lock). A box at the lower right shows that place
+  // enlarged.
+  // state.turn: how far the plug is turned (degrees, plus is clockwise).
+  function renderToolFront(svg, state) {
+    const c = core(), m = state.model, en = state.lang === 'en';
+    const i = m.contact.selected, wafer = m.wafers[i];
+    const angle = Number(state.turn) || 0;
+    const cx = FACE.cx, cy = FACE.cy, s = FACE.s;
+    const FX = function (x) { return cx + x * s; };
+    const FY = function (y) { return cy - y * s; };
+    reset(svg, 500, 440,
+      en ? 'Wafer ' + (i + 1) + ' and the tools, seen from the front' : (i + 1) + '番の板と道具を正面から見た図',
+      en ? 'With tension the plug turns a little. The end of the pinched wafer touches the side of its groove; the ends of a wafer that stays rest on the inner surface of the housing.' : 'テンションをかけると、内筒がわずかに回ります。挟まれた板の端は溝の側面に当たり、残った板の端は外筒の内面に乗ります。');
+    const tight = Boolean(state.tight);
+    const labelSize = tight ? 24 : 23;
+    const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };
+    if (tight) svg.setAttribute('viewBox', '0 4 500 400');
+    text(svg, 20, 32, (en ? 'Wafer ' + (i + 1) + ' · ' : (i + 1) + '番の板　') + Math.round(Math.abs(angle)) + '°', { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'tool-front-heading' });
+    const dir = m.direction === 'ccw' ? -1 : 1;
+    // Which way the plug is turned: a small arrow after the heading.
+    if (m.tension) {
+      const hx = 20 + labelWidth((en ? 'Wafer ' + (i + 1) + ' · ' : (i + 1) + '番の板　') + Math.round(Math.abs(angle)) + '°') + 26, hy = 22, hr = 12;
+      const a0 = dir > 0 ? -150 : -30, a1 = dir > 0 ? 60 : -240;
+      const pt = function (a) { return [n(hx + hr * Math.cos(a * Math.PI / 180)), n(hy + hr * Math.sin(a * Math.PI / 180))]; };
+      const p0 = pt(a0), p1 = pt(a1);
+      el(svg, 'path', { d: 'M ' + p0[0] + ' ' + p0[1] + ' A ' + hr + ' ' + hr + ' 0 1 ' + (dir > 0 ? 1 : 0) + ' ' + p1[0] + ' ' + p1[1], fill: 'none', stroke: C.wrench, 'stroke-width': 3, 'data-part': 'turn-arrow' });
+      const t = (a1 + dir * 90) * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t);
+      el(svg, 'polygon', { points: [[p1[0] + ux * 7, p1[1] + uy * 7], [p1[0] - uy * 5, p1[1] + ux * 5], [p1[0] + uy * 5, p1[1] - ux * 5]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' '), fill: C.wrench, 'data-part': 'turn-arrow-head' });
+    }
+    // Everything that the enlarged box shows again.
+    const sceneId = 'tool-scene-' + (++titleSequence);
+    const scene = el(svg, 'g', { id: sceneId, 'data-part': 'tool-scene' });
+    const moving = faceBase(scene, angle, false);
+    const tilt = wafer.offset / c.R * 180 / Math.PI;
+    const drawn = waferFront(moving, wafer, FX, FY, s, tilt);
+    el(moving, 'path', { d: keywayPath(FX, FY), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'keyway-outline' });
+    const total = angle + tilt;
+    const turned = function (x, y, a) {
+      const r = (a === undefined ? angle : a) * Math.PI / 180, dx = x * s, dy = -y * s;
+      return [n(cx + dx * Math.cos(r) - dy * Math.sin(r)), n(cy + dx * Math.sin(r) + dy * Math.cos(r))];
+    };
+    // The tension wrench: its short leg in the lower end of the keyway, its
+    // long leg out of the face of the lock, turning with the plug.
+    if (m.tension) {
+      const wrench = el(moving, 'g', { 'data-part': 'tension-wrench-front' });
+      // The long leg comes out toward the viewer; only where it bends shows,
+      // a short stub below the keyway, clear of the grooves.
+      el(wrench, 'rect', { x: FX(-c.KEYWAY.halfWidth), y: FY(-c.KEYWAY.halfHeight + 1.1), width: n(2 * c.KEYWAY.halfWidth * s), height: n(1.1 * s), fill: C.wrench });
+      line(wrench, FX(0), FY(-c.KEYWAY.halfHeight + .6), FX(0), FY(-9), { stroke: C.wrench, 'stroke-width': 7, 'stroke-linecap': 'round' });
+    }
+    // The pick at this wafer: its hook stands in the window, from the shaft
+    // (seen end on) to the tip on the edge it pushes.
+    let shaft = null;
+    if (m.contact.inserted === 1 && m.contact.tip !== null) {
+      const up = hookUp(wafer.side, m.contact.edge), tip = m.contact.tip;
+      shaft = up ? tip - HOOK : tip + HOOK;
+      const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-hook': up ? 'up' : 'down' });
+      el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, shaft))), width: n(1.1 * s), height: n(HOOK * s), rx: 3, fill: C.tool });
+      el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(1.2 * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5 });
+    }
+    // Where the ends of this wafer are now (top +1, bottom -1), and which way
+    // the rim of the plug moves there.
+    const lead = function (end) { return end > 0 ? dir : -dir; };
+    const gh = grooveHalf();
+    const pinched = Boolean(state.hint) && m.tension && wafer.binding && !wafer.overset;
+    if (pinched) {
+      const end = wafer.groove === 'down' ? -1 : 1, k = lead(end), wx = k * gh, wy = end * (c.R + Math.max(.6, Math.abs(wafer.out) / 2));
+      el(svg, 'polygon', { points: [[wx + k * 2.4, wy + .9], [wx + k * 2.4, wy - .9], [wx + k * .5, wy]].map(function (p) { return FX(p[0]) + ',' + n(FY(p[1])); }).join(' '), fill: C.blocked, 'data-part': 'binding-mark' });
+    }
+    const setMarks = [];
+    if (wafer.set && m.tension) {
+      // Both ends rest on the inner surface of the housing at their leading
+      // corners.
+      [1, -1].forEach(function (end) {
+        const p = turned(lead(end) * WAFER_HALF, end * Math.sqrt(c.R * c.R - WAFER_HALF * WAFER_HALF), total);
+        setMarks.push(p);
+      });
+    }
+    if (wafer.overset) {
+      const end = wafer.groove === 'down' ? -1 : 1;
+      crossBadge(svg, FX(lead(end) * (gh + 2.2)), FY(end * (c.R + 1.6)), 11, 'overset-mark');
+    }
+    [c.R, -c.R].forEach(function (h, k) {
+      line(svg, FX(-7), FY(h), FX(7), FY(h), { stroke: C.shear, 'stroke-width': 3, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', 'data-part': k ? 'shear-mark-lower' : 'shear-mark-upper' });
+    });
+
+    // The enlarged box: the end of this wafer that matters now (the one in a
+    // groove, or the spring side once it stays), at the side of the groove
+    // the rim moves toward.
+    // Marked in the main drawing only, so the box shows the corner itself.
+    setMarks.forEach(function (p) { el(svg, 'circle', { cx: p[0], cy: p[1], r: 4, fill: C.good, stroke: '#ffffff', 'stroke-width': 1.2, 'data-part': 'set-mark' }); });
+    // The box is centered where the side of that groove meets the inner
+    // surface of the housing: the corner of the wafer is either still in the
+    // groove or already past its side, resting on that surface.
+    // Once "Turn the plug" turns it, nothing is left there: no box.
+    const zoomed = !(Math.abs(Number(state.angle) || 0) > 0);
+    const end = wafer.groove === 'down' ? -1 : wafer.groove === 'up' ? 1 : wafer.side === 'up' ? 1 : -1;
+    const fx = FX(lead(end) * gh), fy = FY(end * Math.sqrt(c.R * c.R - gh * gh));
+    const box = { x: 352, y: 292, w: 144, h: 110 }, zoom = 4;
+    if (zoomed) {
+      el(svg, 'circle', { cx: fx, cy: fy, r: n(box.h / zoom / 2), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'zoom-mark' });
+      line(svg, fx, fy + (fy < box.y ? box.h / zoom / 2 : 0), box.x + box.w / 2, fy < box.y ? box.y : box.y + box.h / 2, { stroke: C.muted, 'stroke-width': 1.2, 'stroke-dasharray': '4 3' });
+      el(svg, 'rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 6, fill: C.housing, stroke: C.stroke, 'stroke-width': 1.4, 'data-part': 'zoom-box' });
+      const clipId = 'zoom-clip-' + (++titleSequence);
+      el(el(el(svg, 'defs', {}), 'clipPath', { id: clipId }), 'rect', { x: box.x + 1, y: box.y + 1, width: box.w - 2, height: box.h - 2, rx: 5 });
+      el(el(svg, 'g', { 'clip-path': 'url(#' + clipId + ')' }), 'use', { href: '#' + sceneId, transform: 'translate(' + n(box.x + box.w / 2) + ' ' + n(box.y + box.h / 2) + ') scale(' + zoom + ') translate(' + n(-fx) + ' ' + n(-fy) + ')', 'data-part': 'zoom-view' });
+      const zoomName = en ? 'Zoom' : '拡大';
+      text(svg, box.x + box.w, box.y - 6, zoomName, { 'font-size': 20, 'text-anchor': 'end', fill: C.muted, 'data-part': 'zoom-title' });
+    }
+
+    // Labels: as in the front view of the key tab, with the pick and the wrench.
+    const tag = function (x, y, lines, part, fill) {
+      lines.forEach(function (content, k) { text(svg, x, y + k * Math.round(labelSize * 1.2), content, { 'font-size': labelSize, fill: fill || C.text, 'data-part': part }); });
+    };
+    const shearLines = en ? ['shear line'] : ['シアライン'];
+    tag(16, 64, [en ? 'Upper' : '上の'].concat(shearLines), 'label-shear-upper', C.shear);
+    tag(16, 334, [en ? 'Lower' : '下の'].concat(shearLines), 'label-shear-lower', C.shear);
+    const shearEnd = 20 + labelWidth(shearLines[0]) + 6;
+    line(svg, shearEnd, 84, FX(-7.5), FY(c.R), { stroke: C.shear, 'stroke-width': 1.4 });
+    line(svg, shearEnd, 346, FX(-7.5), FY(-c.R), { stroke: C.shear, 'stroke-width': 1.4 });
+    const right = 398;
+    const leader = function (y, to, stroke) { line(svg, right - 6, y - 8, to[0], to[1], { stroke: stroke || C.stroke, 'stroke-width': 1.4 }); };
+    const flip = wafer.side === 'down' ? -1 : 1;
+    tag(right, 100, [en ? 'Groove' : '溝'], 'label-groove');
+    leader(100, [FX(4), FY(c.R + 2.5)]);
+    tag(right, 154, [en ? 'Housing' : '外筒'], 'label-housing');
+    leader(154, [FX(13.5), FY(7)]);
+    tag(right, 208, [en ? 'Spring' : 'ばね'], 'label-spring');
+    leader(208, turned(6.8 * flip, (drawn.seat + drawn.ledge) / 2 * flip, total));
+    tag(right, 262, [en ? 'Plug' : '内筒'], 'label-plug');
+    leader(262, turned(9.6, -5.5));
+    tag(16, 208, [en ? 'Wafer' : '板'], 'label-wafer');
+    const waferPoint = turned(-4 * flip, wafer.center + 7 * flip, total);
+    line(svg, 22 + labelWidth(en ? 'Wafer' : '板'), 200, waferPoint[0], waferPoint[1], { stroke: drawn.edge, 'stroke-width': 1.4 });
+    if (shaft !== null) {
+      tag(16, 270, [en ? 'Pick' : 'ピック'], 'label-pick', C.toolEdge);
+      const p = turned(-1, shaft);
+      line(svg, 22 + labelWidth(en ? 'Pick' : 'ピック'), 262, p[0], p[1], { stroke: C.toolEdge, 'stroke-width': 1.4 });
+    }
+  }
+
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderToolSide: renderToolSide, renderToolFront: renderToolFront, PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

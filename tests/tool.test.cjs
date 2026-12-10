@@ -1,0 +1,328 @@
+'use strict';
+
+// "Open with tools": the tension, the pinched wafer, a wafer that stays, a
+// wafer pulled in too far, pushing it back, and when the plug can turn.
+// Expected values worked out by hand from the teaching values in core.js.
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const core = require('../core.js');
+
+const close = (actual, expected, description) => assert.ok(Math.abs(actual - expected) < 1e-9, `${description}: expected ${expected}, got ${actual}`);
+const outs = state => core.sampleTool(state).wafers.map(w => w.out);
+// Move the pick to wafer i (0 to 4) and have it put the wafer at out.
+const pick = (state, i, out, edge = 'align') => core.updateTool(state, { type: 'contact', selected: i, inserted: 1, out, edge });
+const rest = (state, i) => core.updateTool(state, { type: 'contact', selected: i, inserted: 1, out: null });
+// Line up wafer i and let go.
+const line = (state, i) => rest(pick(state, i, 0), i);
+
+test('the teaching values: the gap, the offsets, the step, and how far the pick moves a wafer', () => {
+  assert.equal(core.TOOL_GAP, 1.2);
+  assert.deepEqual(core.TOOL_OFFSETS, { a: [0.5, -0.5, 1.0, 0, -1.0], b: [-1.0, 0.5, 0, 1.0, -0.5] });
+  assert.equal(core.TOOL_STEP, 0.5);
+  assert.deepEqual(core.PICK_RANGE, [-3, 2]);
+  assert.deepEqual(core.TOOL_KINDS, ['hook']);
+  // Every offset leaves the end of its wafer inside the groove at rest.
+  for (const offsets of Object.values(core.TOOL_OFFSETS)) for (const o of offsets) assert.ok(Math.abs(o) < core.TOOL_GAP);
+});
+
+// The order of pinching, by layout and direction (wafer numbers 1 to 5).
+for (const [layout, direction, order] of [
+  ['a', 'cw', [3, 1, 4, 2, 5]],
+  ['a', 'ccw', [5, 2, 4, 1, 3]],
+  ['b', 'cw', [4, 2, 3, 5, 1]],
+  ['b', 'ccw', [1, 5, 3, 2, 4]]
+]) test(`layout ${layout.toUpperCase()}, ${direction}: the wafers are pinched in the order ${order.join(', ')}, and the plug turns a little after each`, () => {
+  assert.deepEqual(core.bindingOrder(direction, layout).map(i => i + 1), order);
+  // Upper and lower wafers both come in the order.
+  assert.ok(order.some(n => n % 2 === 1) && order.some(n => n % 2 === 0));
+  let state = core.createToolState({ tension: true, direction, layout });
+  const sign = direction === 'cw' ? 1 : -1;
+  // How far the plug has turned at the rim: 1.2 - 1.0 = 0.2 at first, then
+  // 0.5 more each time a wafer stays, and 0.5 more after the last one.
+  [0.2, 0.7, 1.2, 1.7, 2.2].forEach((travel, k) => {
+    const model = core.sampleTool(state);
+    assert.equal(model.bindingIndex, order[k] - 1, 'pinched after ' + k);
+    assert.equal(model.setCount, k);
+    close(model.travel, travel, 'travel after ' + k);
+    close(model.turn, sign * travel / 12 * 180 / Math.PI, 'turn after ' + k);
+    assert.equal(model.canTurn, false);
+    // A wafer that is not pinched does not stay, even lined up.
+    const other = order.slice(k + 1)[0];
+    if (other !== undefined) assert.equal(core.sampleTool(line(state, other - 1)).setCount, k);
+    state = line(state, order[k] - 1);
+  });
+  const done = core.sampleTool(state);
+  assert.equal(done.setCount, 5);
+  assert.equal(done.bindingIndex, null);
+  close(done.travel, 2.7, 'travel after all five');
+  assert.equal(done.canTurn, true);
+  assert.deepEqual(outs(state), [0, 0, 0, 0, 0]);
+});
+
+test('without tension a wafer follows the pick and goes back when the pick lets go; nothing is pinched', () => {
+  let state = core.createToolState();
+  assert.equal(core.sampleTool(state).bindingIndex, null);
+  assert.equal(core.sampleTool(state).turn, 0);
+  state = pick(state, 2, 0);
+  assert.deepEqual(outs(state), [2, 2, 0, 2, 2]);
+  assert.equal(core.sampleTool(state).setCount, 0);
+  state = pick(state, 2, -2);
+  assert.deepEqual(outs(state), [2, 2, -2, 2, 2]);
+  state = rest(state, 2);
+  assert.deepEqual(outs(state), [2, 2, 2, 2, 2]);
+  assert.equal(core.sampleTool(state).oversetIndex, null);
+});
+
+test('the pinched wafer stays when it lines up; the others still go back', () => {
+  let state = core.createToolState({ tension: true });
+  // Wafer 3 is pinched first (layout A, clockwise).
+  state = pick(state, 2, 1);
+  assert.deepEqual(outs(state), [2, 2, 1, 2, 2]);
+  assert.equal(core.sampleTool(state).setCount, 0);
+  state = pick(state, 2, 0);
+  let model = core.sampleTool(state);
+  assert.equal(model.setCount, 1);
+  assert.equal(model.wafers[2].set, true);
+  assert.equal(model.justSet, 2);
+  // Now wafer 1 is pinched.
+  assert.equal(model.bindingIndex, 0);
+  state = rest(state, 2);
+  assert.deepEqual(outs(state), [2, 2, 0, 2, 2]);
+  assert.equal(core.sampleTool(state).justSet, null);
+  // Wafer 5 is not pinched: moved past the middle, it goes back when let go.
+  state = rest(pick(state, 4, -1), 4);
+  assert.deepEqual(outs(state), [2, 2, 0, 2, 2]);
+});
+
+test('pulled in too far: the other end goes into the other groove and stays there', () => {
+  // The pinched wafer moved past the middle in one go.
+  let state = pick(core.createToolState({ tension: true }), 2, -1);
+  let model = core.sampleTool(state);
+  assert.equal(model.oversetIndex, 2);
+  assert.equal(model.wafers[2].groove, 'down');
+  assert.equal(model.wafers[2].blocker, 'opposite');
+  // It is still the pinched wafer, and the plug has not turned any further.
+  assert.equal(model.bindingIndex, 2);
+  close(model.travel, 0.2, 'travel');
+  state = rest(state, 2);
+  assert.deepEqual(outs(state), [2, 2, -1, 2, 2]);
+  // Pulled further, it goes further; moving the pick back with the same edge
+  // only takes the tip off the edge.
+  state = pick(state, 2, -2);
+  assert.equal(core.sampleTool(state).wafers[2].out, -2);
+  state = pick(state, 2, -0.5);
+  assert.equal(core.sampleTool(state).wafers[2].out, -2);
+  assert.equal(core.sampleTool(state).canTurn, false);
+  // A down wafer (wafer 1 is up; take layout A counterclockwise: wafer 5
+  // first, then 2, which is a down wafer).
+  let down = line(core.createToolState({ tension: true, direction: 'ccw' }), 4);
+  down = pick(down, 1, -1);
+  model = core.sampleTool(down);
+  assert.equal(model.oversetIndex, 1);
+  assert.equal(model.wafers[1].groove, 'up');
+});
+
+test('the wafer just lined up, still held, goes too far if the pick goes on; once let go it does not move', () => {
+  let state = pick(core.createToolState({ tension: true }), 2, 0);
+  assert.equal(core.sampleTool(state).setCount, 1);
+  state = pick(state, 2, -0.5);
+  let model = core.sampleTool(state);
+  assert.equal(model.setCount, 0);
+  assert.equal(model.oversetIndex, 2);
+  // The plug goes back to where wafer 3 was pinched.
+  close(model.travel, 0.2, 'travel');
+  // Lined up again and let go, it does not move with the pick any more.
+  state = rest(pick(state, 2, 0, 'back'), 2);
+  state = pick(state, 2, -1);
+  model = core.sampleTool(state);
+  assert.equal(model.setCount, 1);
+  assert.equal(model.wafers[2].out, 0);
+  // Nor toward its spring.
+  state = pick(state, 2, 2);
+  assert.equal(core.sampleTool(state).wafers[2].out, 0);
+  // Holding another wafer clears "just lined up".
+  state = pick(pick(core.createToolState({ tension: true }), 2, 0), 0, 1);
+  state = pick(state, 2, -1);
+  assert.equal(core.sampleTool(state).setCount, 1);
+});
+
+test('pushed back with the other edge of the window: at the middle it stays', () => {
+  let state = rest(pick(core.createToolState({ tension: true }), 2, -2), 2);
+  assert.equal(core.sampleTool(state).contact.edge, 'back');
+  state = pick(state, 2, -1, 'back');
+  assert.equal(core.sampleTool(state).wafers[2].out, -1);
+  assert.equal(core.sampleTool(state).oversetIndex, 2);
+  // Moving the pick away with the back edge leaves the wafer where it is.
+  state = pick(state, 2, -2.5, 'back');
+  assert.equal(core.sampleTool(state).wafers[2].out, -1);
+  state = pick(state, 2, 0.5, 'back');
+  const model = core.sampleTool(state);
+  assert.equal(model.oversetIndex, null);
+  assert.equal(model.wafers[2].set, true);
+  assert.equal(model.wafers[2].out, 0);
+  assert.equal(model.bindingIndex, 0);
+  // The back edge does nothing to a wafer that is not pulled in too far.
+  assert.deepEqual(outs(pick(state, 4, -1, 'back')), [2, 2, 0, 2, 2]);
+});
+
+test('taking the tension off, or changing the direction or the layout, lets every wafer go', () => {
+  let state = line(core.createToolState({ tension: true }), 2);
+  state = pick(state, 0, -1);
+  assert.equal(core.sampleTool(state).oversetIndex, 0);
+  for (const settings of [{ tension: false }, { direction: 'ccw' }, { layout: 'b' }]) {
+    const next = core.sampleTool(core.updateTool(state, { type: 'configure', ...settings }));
+    assert.equal(next.setCount, 0, JSON.stringify(settings));
+    assert.equal(next.oversetIndex, null, JSON.stringify(settings));
+  }
+  // The same settings change nothing.
+  assert.equal(core.sampleTool(core.updateTool(state, { type: 'configure', tension: true })).oversetIndex, 0);
+  // Reset also takes the pick out.
+  const reset = core.updateTool(state, { type: 'reset' });
+  assert.deepEqual(core.sampleTool(reset).contact, { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down', at: null, windowEdge: null, part: null });
+  assert.equal(core.sampleTool(reset).tension, true);
+});
+
+test('the plug can turn only with tension, all five staying, and none pulled in too far', () => {
+  let state = core.createToolState({ tension: true });
+  for (const i of core.bindingOrder('cw', 'a').slice(0, 4)) state = line(state, i);
+  assert.equal(core.sampleTool(state).canTurn, false);
+  const over = pick(state, 4, -1);
+  assert.equal(core.sampleTool(over).canTurn, false);
+  state = line(state, 4);
+  assert.equal(core.sampleTool(state).canTurn, true);
+  assert.equal(core.sampleTool(core.updateTool(state, { type: 'configure', tension: false })).canTurn, false);
+});
+
+test('where the pick touches the window: on the edge it pushes, and never inside the wafer', () => {
+  // Wafer 1 sticks out upward; its window edges are at out - 3 and out + 9.
+  assert.equal(core.pickEdgeHeight(0, 'align', 2), -1);
+  assert.equal(core.pickEdgeHeight(0, 'back', -1), 8);
+  // Wafer 2 sticks out downward; the edge that moves it up is at 5 - out.
+  assert.equal(core.pickEdgeHeight(1, 'align', 2), 3);
+  assert.equal(core.pickEdgeHeight(1, 'back', -1), -6);
+  let state = core.createToolState({ tension: true });
+  assert.equal(core.sampleTool(state).contact.at, null);
+  state = rest(state, 2);
+  assert.equal(core.sampleTool(state).contact.at, 0);
+  state = pick(state, 2, 1);
+  assert.equal(core.sampleTool(state).contact.at, -1);
+  // A wafer that stays cannot be pushed: the pick stays on its edge, or moves off it.
+  state = rest(pick(state, 2, 0), 2);
+  state = pick(rest(state, 0), 2, -1);
+  assert.equal(core.sampleTool(state).contact.at, -2);
+  state = pick(state, 2, 1);
+  assert.equal(core.sampleTool(state).contact.at, -1);
+  // Every place, every wafer, both edges, both ways the tip points: the pick
+  // is in the window or on its edge.
+  for (let i = 0; i < 5; i += 1) for (const edge of ['align', 'back']) for (const facing of ['down', 'up']) for (let out = -3; out <= 2; out += 0.25) {
+    for (const tension of [false, true]) {
+      const model = core.sampleTool(core.updateTool(core.createToolState({ tension }), { type: 'contact', selected: i, inserted: 1, out, edge, facing }));
+      const w = model.wafers[i], low = core.pickEdgeHeight(i, w.side === 'up' ? 'align' : 'back', w.out), at = model.contact.at;
+      assert.ok(at >= low - 1e-9 && at <= low + core.WINDOW_HEIGHT + 1e-9, `${i} ${edge} ${out} ${tension}: ${at} outside ${low}`);
+      assert.ok(w.out >= core.PICK_RANGE[0] && w.out <= core.REST && w.springLength > 0);
+      // The edge it touches is the lower one exactly when its height is the low edge.
+      assert.equal(model.contact.windowEdge === 'lower', Math.abs(core.pickEdgeHeight(i, model.contact.edge, 0) - core.pickEdgeHeight(i, w.side === 'up' ? 'align' : 'back', 0)) < 1e-9);
+    }
+  }
+});
+
+// The tip of the hook points down at first and is turned over by hand only.
+// The tip pushes the edge it points to; the back of the pick the other one.
+// The wafer moves the same either way.
+const face = (state, facing) => core.updateTool(state, { type: 'face', facing });
+const touch = state => { const c = core.sampleTool(state).contact; return [c.facing, c.windowEdge, c.part]; };
+test('the tip points down at first; with it, wafers 1, 3, 5 are lined up by the tip and 2, 4 by the back', () => {
+  const state = core.createToolState({ tension: true });
+  assert.equal(core.sampleTool(state).contact.facing, 'down');
+  assert.deepEqual(core.FACINGS, ['down', 'up']);
+  // Wafer 3 (up): moved down by the lower edge, which the tip points to.
+  assert.deepEqual(touch(pick(state, 2, 1)), ['down', 'lower', 'tip']);
+  // Wafer 2 (down): moved up by the upper edge; the back of the pick pushes it.
+  assert.deepEqual(touch(pick(state, 1, 1)), ['down', 'upper', 'back']);
+  // Resting, the pick lies on the edge that moves the wafer next.
+  assert.deepEqual(touch(rest(state, 2)), ['down', 'lower', 'tip']);
+  assert.deepEqual(touch(rest(state, 1)), ['down', 'upper', 'back']);
+});
+
+test('turned over by hand: the tip pushes up and the back pushes down, and nothing else changes', () => {
+  let state = face(core.createToolState({ tension: true }), 'up');
+  assert.deepEqual(touch(pick(state, 2, 1)), ['up', 'lower', 'back']);
+  assert.deepEqual(touch(pick(state, 1, 1)), ['up', 'upper', 'tip']);
+  // Moving the pick keeps the way the tip points, until it is turned again.
+  state = pick(state, 2, 1);
+  assert.equal(core.sampleTool(rest(state, 4)).contact.facing, 'up');
+  // The wafers move the same: the pinched wafer stays with the back as with the tip.
+  for (const facing of ['down', 'up']) {
+    let s = face(core.createToolState({ tension: true }), facing);
+    s = pick(s, 2, 0);
+    assert.equal(core.sampleTool(s).setCount, 1, facing);
+    assert.deepEqual(outs(rest(s, 2)), [2, 2, 0, 2, 2], facing);
+  }
+});
+
+test('turning the pick over stops it pushing, keeps what stays and what is pulled in too far, and clears "just lined up"', () => {
+  let state = pick(core.createToolState({ tension: true }), 2, 0);
+  assert.equal(core.sampleTool(state).justSet, 2);
+  state = face(state, 'up');
+  let model = core.sampleTool(state);
+  assert.deepEqual([model.contact.out, model.contact.facing, model.justSet, model.setCount], [null, 'up', null, 1]);
+  // No longer just lined up: going on with the pick does not pull it too far.
+  assert.equal(core.sampleTool(pick(state, 2, -1)).setCount, 1);
+  // Pulled in too far stays so after turning over; without tension the wafer goes back.
+  let over = face(pick(state, 0, -1), 'down');
+  assert.equal(core.sampleTool(over).oversetIndex, 0);
+  const loose = face(pick(core.createToolState(), 2, 0), 'up');
+  assert.deepEqual(outs(loose), [2, 2, 2, 2, 2]);
+  // Start over points the tip down again; the same way changes nothing.
+  assert.equal(core.sampleTool(core.updateTool(over, { type: 'reset' })).contact.facing, 'down');
+  assert.equal(JSON.stringify(face(over, 'down')), JSON.stringify(face(face(over, 'down'), 'down')));
+  assert.throws(() => face(over, 'left'), RangeError);
+  assert.throws(() => core.updateTool(over, { type: 'contact', selected: 0, inserted: 1, out: null, facing: 'sideways' }), RangeError);
+});
+
+// Pushed back from too far, by the edge on the spring side of the window:
+// the back of the pick when the tip points away from it, the tip when it
+// points to it. Wafers 1, 3, 5 (up) and 2, 4 (down).
+for (const [i, direction, upperEdgeBack] of [[2, 'cw', true], [1, 'ccw', false]]) {
+  test(`pulled in too far and pushed back, wafer ${i + 1}: by the back with the tip one way, by the tip the other way`, () => {
+    for (const facing of ['down', 'up']) {
+      let state = core.createToolState({ tension: true, direction });
+      // Layout A counterclockwise pinches 5 first, then 2.
+      if (direction === 'ccw') state = line(state, 4);
+      state = face(state, facing);
+      state = rest(pick(state, i, -2), i);
+      let model = core.sampleTool(state);
+      assert.equal(model.oversetIndex, i, facing);
+      // Resting, it lies on the other edge, ready to push back.
+      const expectedEdge = upperEdgeBack ? 'upper' : 'lower';
+      const expectedPart = (expectedEdge === 'lower') === (facing === 'down') ? 'tip' : 'back';
+      assert.deepEqual(touch(state), [facing, expectedEdge, expectedPart]);
+      state = pick(state, i, -1, 'back');
+      model = core.sampleTool(state);
+      assert.deepEqual([model.wafers[i].out, model.contact.part], [-1, expectedPart], facing);
+      state = pick(state, i, 0, 'back');
+      model = core.sampleTool(state);
+      assert.deepEqual([model.oversetIndex, model.wafers[i].set], [null, true], facing);
+    }
+  });
+}
+
+test('the state is never changed in place, and bad input is refused', () => {
+  const state = core.createToolState({ tension: true });
+  assert.ok(Object.isFrozen(state) && Object.isFrozen(state.set) && Object.isFrozen(state.contact));
+  const before = JSON.stringify(state);
+  pick(state, 2, 0);
+  assert.equal(JSON.stringify(state), before);
+  assert.throws(() => core.createToolState({ tension: 'on' }), TypeError);
+  assert.throws(() => core.createToolState({ direction: 'up' }), RangeError);
+  assert.throws(() => core.createToolState({ layout: 'c' }), RangeError);
+  assert.throws(() => core.createToolState({ tool: 'rake' }), RangeError);
+  assert.throws(() => pick(state, 5, 0), RangeError);
+  assert.throws(() => pick(state, 2, 3), RangeError);
+  assert.throws(() => pick(state, 2, -3.5), RangeError);
+  assert.throws(() => pick(state, 2, 0, 'side'), RangeError);
+  assert.throws(() => core.updateTool(state, { type: 'shake' }), RangeError);
+  assert.throws(() => core.sampleTool({ ...state, set: [true, false, false, false, false], tension: false }), RangeError);
+  assert.throws(() => core.sampleTool({ ...state, overset: [0.5, null, null, null, null] }), RangeError);
+  assert.throws(() => core.bindingOrder('cw', 'z'), RangeError);
+});

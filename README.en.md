@@ -63,8 +63,8 @@ For local use, open [index.html](index.html) in a browser and select EN.
 | Open with tools | Apply tension with a tension wrench and move the wafers one at a time with a hook pick. A pinched wafer stays when it is lined up, and when all five stay, turn the plug 90°. Try pulling a wafer in too far and pushing it back, turning the pick tip over, and how the turning direction and the layout change the order of pinching |
 | Compare keys | Change just one wafer of the lock (put it in upside down, or raise or lower its step) and compare, in two front views and the status text, whether the key for the original lock still opens it. See that the result of an upside-down wafer depends on the kind of key |
 | Count key differs | Choose single- or double-sided, how the side each wafer sticks out is set, the kind of key, the number of steps, and the number of wafers, and count the key differs with a picture of the wafers and a multiplication |
-| Learn | Coming soon |
-| Quiz | Coming soon |
+| Learn | Read 25 cards with drawings and tables on how the lock is built, how it opens with tools (the order of pinching, staying, pulling in too far, and the shapes of the picks and the tension wrenches), key differs and the strength of the key, and the names and crime prevention in Japan. The last card leads to the tools of Day 133 and Day 134 |
+| Quiz | Check the cards with 22 questions in four groups. After a wrong answer, “Read card” opens the card with the answer, and the button on the card brings you back to the question |
 
 - Direct controls in the diagram: drag the key left and right; drag the pick up and down; select numbered circles 1 to 5 (on "Open with a key," to see that wafer from the front; on "Open with tools," to put the tip of the pick into that wafer's window)
 - Few buttons: on "Open with a key," "Insert key / Pull key out" and "Turn the plug / Turn back". While something is moving, the button you pressed becomes "Stop"
@@ -414,7 +414,7 @@ wafer-tumbler-explorer/          # Project root
 ├── app.js                       # Screen state, controls, animation
 ├── core.js                      # Key edges, how far each wafer sticks out, opening with tools, key differs
 ├── diagrams.js                  # SVG drawing of the key, side view, front views, tools, key differs
-├── content.js                   # Japanese and English help, text for tabs coming soon
+├── content.js                   # Japanese and English help, the cards of Learn, and the quiz
 ├── style.css                    # Styles for screen widths and themes
 ├── favicon.svg                  # Browser icon
 ├── package.json                 # Node.js test settings
@@ -433,6 +433,7 @@ wafer-tumbler-explorer/          # Project root
 │   ├── tool.test.cjs            # Opening with tools: order of pinching, staying, pulled in too far
 │   ├── diagrams.test.cjs        # Diagram shapes, matching front views, key differ picture
 │   ├── ui.test.cjs              # Controls, interaction, text
+│   ├── learn.test.cjs           # Cards of Learn, questions and the cards that answer them, links, writing rules
 │   ├── security.test.cjs        # CSP, saved values, external links
 │   └── publication.test.cjs     # Published files and help
 ├── scripts/                     # Maintenance scripts

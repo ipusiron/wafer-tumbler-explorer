@@ -82,6 +82,7 @@ const insert = page => page.listeners.get('insertion:input')({ target: { value: 
 const keyPanel = markup => markup.slice(markup.indexOf('<section id="panel-key"'), markup.indexOf('<section id="panel-tool"'));
 const countPanel = markup => markup.slice(markup.indexOf('<section id="panel-count"'), markup.indexOf('<section id="panel-learn"'));
 const comparePanel = markup => markup.slice(markup.indexOf('<section id="panel-compare"'), markup.indexOf('<section id="panel-count"'));
+const helpOf = markup => markup.slice(markup.indexOf('<dialog id="help"'));
 const toolPanel = markup => markup.slice(markup.indexOf('<section id="panel-tool"'), markup.indexOf('<section id="panel-compare"'));
 // Controls inside <details> are folded away: a fold counts once when it
 // holds controls; one with only text is not counted. A radio group is one
@@ -320,7 +321,9 @@ test('the guides lead from one tab to the next', () => {
   assert.match(count, /<dt>鍵違い数<\/dt><dd>1つの作り方の錠前で組める、鍵違いの全部の数。/);
   assert.match(count, /<h3>3つの選び方と鍵違い<\/h3>\s*<dl><dt>片面・両面<\/dt>[\s\S]*<dt>板が出る側<\/dt>[\s\S]*<dt>鍵の種類<\/dt><dd>片側ずつ刻んだ鍵は、上の溝へ出る板を下の縁で、下の溝へ出る板を上の縁で動かす/);
   assert.match(count, /<span class="count-label" id="count-label-orientation">板が出る側（上の溝か下の溝か）<\/span>/);
-  assert.match(keyPanel(markup), /板を1枚逆さにした錠前で2種類の鍵がどう違うかは「鍵を比べる」、作れる錠前の種類の数は「鍵違いを数える」のタブで確かめられます。/);
+  // The longer note moved to the help.
+  assert.match(helpOf(markup), /板を1枚逆さにした錠前で2種類の鍵がどう違うかは「鍵を比べる」、作れる錠前の種類の数は「鍵違いを数える」のタブで確かめられます。/);
+  assert.match(keyPanel(markup), /リバーシブルの鍵は裏返しても開き、片側ずつ刻んだ鍵は裏返すと開きません。/);
 });
 
 test('the count and compare texts in English', () => {
@@ -337,25 +340,24 @@ test('the count and compare texts in English', () => {
 
 test('the count says its numbers are worked out, not taken from a product', () => {
   for (const lang of ['ja', 'en']) {
-    const panel = countPanel(boot(lang).markup());
-    assert.match(panel, lang === 'ja' ? /ここの数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）の決まりで数えた値です。実際の製品の資料にある数ではありません。/ : /These numbers are counted with the rules of this model \(a simple double-sided lock whose wafers read the edges of the blade\)\. They are not figures from any product\./);
+    const markup = boot(lang).markup(), panel = countPanel(markup), help = helpOf(markup);
+    assert.match(panel, lang === 'ja' ? /ここの数は、この模型の決まりで数えた値で、製品の資料の数ではありません。/ : /These numbers follow the rules of this model; they are not figures from any product\./);
+    assert.match(help, lang === 'ja' ? /ここの数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）の決まりで数えた値です。実際の製品の資料にある数ではありません。/ : /These numbers are counted with the rules of this model \(a simple double-sided lock whose wafers read the edges of the blade\)\. They are not figures from any product\./);
+    // On the screen: the rule in one sentence, with the patent; in the help, the example and why.
+    assert.equal((panel.match(/US5265455A/g) || []).length, 1);
+    assert.match(panel, lang === 'ja' ? /残る刃の幅が刃の幅の半分（5\.5）以下の鍵を、折れるおそれのある鍵（危険な鍵）とします。特許US5265455Aの例に合わせた、この模型の基準です。/ : /A key that leaves half the blade width \(5\.5\) or less is counted as one that may break \(a risky key\)\. This is a rule of this model, fitted to the example of patent US5265455A\./);
+    assert.match(help, lang === 'ja' ? /プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a plate tumbler lock \(US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart/);
+    assert.match(help, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは模型からは決まらないので、ここでは上の特許の例（幅約8mmの鍵で、上下の刻みの間を4mmより大きく保つ）に合わせて、残る刃の幅が刃の幅の半分（5\.5）以下になる鍵を、折れるおそれのある鍵（危険な鍵）とします。実在の規格ではなく、この例に合わせた模型の基準です。/ : /The model cannot say what width is enough not to break, so here it follows the patent example above[^<]*not a real standard but a rule of this model fitted to that example\./);
+    // More steps only add risky deep ones (on the screen); the shallow heights are a rule of the model (in the help).
+    assert.match(panel, lang === 'ja' ? /段を増やしても増えるのは危険な深い段だけなので、リバーシブルの鍵の現実的な数は、高さ3〜5の3通りで頭打ちになります。/ : /More steps only add risky deep ones, so the realistic count for a reversible key stops at the 3 heights 3 to 5\./);
+    assert.match(help, lang === 'ja' ? /段が少ないときに浅いほうの高さを使うのはこの模型の決まりで、実際の鍵では、段の深さの刻み方を刃の幅に合わせて決めます。/ : /Using the shallow heights when there are few steps is a rule of this model; on a real key, how deep each step is cut is set to fit the width of the blade\./);
+    assert.match(panel, lang === 'ja' ? /段がkのとき、浅いほうの高さ6−k〜5を使います/ : /with k steps, the shallow heights 6 − k to 5 are used/);
+    assert.doesNotMatch(panel + help, /2段なら、どの鍵も危険で0通り|いちばん深い段は高さ1なので、この幅は変わりません|this width does not change with the steps|どの幅なら折れないかは、この模型からは決まりません|この幅は、上の鍵違い数の計算には入れていません/);
   }
   assert.match(read('content.js'), /「鍵違いを数える」の数は、この模型（板が鍵の刃の縁を読む、簡易な両面型）で数えた値で、製品の資料にある数ではありません。/);
   // No patent or utility model numbers on the page, except the one example
-  // of how wide a reversible key is kept (under the narrowest part of the blade).
+  // of how wide a reversible key is kept.
   assert.doesNotMatch((read('app.js') + read('content.js')).replace(/US5265455A/g, ''), /JP[HS]?\d{5,}|US\d{6,}/);
-  for (const lang of ['ja', 'en']) {
-    const panel = countPanel(boot(lang).markup());
-    assert.equal((panel.match(/US5265455A/g) || []).length, 1);
-    assert.match(panel, lang === 'ja' ? /プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a plate tumbler lock \(US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart on a key about 8 mm wide/);
-    assert.match(panel, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは模型からは決まらないので、ここでは上の特許の例（幅約8mmの鍵で、上下の刻みの間を4mmより大きく保つ）に合わせて、残る刃の幅が刃の幅の半分（5\.5）以下になる鍵を、折れるおそれのある鍵（危険な鍵）とします。実在の規格ではなく、この例に合わせた模型の基準です。/ : /The model cannot say what width is enough not to break, so here it follows the patent example above[^<]*half the blade width \(5\.5\) or less[^<]*not a real standard but a rule of this model fitted to that example\./);
-    // Why few steps go to extremes.
-    // More steps only add risky deep ones; the shallow heights are a rule of the model.
-    assert.match(panel, lang === 'ja' ? /現実的な数は高さ3〜5の3通りで頭打ちになります（3を枚数だけ掛けた数）。段が少ないときに浅いほうの高さを使うのはこの模型の決まりで、実際の鍵では、段の深さの刻み方を刃の幅に合わせて決めます。/ : /the realistic count stops at the 3 heights 3 to 5[^<]*Using the shallow heights when there are few steps is a rule of this model; on a real key, how deep each step is cut is set to fit the width of the blade\./);
-    assert.doesNotMatch(panel, /2段なら、どの鍵も危険で0通り|いちばん深い段は高さ1なので、この幅は変わりません|this width does not change with the steps/);
-    // It no longer says the model cannot say anything about it at all.
-    assert.doesNotMatch(panel, /どの幅なら折れないかは、この模型からは決まりません|この幅は、上の鍵違い数の計算には入れていません/);
-  }
 });
 
 test('nothing about pins is left on the page, except the one comparison under the keyway view and the tools tab', () => {
@@ -598,7 +600,7 @@ test('the legend lists the colors of the diagrams, and the key tab uses the plai
     assert.ok(legend.includes(item), item);
   }
   assert.match(key, /ばねは正面からの図（板）で見えます。/);
-  assert.match(key, /この模型では、上に出る板（1・3・5番）と下に出る板（2・4番）を交互に並べています。/);
+  assert.match(helpOf(boot('ja').markup()), /この模型では、上に出る板（1・3・5番）と下に出る板（2・4番）を交互に並べています。/);
   assert.doesNotMatch(key, /揃|一致|境界|持ち上げ|接触面|抜去|回転を戻す|元の角度|側面図|断面|キーウェイ|参考表示|追従|過剰|ディスク錠/);
   assert.equal((key.match(/role="status"/g) || []).length, 1);
   for (const id of ['side', 'front']) assert.equal(key.split('id="' + id + '"').length, 2, id);
@@ -620,12 +622,12 @@ test('the screenshot script only uses ids and attributes that the page still has
   }
 });
 
-test('the help has four sections', () => {
+test('the help has five sections', () => {
   for (const lang of ['ja', 'en']) {
     const markup = boot(lang).markup();
     const help = markup.slice(markup.indexOf('<dialog id="help"'));
     const titles = [...help.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
-    assert.deepEqual(titles, lang === 'ja' ? ['このツールでわかること', '鍵と道具の動かし方', '色と言葉', '扱わないこと'] : ['What this tool shows', 'Moving the key and the tools', 'Colors and words', 'What this tool leaves out']);
+    assert.deepEqual(titles, lang === 'ja' ? ['このツールでわかること', '鍵と道具の動かし方', '色と言葉', 'タブごとのくわしい説明', '扱わないこと'] : ['What this tool shows', 'Moving the key and the tools', 'Colors and words', 'More about each tab', 'What this tool leaves out']);
     assert.match(help, lang === 'ja' ? /ディスクタンブラー錠（英語ではwafer tumbler lock）は、ロッカーや机などに使われている錠前です。/ : /wafer tumbler lock/);
     assert.match(help, lang === 'ja' ? /英語のdisc tumblerは、回る円盤を使う別の錠/ : /“disc tumbler” often means a lock with rotating discs/);
   }
@@ -671,17 +673,22 @@ for (const lang of ['ja', 'en']) {
     assert.match(tool, lang === 'ja' ? /ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“Pressed,” the upright meter by the pick: how hard the ball is pressed/);
     assert.match(tool, lang === 'ja' ? /マゼンタの太い線（白い縁取り）：テンションレンチ/ : /Thick magenta line \(with a white edge\): tension wrench/);
     assert.doesNotMatch(tool, /図の上の「押し当てる量」|above the lock|紫：テンション|Purple: tension/);
-    // The inference is written on the screen, shown with the ball pick.
-    assert.match(tool, lang === 'ja' ? /<p id="tool-ball-note" class="small tool-warning" hidden>[^<]*テンションが強いと、弱く押し当てたかきでは挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。押し当てる量の境目（弱と強）は、教材上の値です。/ : /That heavy tension makes the pinched wafer too stiff to move with a lightly pressed stroke is not from a source but an inference of this model\. Where light pressing turns firm is a teaching value\./);
+    // On the screen, one line for the rules of the model; the inference and the rest in the help.
+    assert.match(tool, lang === 'ja' ? /<p id="tool-note" class="small tool-warning">挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（\?）を見てください。<\/p>/ : /<p id="tool-note" class="small tool-warning">The order of pinching and how the ball pick works are teaching rules of this model\. See the help \(\?\) for more\.<\/p>/);
+    assert.equal((tool.match(/tool-warning/g) || []).length, 1);
+    const help = helpOf(boot(lang).markup());
+    assert.match(help, lang === 'ja' ? /テンションが強いと、弱く押し当てたかきでは挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。押し当てる量の境目（弱と強）は、教材上の値です。テンションの強さは、ボールピックのときだけ働きます/ : /That heavy tension makes the pinched wafer too stiff to move with a lightly pressed stroke is not from a source but an inference of this model\. Where light pressing turns firm is a teaching value\. The force of the tension matters only for the ball pick/);
+    assert.match(help, lang === 'ja' ? /ボールピックの使い方（くわしく）：ボールピックは錠前の外にあります。/ : /Ball pick, step by step: The ball pick starts outside the lock\./);
+    assert.match(help, lang === 'ja' ? /フックピックの使い方（くわしく）：番号の丸を押すと/ : /Hook pick, step by step: Select a numbered circle/);
     // The tip: shown as "Tip", read out as "Pick tip".
     assert.match(tool, lang === 'ja' ? /<span class="facing-label" aria-hidden="true">先<\/span><div id="tool-facing" class="view-switch facing-switch tip-switch" role="radiogroup" aria-label="ピックの先"><button type="button" role="radio" id="tool-facing-up" aria-checked="false" tabindex="-1">上<\/button><button type="button" role="radio" id="tool-facing-down" aria-checked="false" tabindex="-1">下<\/button><\/div>/ : /aria-hidden="true">Tip<\/span><div id="tool-facing"[^>]*aria-label="Pick tip">[\s\S]*>Up<\/button>[\s\S]*>Down<\/button>/);
     assert.match(tool, /<details id="tool-legend"><summary>/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-tension">/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-hint">/);
-    assert.match(tool, lang === 'ja'
-      ? /この模型の挟まれる順は、板の通り道のずれという教材上の値で決めたもので、実際の錠前を測ったものではありません。ディスクタンブラー錠の挟まれ方を詳しく書いた資料は少なく、ここにはピンタンブラー錠からの類推を含みます。/
-      : /not from measuring a real lock\. Few sources describe in detail how the wafers of a wafer lock get pinched, so this includes what is inferred from pin tumbler locks\./);
-    assert.match(tool, lang === 'ja' ? /1・3・5番は下へ、2・4番は上へ動かすと、そろいます。/ : /Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up\./);
+    assert.match(help, lang === 'ja'
+      ? /「道具で開ける」の挟まれる順は、板の通り道のずれという教材上の値で決めたもので、実際の錠前を測ったものではありません。ディスクタンブラー錠の挟まれ方を書いた資料は少なく、この模型にはピンタンブラー錠からの類推を含みます。/
+      : /not from measuring a real lock/);
+    assert.match(tool, lang === 'ja' ? /1・3・5番は下へ、2・4番は上へ動かすとそろいます。/ : /1, 3, and 5 line up when moved down, 2 and 4 when moved up\./);
     assert.equal((tool.match(/role="status"/g) || []).length, 1);
   });
 }
@@ -905,26 +912,24 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   const page = boot('ja', { reduce: true });
   click(page, 'tab-tool');
   const panel = page.elements.get('panel-tool'), hidden = id => page.elements.get(id).hidden;
-  const shown = () => ['tool-facing-row', 'tool-band-wrench', 'tool-strength-row', 'tool-strength-off', 'tool-ball-note', 'tool-meter'].map(hidden);
-  assert.deepEqual([panel.dataset.tool, ...shown()], ['hook', false, true, true, false, true, true]);
+  const shown = () => ['tool-facing-row', 'tool-band-wrench', 'tool-strength-row', 'tool-strength-off', 'tool-meter'].map(hidden);
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['hook', false, true, true, false, true]);
   // The band under the drawing is always there (under 1024px), so the frame keeps one height.
   assert.equal(page.elements.get('tool-stage').dataset.band, 'true');
   // With the hook, tension shows no switch for its force (it changes nothing for the hook).
   tension(page, true);
-  assert.deepEqual(shown(), [false, true, false, true, true, true]);
+  assert.deepEqual(shown(), [false, true, false, true, true]);
   tension(page, false);
   click(page, 'tool-kind-ball');
   // The ball: the band by the wrench is there, but its switch only with tension.
-  assert.deepEqual([panel.dataset.tool, ...shown()], ['ball', true, false, true, false, false, false]);
+  assert.deepEqual([panel.dataset.tool, ...shown()], ['ball', true, false, true, false, false]);
   // The meter by the pick is drawn, empty while nothing is pressed.
   assert.ok(page.drawn.some(d => d.meter && d.press === null));
   assert.equal(page.elements.get('tool-stage').dataset.band, 'true');
   // It starts outside the lock, like the hook.
   assert.deepEqual([panel.dataset.ball, panel.dataset.press, panel.dataset.strength, panel.dataset.force], [-12, '', 'light', 'light']);
-  assert.match(text(page, 'tool-how'), /^ボールピックは錠前の外にあります。ピックを奥（右）へドラッグして差し込みます。差し込むときは押し当てないので、板は動きません。次に、ピックを上（または下）へ押し当ててから、手前（左）へ引くと/);
-  assert.match(text(page, 'tool-how'), /少し押し当てると弱く、大きく押し当てると強くかきます。/);
-  assert.match(text(page, 'tool-how'), /手を離すと、ピックはその位置で止まります。もう一度かくには、また奥へ差し込みます。/);
-  assert.match(text(page, 'tool-how'), /上下の矢印キーで弱く、Shiftキーを押しながら上下の矢印キーで強く、1回かきます/);
+  // How to use it, in two sentences (the keyboard and the rest are in the help).
+  assert.equal(text(page, 'tool-how'), 'ピックを奥（右）へドラッグして差し込み、上か下へ押し当ててから手前（左）へ引くと、ボールが窓の縁をかいて板が動きます。大きく押し当てるほど強くかきます。');
   assert.deepEqual(toolText(page), ['残った板：0/5枚',
     'まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。',
     'ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。']);
@@ -936,7 +941,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.setCount, panel.dataset.ball, panel.dataset.press], [0, -12, '']);
   assert.equal(text(page, 'tool-body'), 'ボールでかきましたが、テンションをかけていないので、板はすべて元に戻りました。上のスイッチでテンションをかけてから、もう一度かいてください。');
   tension(page, true);
-  assert.deepEqual(shown(), [true, false, false, true, false, false]);
+  assert.deepEqual(shown(), [true, false, false, true, false]);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.equal(text(page, 'tool-body'), 'まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
   // Light tension, pressed lightly (the arrow key alone): the pinched wafer lines up.
@@ -1017,8 +1022,7 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   click(page, 'tab-tool');
   click(page, 'tool-kind-ball');
   assert.equal(text(page, 'tool-body'), 'First, apply tension (a force that turns the plug) with the switch above. A magenta tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.');
-  assert.match(text(page, 'tool-how'), /^The ball pick starts outside the lock\. Drag it in \(to the right\) to the back\. It does not press while it goes in, so no wafer moves\./);
-  assert.match(text(page, 'tool-how'), /hold Shift as well to rake once firmly/);
+  assert.equal(text(page, 'tool-how'), 'Drag the pick in (to the right), press it up or down, and draw it toward you (to the left): the ball rakes the edges of the windows and moves the wafers. The harder you press, the more firmly it rakes.');
   tension(page, true);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.equal(text(page, 'tool-body'), 'One of the wafers that do not stay yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');

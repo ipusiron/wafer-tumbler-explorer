@@ -20,7 +20,10 @@ test('the teaching values: the gap, the offsets, the step, and how far the pick 
   assert.deepEqual(core.TOOL_OFFSETS, { a: [0.5, -0.5, 1.0, 0, -1.0], b: [-1.0, 0.5, 0, 1.0, -0.5] });
   assert.equal(core.TOOL_STEP, 0.5);
   assert.deepEqual(core.PICK_RANGE, [-3, 2]);
-  assert.deepEqual(core.TOOL_KINDS, ['hook', 'ball']);
+  assert.deepEqual(core.TOOL_KINDS, ['hook', 'half-diamond', 'ball', 'diamond']);
+  assert.deepEqual(core.TOOL_LIKE, { hook: 'hook', 'half-diamond': 'hook', ball: 'ball', diamond: 'ball' });
+  assert.deepEqual(core.TOOL_KINDS.map(core.toolRakes), [false, false, true, true]);
+  assert.throws(() => core.toolRakes('rake'), RangeError);
   // Every offset leaves the end of its wafer inside the groove at rest.
   for (const offsets of Object.values(core.TOOL_OFFSETS)) for (const o of offsets) assert.ok(Math.abs(o) < core.TOOL_GAP);
 });
@@ -536,4 +539,46 @@ test('the ball pick: taking the tension off lets every wafer go; a new tool take
   assert.equal(JSON.stringify(before), text);
   assert.ok(Object.isFrozen(before.ball));
   assert.equal(JSON.stringify(stroke(ballState(), 'down')), JSON.stringify(stroke(ballState(), 'down')));
+});
+// The half diamond moves as the hook does, and the diamond as the ball pick
+// does: the same actions give the same results (only the name of the tool differs).
+test('the half diamond gives the same results as the hook, and the diamond as the ball pick', () => {
+  const same = (a, b) => { const x = core.sampleTool(a), y = core.sampleTool(b); delete x.tool; delete y.tool; assert.deepEqual(x, y); };
+  for (const [direction, layout] of [['cw', 'a'], ['ccw', 'a'], ['cw', 'b'], ['ccw', 'b']]) {
+    // One wafer at a time: line up, push past the middle, push back, turn the tip over.
+    let h = core.createToolState({ tension: true, direction, layout, tool: 'hook' });
+    let d = core.createToolState({ tension: true, direction, layout, tool: 'half-diamond' });
+    const hookSteps = [
+      s => core.updateTool(s, { type: 'contact', selected: 2, inserted: 1, out: null }),
+      s => core.updateTool(s, { type: 'contact', selected: 2, inserted: 1, out: 1 }),
+      s => core.updateTool(s, { type: 'contact', selected: 2, inserted: 1, out: 0 }),
+      s => core.updateTool(s, { type: 'contact', selected: 2, inserted: 1, out: null }),
+      s => core.updateTool(s, { type: 'face', facing: 'up' }),
+      s => core.updateTool(s, { type: 'contact', selected: 0, inserted: 1, out: -2 }),
+      s => core.updateTool(s, { type: 'contact', selected: 0, inserted: 1, out: null }),
+      s => core.updateTool(s, { type: 'contact', selected: 0, inserted: 1, out: 0 }),
+      s => core.updateTool(s, { type: 'configure', strength: 'heavy' }),
+      s => core.updateTool(s, { type: 'reset' })
+    ];
+    for (const step of hookSteps) { h = step(h); d = step(d); same(h, d); }
+    // Raking: light and firm strokes both ways, heavy tension, the arrow keys.
+    let b = core.createToolState({ tension: true, direction, layout, tool: 'ball' });
+    let m = core.createToolState({ tension: true, direction, layout, tool: 'diamond' });
+    const rakeSteps = [
+      s => core.updateTool(s, { type: 'ball', at: 128, press: null }),
+      s => core.updateTool(s, { type: 'ball', at: 128, press: 'down', force: 'light' }),
+      s => core.updateTool(s, { type: 'ball', at: 40, press: 'down' }),
+      s => core.updateTool(s, { type: 'ball', at: -12, press: null }),
+      s => core.rakeStroke(s, 'up', 'firm'),
+      s => core.rakeStroke(s, 'down'),
+      s => core.updateTool(s, { type: 'configure', strength: 'heavy' }),
+      s => core.rakeStroke(s, 'up'),
+      s => core.rakeStroke(s, 'down', 'firm'),
+      s => core.updateTool(s, { type: 'configure', tension: false })
+    ];
+    for (const step of rakeSteps) { b = step(b); m = step(m); same(b, m); }
+  }
+  // The diamond does not go into one window, and the half diamond does not rake.
+  assert.throws(() => core.updateTool(core.createToolState({ tool: 'diamond' }), { type: 'face', facing: 'up' }), RangeError);
+  assert.throws(() => core.updateTool(core.createToolState({ tool: 'half-diamond' }), { type: 'ball', at: 10, press: null }), RangeError);
 });

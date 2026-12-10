@@ -309,7 +309,21 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.equal(all(outside, 'tension-wrench-side').length, 0);
   assert.equal(all(draw(core.createToolState({ tension: true })), 'tension-wrench-side').length, 1);
   // The pick is one fixed shape for each tool: the hook and the ball.
-  assert.deepEqual(Object.keys(D.PICK_SHAPES), ['hook', 'ball']);
+  assert.deepEqual(Object.keys(D.PICK_SHAPES), ['hook', 'half-diamond', 'ball', 'diamond']);
+  // Each tip is drawn in its own shape, thinner than a window (12 units, 96 pixels).
+  for (const tool of core.TOOL_KINDS) {
+    const svg = draw(core.createToolState({ tension: true, tool }));
+    const shape = svg.querySelector('[data-part="tool"]').attrs;
+    assert.equal(shape['data-shape'], tool);
+    const ys = [...shape.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => Number(m[2]));
+    assert.ok(Math.max(...ys) - Math.min(...ys) < 12 * 8 / 2, tool);
+  }
+  // Front view: the half diamond is a triangle up to its tip, the diamond a rhombus.
+  const front = (st) => { const svg = node('svg'); const model = core.sampleTool(st); D.renderToolFront(svg, { model, lang: 'en', angle: 0, turn: model.turn }); return svg; };
+  const half = front(core.updateTool(core.createToolState({ tension: true, tool: 'half-diamond' }), { type: 'contact', selected: 2, inserted: 1, out: null }));
+  assert.deepEqual([half.querySelector('[data-part="pick-front"]').attrs['data-tool'], half.querySelector('[data-part="pick-front-tip"]').tag], ['half-diamond', 'polygon']);
+  const dia = front(core.updateTool(core.updateTool(core.createToolState({ tension: true, tool: 'diamond' }), { type: 'ball', at: 72, press: null }), { type: 'ball', at: 72, press: 'down' }));
+  assert.deepEqual([dia.querySelector('[data-part="pick-front"]').attrs['data-tool'], dia.querySelector('[data-part="pick-front-tip"]').tag], ['diamond', 'polygon']);
   // The hook takes no keyboard focus itself (the numbered circles do).
   assert.equal(toolOf(state).tabindex, undefined);
 });

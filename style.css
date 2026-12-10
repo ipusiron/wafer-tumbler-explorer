@@ -249,6 +249,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .facing-label{font-size:.875rem;font-weight:700;white-space:nowrap}
 .tool-head .facing-switch{margin-left:0}
 .view-switch button:disabled{opacity:.45;cursor:default}
+#tool-kind{display:grid;grid-template-columns:repeat(2,auto);height:auto;gap:2px;border-radius:12px}#tool-kind button{height:30px;border-radius:10px}#tool-kind button::after{inset:-1px 0}
 @media(min-width:1024px){.view-switch.facing-switch{display:flex}}
 /* By the tools, over or under the drawings (colors as in the drawings,
    white in both themes): by the wrench, the force of the tension (ball pick

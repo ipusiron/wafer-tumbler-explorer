@@ -417,9 +417,17 @@
   // How far the pick can move a wafer: from three steps past the middle
   // (its other end in the other groove) to where its spring holds it.
   const PICK_RANGE = Object.freeze([-(GROOVE - 1), REST]);
-  // The tools: the hook pick (moves one wafer at a time) and the ball pick
-  // (rakes along the wafers).
-  const TOOL_KINDS = Object.freeze(['hook', 'ball']);
+  // The tools: the hook pick and the half diamond (move one wafer at a
+  // time), and the ball pick and the diamond (rake along the wafers). The
+  // half diamond moves as the hook does and the diamond as the ball does:
+  // only the shape of the tip differs (TOOL_LIKE). No new rule for them.
+  const TOOL_KINDS = Object.freeze(['hook', 'half-diamond', 'ball', 'diamond']);
+  const TOOL_LIKE = Object.freeze({ hook: 'hook', 'half-diamond': 'hook', ball: 'ball', diamond: 'ball' });
+  // Whether a tool rakes (as the ball pick) or goes into one window (as the hook).
+  function toolRakes(kind) {
+    if (TOOL_KINDS.indexOf(kind) < 0) throw new RangeError('Unknown tool.');
+    return TOOL_LIKE[kind] === 'ball';
+  }
   const EDGES = Object.freeze(['align', 'back']);
   // Which way the tip of the hook points. It is turned over by hand only.
   const FACINGS = Object.freeze(['down', 'up']);
@@ -662,7 +670,7 @@
       next.ball = restingBall();
       next.force = 'light';
     } else if (action.type === 'ball') {
-      if (next.tool !== 'ball') throw new RangeError('Only the ball pick rakes.');
+      if (!toolRakes(next.tool)) throw new RangeError('Only the ball pick and the diamond rake.');
       const was = next.ball;
       if (Object.hasOwn(action, 'force')) {
         if (FORCES.indexOf(action.force) < 0) throw new RangeError('A stroke is light or firm.');
@@ -682,8 +690,8 @@
         reached.forEach(function (i) { rakeWafer(next, b, i); });
       }
       next.ball = b;
-    } else if ((action.type === 'face' || action.type === 'contact') && next.tool !== 'hook') {
-      throw new RangeError('Only the hook pick is put into one window or turned over.');
+    } else if ((action.type === 'face' || action.type === 'contact') && toolRakes(next.tool)) {
+      throw new RangeError('Only the hook pick and the half diamond are put into one window or turned over.');
     } else if (action.type === 'face') {
       const was = next.contact;
       next.contact = validateToolContact({ selected: was.selected, inserted: was.inserted, out: null, edge: 'align', facing: action.facing });
@@ -819,7 +827,7 @@
     const pose = current.contact;
     const binding = toolBinding(current);
     const sign = current.direction === 'cw' ? 1 : -1;
-    const rake = current.tool === 'ball', ball = current.ball;
+    const rake = toolRakes(current.tool), ball = current.ball;
     const wafers = POSITIONS.map(function (x, i) {
       const side = SIDES[i];
       const held = !rake && pose.inserted === 1 && pose.selected === i && pose.out !== null;
@@ -908,6 +916,8 @@
     TOOL_STEP: TOOL_STEP,
     PICK_RANGE: PICK_RANGE,
     TOOL_KINDS: TOOL_KINDS,
+    TOOL_LIKE: TOOL_LIKE,
+    toolRakes: toolRakes,
     FACINGS: FACINGS,
     BALL_R: BALL_R,
     BALL_RANGE: BALL_RANGE,

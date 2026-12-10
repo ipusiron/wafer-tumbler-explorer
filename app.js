@@ -15,7 +15,9 @@
   // "Open with tools": the tool, and for the ball pick the force of the
   // tension (shown by the wrench once tension is applied). Each: id, name
   // (Japanese, English). How hard the ball presses comes from the drag.
-  const TOOL_CHOICES = [['hook','フック','Hook'],['ball','ボール','Ball']];
+  // Hook and half diamond move one wafer at a time; ball and diamond rake.
+  // Shown two by two (one row for each way of moving).
+  const TOOL_CHOICES = [['hook','フック','Hook'],['half-diamond','ハーフダイヤ','Half diamond'],['ball','ボール','Ball'],['diamond','ダイヤ','Diamond']];
   const STRENGTH = [['light','弱','Light'],['heavy','強','Heavy']];
   // The two kinds of key: id, name (Japanese, English). The reversible key is the default.
   const KINDS = [['reversible','リバーシブルの鍵（裏返しても使える）','Reversible key (works either way up)'],['split','片側ずつ刻んだ鍵','Cut on one edge per wafer']];
@@ -170,7 +172,7 @@
 
   // How to use the pick, under the status: the hook or the ball.
   function toolHow(kind) {
-    if(kind==='ball')return U('ピックを奥（右）へドラッグして差し込み、上か下へ押し当ててから手前（左）へ引くと、ボールが窓の縁をかいて板が動きます。大きく押し当てるほど強くかきます。','Drag the pick in (to the right), press it up or down, and draw it toward you (to the left): the ball rakes the edges of the windows and moves the wafers. The harder you press, the more firmly it rakes.');
+    if(C.toolRakes(kind))return U('ピックを奥（右）へドラッグして差し込み、上か下へ押し当ててから手前（左）へ引くと、ピックの先が窓の縁をかいて板が動きます。大きく押し当てるほど強くかきます。','Drag the pick in (to the right), press it up or down, and draw it toward you (to the left): its tip rakes the edges of the windows and moves the wafers. The harder you press, the more firmly it rakes.');
     return U('番号の丸を押すと、ピックの先がその板の窓に入ります。ピックを上下にドラッグして板を動かし、1・3・5番は下へ、2・4番は上へ動かすとそろいます。','Select a numbered circle to put the tip of the pick into that wafer’s window. Drag the pick up or down to move the wafer: 1, 3, and 5 line up when moved down, 2 and 4 when moved up.');
   }
   // The "Open with tools" tab: a tension wrench and a hook pick.
@@ -191,7 +193,7 @@
             <p class="small">${U('5枚の板の通り道は、それぞれわずかにずれています。テンションをかけると、回す方向へいちばんずれている板の端が、先に溝の側面に当たって挟まれます。回す方向や配置を変えると、挟まれる順が変わります。変えたときは、残っていた板がすべて元に戻ります。','The slots of the five wafers are each a little off. With tension, the end of the wafer that is off furthest in the turning direction touches the side of its groove first and gets pinched. A different turning direction or layout changes the order. When you change either one, every wafer that stayed goes back.')}</p>
           </div></details>
           <details id="tool-legend"${state.open.toolLegend?' open':''}><summary>${U('凡例（色と印）', 'Legend (colors and marks)')}</summary><div class="fold">
-            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="pick">${U('灰色の棒：ピック（フックは先が曲がった形、ボールは先が丸い形）','Gray rod: pick (the hook has a bent tip; the ball pick, a round one)')}</span><span class="wrench">${U('マゼンタの太い線（白い縁取り）：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。柄は横へ出る。正面の図では右へ伸び、板に重なる所は描かず、脚は点線の輪郭だけ。横から見た図では柄は手前へ出るので、分かれ目の丸で示す）','Thick magenta line (with a white edge): tension wrench (two short legs on the upper and lower ends of the keyway; the handle goes sideways: in the front view to the right, not drawn over the wafer, with only a dotted outline of a leg over it; in the side view it comes toward you, shown by the round mark at the joint)')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（上か下。強く押し当てると赤茶）','Small triangle on the shaft: which way the ball presses (up or down; red-brown when pressed firmly)')}</span><span class="press-gauge">${U('ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）','“Pressed,” the upright meter by the pick: how hard the ball is pressed (it grows from the middle the way it is pressed; light from the gray line; past the red-brown line, firm, in red-brown)')}</span><span class="aligned-mark">${U('緑：残った板（正面の図では、外筒の内面に乗った端）','Green: wafer that stays (in the front view, its ends resting on the housing)')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span></div>
+            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="pick">${U('灰色の棒：ピック（フックは先が曲がった形、ハーフダイヤモンドは片側だけの三角の山、ボールは丸、ダイヤモンドは上下対称のひし形）','Gray rod: pick (the hook has a bent tip; the half diamond, a triangle on one side; the ball pick, a round tip; the diamond, a rhombus the same above and below)')}</span><span class="wrench">${U('マゼンタの太い線（白い縁取り）：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。柄は横へ出る。正面の図では右へ伸び、板に重なる所は描かず、脚は点線の輪郭だけ。横から見た図では柄は手前へ出るので、分かれ目の丸で示す）','Thick magenta line (with a white edge): tension wrench (two short legs on the upper and lower ends of the keyway; the handle goes sideways: in the front view to the right, not drawn over the wafer, with only a dotted outline of a leg over it; in the side view it comes toward you, shown by the round mark at the joint)')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（上か下。強く押し当てると赤茶）','Small triangle on the shaft: which way the ball presses (up or down; red-brown when pressed firmly)')}</span><span class="press-gauge">${U('ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）','“Pressed,” the upright meter by the pick: how hard the ball is pressed (it grows from the middle the way it is pressed; light from the gray line; past the red-brown line, firm, in red-brown)')}</span><span class="aligned-mark">${U('緑：残った板（正面の図では、外筒の内面に乗った端）','Green: wafer that stays (in the front view, its ends resting on the housing)')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span></div>
             <p class="small">${U('正面からの図では、テンションをかけたときだけ、板の通り道のずれ（挟まれる順を決める、加工のわずかなばらつき）と内筒の回りを大げさに描きます。テンションがなければ、板はまっすぐです。右下の「拡大」は、板の端と溝の所を大きくした図です。','With tension, the front view draws the slot offset of the wafer (a slight difference in making that sets the order of pinching) and the turn of the plug much larger than they are. Without tension, each wafer is drawn straight. The “Zoom” box at the lower right shows the end of the wafer and its groove enlarged.')}</p>
           </div></details>
           <p id="tool-note" class="small tool-warning">${U('挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（?）を見てください。','The order of pinching and how the ball pick works are teaching rules of this model. See the help (?) for more.')}</p>
@@ -401,7 +403,7 @@
     if(t.lastSet!==selected)t.lastSet=null;
     setToolMech(C.updateTool(t.mech,{type:'contact',selected,inserted,out,edge:edge||'align'}));
   }
-  const balled=()=>state.tool.mech.tool==='ball';
+  const balled=()=>C.toolRakes(state.tool.mech.tool);
   // Move the ball pick: where its middle is, which edges it presses, and how
   // hard (light or firm; left out while it does not press).
   function moveBall(at,press,force) {
@@ -601,7 +603,7 @@
     pause();
     // The tool chosen stays; everything else starts over.
     const t=state.tool,selected=toolContact().selected;
-    t.mech=balled()?C.createToolState({tool:'ball'}):C.updateTool(C.createToolState(),{type:'contact',selected,inserted:0,out:null});
+    t.mech=balled()?C.createToolState({tool:t.mech.tool}):C.updateTool(C.createToolState({tool:t.mech.tool}),{type:'contact',selected,inserted:0,out:null});
     Object.assign(t,{angle:0,view:'side',order:[],lastSet:null,note:''});autoToolFront=false;
     render();
   }
@@ -1050,7 +1052,7 @@
         aha:U('回す方向や配置を変えると、挟まれる順が変わります。下の「挟まれる順」の欄で試せます。','A different turning direction or layout changes the order of pinching. Try it under “Order of pinching” below.')};
       if(t.note==='released')return {tone:'',title,
         body:U('テンションを抜いたので、残っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。','The tension is off, so springs have pushed every wafer that stayed back into its groove. Apply tension again and start over.'),aha:none};
-      if(model.tool==='ball')return ballLoose(model,none);
+      if(C.toolRakes(model.tool))return ballLoose(model,none);
       if(t.note==='dropped')return {tone:'',title,
         body:U('ピックを離すと、板はばねに押されて元の溝に戻りました。上のスイッチでテンションをかけてから、もう一度動かしてください。','When the pick let go, the spring pushed the wafer back into its groove. Apply tension with the switch above, then move it again.'),aha:none};
       if(held&&w.out!==C.REST)return {tone:'',title,
@@ -1062,7 +1064,7 @@
         aha:none||U('1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。','Wafers 1, 3, and 5 stick out into the upper groove, so they line up when moved down; 2 and 4 stick out into the lower groove, so they line up when moved up.')};
     }
     const b=model.bindingIndex;
-    if(model.tool==='ball')return ballStatus(model);
+    if(C.toolRakes(model.tool))return ballStatus(model);
     if(model.oversetIndex!==null){
       const o=model.oversetIndex,ow=model.wafers[o];
       if(held&&chosen===o&&c.edge==='back'&&c.out>ow.out-1e-9)return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
@@ -1124,6 +1126,13 @@
       body:U('まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。','First, apply tension (a force that turns the plug) with the switch above. A magenta tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.'),
       aha:none||U('ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。','The ball is the same above and below, so unlike the hook it rakes both the upper and the lower edges without being turned over.')};
   }
+  // The status texts are written for the hook and the ball pick; the half
+  // diamond and the diamond move the same, so only the name changes.
+  function renamed(status,kind){
+    const swap=kind==='diamond'?[[/ボール/g,'ダイヤモンド'],[/\bball\b/g,'diamond'],[/\bBall\b/g,'Diamond']]:kind==='half-diamond'?[[/フック/g,'ハーフダイヤモンド'],[/\bhook\b/g,'half diamond'],[/\bHook\b/g,'Half diamond']]:[];
+    const fix=text=>swap.reduce((t,[from,to])=>t.replace(from,to),text||'');
+    return Object.assign({},status,{title:fix(status.title),body:fix(status.body),aha:status.aha?fix(status.aha):status.aha});
+  }
   // The ball pick with tension: title, body, and "aha".
   function ballStatus(model) {
     const t=state.tool,hint=t.hint,w=ballWords(),b=model.ball,r=b.result,bind=model.bindingIndex;
@@ -1165,7 +1174,7 @@
     const t=state.tool,model=toolModel(),turning=t.angle>0,moving=Boolean(t.moving);
     const focused=$('tool-side').contains(document.activeElement)?document.activeElement.closest('[data-tool-wafer]'):null;
     // How hard the ball is pressed, while it is dragged (steps of the drag).
-    const press=toolDrag&&toolDrag.ball&&model.tool==='ball'&&model.ball.press?toolDrag.amount:null;
+    const press=toolDrag&&toolDrag.ball&&C.toolRakes(model.tool)&&model.ball.press?toolDrag.amount:null;
     const draw={model,lang:state.lang,hint:t.hint,angle:t.angle,turn:toolTurn(model),tool:model.tool,crop:!wide.matches,tall:small.matches,tight:narrow.matches,press};
     D.renderToolSide($('tool-side'),draw);D.renderToolFront($('tool-front'),draw);
     if(focused&&(wide.matches||t.view==='side')){const again=$('tool-side').querySelector(`[data-tool-wafer="${focused.dataset.toolWafer}"]`);if(again)again.focus({preventScroll:true});}
@@ -1180,7 +1189,7 @@
     // model the force of the tension changes nothing for it.
     const radios=(list,prefix,value)=>list.forEach(([id])=>{const b=$(prefix+id);b.setAttribute('aria-checked',String(value===id));b.tabIndex=value===id?0:-1;b.disabled=turning||moving;});
     radios(FACING,'tool-facing-',model.contact.facing);radios(TOOL_CHOICES,'tool-kind-',model.tool);radios(STRENGTH,'tool-strength-',model.strength);
-    const ballMode=model.tool==='ball';
+    const ballMode=C.toolRakes(model.tool);
     // By the pick: the tip of the hook, or how hard the ball is pressed.
     $('tool-facing-row').hidden=ballMode;$('tool-meter').hidden=!ballMode;
     if(ballMode)D.renderPressMeter($('tool-meter-svg'),{model,press});
@@ -1189,7 +1198,7 @@
     setText('tool-how',toolHow(model.tool));
     $('tool-direction').value=model.direction;$('tool-layout').value=model.layout;
     $('tool-direction').disabled=turning||moving;$('tool-layout').disabled=turning||moving;
-    const status=toolStatus(model);
+    const status=renamed(toolStatus(model),model.tool);
     $('tool-status').setAttribute('aria-live',moving||toolDrag?'off':'polite');
     setText('tool-title',status.title);setText('tool-body',status.body);setRich('tool-aha-text',status.aha);$('tool-aha').hidden=!status.aha;
     $('tool-status').classList.toggle('warn',status.tone==='warn');$('tool-status').classList.toggle('open',status.tone==='open');

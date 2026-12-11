@@ -395,7 +395,7 @@ test('the count says its numbers are worked out, not taken from a product', () =
     // On the screen: the rule in one sentence, with the patent; in the help, the example and why.
     assert.equal((panel.match(/US5265455A/g) || []).length, 1);
     assert.match(panel, lang === 'ja' ? /<p class="small">特許US5265455Aの例に合わせ、残る幅が刃の幅の半分（5\.5）以下の鍵を危険とする模型の基準です。<\/p>/ : /<p class="small">A rule of this model, fitted to the example of patent US5265455A: a key that leaves half the blade width \(5\.5\) or less is risky\.<\/p>/);
-    assert.match(help, lang === 'ja' ? /プレートタンブラー錠のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a plate tumbler lock \(US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart/);
+    assert.match(help, lang === 'ja' ? /ディスクタンブラー錠（特許の中ではプレートタンブラー錠と呼んでいる）のリバーシブルの鍵の特許（US5265455A）は、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つとしています（回す力で折れないため）。/ : /a patent for a reversible key of a wafer tumbler lock \(the patent calls it a plate tumbler lock; US5265455A\) keeps the cuts on the upper and lower edges more than 4 mm apart/);
     assert.match(help, lang === 'ja' ? /強さをいちばん細い所の幅だけで見ます。材質・厚み・回す力は扱いません。目盛りは模型のもので、実寸ではありません。どの幅なら折れないかは模型からは決まらないので、ここでは上の特許の例（幅約8mmの鍵で、上下の刻みの間を4mmより大きく保つ）に合わせて、残る刃の幅が刃の幅の半分（5\.5）以下になる鍵を、折れるおそれのある鍵（危険な鍵）とします。実在の規格ではなく、この例に合わせた模型の基準です。/ : /The model cannot say what width is enough not to break, so here it follows the patent example above[^<]*not a real standard but a rule of this model fitted to that example\./);
     // The longer notes are in the help, not on the screen: more steps only add
     // risky deep ones; the shallow heights 6 - k to 5 are a rule of the model;

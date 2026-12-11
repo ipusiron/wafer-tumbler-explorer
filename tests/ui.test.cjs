@@ -1226,11 +1226,17 @@ test('tools, half diamond: one wafer at a time as the hook, and raking on the si
   // Toward its flat back (up), it presses nothing, and the status says so.
   rakeKey(page, 'ArrowUp');
   assert.equal(panel.dataset.setCount, 1);
-  assert.match(text(page, 'tool-body'), /^ハーフダイヤモンドの山は下を向いているので、平らな背の側（上の縁）はかけません。/);
+  assert.equal(text(page, 'tool-body'), '先（山）が下を向いているので、上の縁はかけません。「先：上｜下」で上に切り替えてください。');
+  // It stays until the right move: again toward the back, the same words.
+  rakeKey(page, 'ArrowUp');
+  assert.match(text(page, 'tool-body'), /^先（山）が下を向いているので/);
   // Turned over (up), the up arrow rakes the upper edges: wafer 1, pinched next, needs the lower ones.
   page.listeners.get('tool-facing-up:click')({ target: { closest() { return null; } } });
+  assert.doesNotMatch(text(page, 'tool-body'), /^先（山）が/);
   rakeKey(page, 'ArrowUp');
   assert.equal(panel.dataset.result, 'wrong 1');
+  // The words say to turn the tip over (not just to rake up and down in turn).
+  assert.equal(text(page, 'tool-body'), 'このかきでは、そろった板はありませんでした。いま挟まれている板は、反対の縁をかくと動く板です。「先：上｜下」を切り替えて、反対の縁をかいてみてください。');
   assert.equal(page.elements.get('tool-aha-text').textContent, 'ハーフダイヤモンドは山の向いた側の縁だけをかきます。反対の縁は「先」を切り替えてかきます。');
   page.listeners.get('tool-facing-down:click')({ target: { closest() { return null; } } });
   rakeKey(page, 'ArrowDown');
@@ -1238,6 +1244,10 @@ test('tools, half diamond: one wafer at a time as the hook, and raking on the si
   // A numbered circle puts it into one window, as the hook.
   page.listeners.get('tool-side:click')({ target: waferTarget(3) });
   assert.deepEqual([panel.dataset.raking, panel.dataset.pick], [false, 4]);
+  // In one window its back pushes a wafer, as the hook's does; the note says raking is another matter.
+  keyWafer(page, 1, 'ArrowUp');
+  assert.equal(panel.dataset.push, 'back');
+  assert.equal(page.elements.get('tool-aha-text').textContent, '窓に入れて1枚ずつ動かすときは、フックと同じく背でも板を押せます。かくときは、山の向いた側の縁しかかけません。');
 });
 
 test('tools: the switch "Show wrench" in the front view, on at first and not saved', () => {

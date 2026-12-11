@@ -433,7 +433,9 @@
   // Move the ball pick: where its middle is, which edges it presses, and how
   // hard (light or firm; left out while it does not press).
   function moveBall(at,press,force) {
-    state.tool.note='';
+    // Pressed toward the flat back of the half diamond, the status says so
+    // until it is pressed the right way (or turned over, or another tool).
+    state.tool.note=state.tool.note==='backside'&&(press===null||backSide(press))?'backside':'';
     setToolMech(C.updateTool(state.tool.mech,force?{type:'ball',at,press,force}:{type:'ball',at,press}));
   }
   // Let go of the ball: it stops pressing and stays where it is.
@@ -628,6 +630,7 @@
     const before=toolModel();
     restPick();
     setToolMech(C.updateTool(state.tool.mech,{type:'configure',...settings}));
+    if(state.tool.note==='backside')state.tool.note='';
     // Tension off, another tool, direction, or variation: the marks of the
     // wafers tried go (the force of the tension keeps them).
     if(['tension','tool','direction','layout'].some(k=>Object.hasOwn(settings,k)))state.tool.checked=[];
@@ -640,6 +643,7 @@
     if(toolLocked()||balled()||toolContact().facing===facing)return;
     pause();restPick();
     setToolMech(C.updateTool(state.tool.mech,{type:'face',facing}));
+    state.tool.note='';
     render();
   }
   function resetTool() {
@@ -1264,8 +1268,9 @@
   const peakOnly=()=>U('ハーフダイヤモンドは山の向いた側の縁だけをかきます。反対の縁は「先」を切り替えてかきます。','The half diamond rakes only the edges on the side of its peak. Turn the tip over to rake the other edges.');
   function backSideStatus(model,title) {
     const up=model.contact.facing==='up';
-    return {tone:'',title,
-      body:U(`ハーフダイヤモンドの山は${up?'上':'下'}を向いているので、平らな背の側（${up?'下':'上'}の縁）はかけません。${up?'下':'上'}の縁をかくには、「先」を切り替えてください。`,`The peak of the half diamond points ${up?'up':'down'}, so its flat back cannot rake the ${up?'lower':'upper'} edges. Turn the tip over to rake them.`),aha:''};
+    return {tone:'warn',title,
+      body:U(`先（山）が${up?'上':'下'}を向いているので、${up?'下':'上'}の縁はかけません。「先：上｜下」で${up?'下':'上'}に切り替えてください。`,`The tip (the peak) points ${up?'up':'down'}, so it cannot rake the ${up?'lower':'upper'} edges. Switch “Tip” to ${up?'Down':'Up'}.`),
+      aha:U('ハーフダイヤモンドの平らな背の側は、縁に当たらずに通りすぎます。','The flat back of the half diamond slides past the edges without pressing them.')};
   }
   function ballLoose(model,none) {
     const w=ballWords(),b=model.ball,title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
@@ -1317,10 +1322,12 @@
     if(b.press)return {tone:'',title,
       body:w.doing(b.press,model.force)+U(`${w.moved(b.press)}は、ボールの所で真ん中${model.force==='firm'?'を越えて':'へ'}動き、通りすぎると戻ります。`,` ${w.moved(b.press).charAt(0).toUpperCase()+w.moved(b.press).slice(1)} move ${model.force==='firm'?'past':'toward'} the middle where the ball is, and go back once it has passed.`)+next,aha:''};
     if(r&&r.kind==='wrong'){
-      const i=r.index,way=C.middleWay(i),pressed=way==='up'?'down':'up';
+      const i=r.index,way=C.middleWay(i),pressed=way==='up'?'down':'up',half=model.tool==='half-diamond';
       return {tone:'',title,
-        body:hint?U(`いま挟まれている${w.num(i)}は${way==='up'?'上へ':'下へ'}動かす板なので、窓の${w.edges(pressed)}をかいても動きませんでした。今度は${w.edges(way)}をかいてください。`,`The pinched one, ${w.num(i)}, lines up when moved ${way}, so raking the ${w.edges(pressed)} did not move it. Rake the ${w.edges(way)} next.`)
-          :U('このかきでは、そろった板はありませんでした。いま挟まれている板は、反対の縁をかくと動く板です。上と下を交互にかいてみてください。','No wafer lined up with this stroke. The pinched wafer is one that the other edges move. Try raking up and down in turn.'),
+        body:hint?U(`いま挟まれている${w.num(i)}は${way==='up'?'上へ':'下へ'}動かす板なので、窓の${w.edges(pressed)}をかいても動きませんでした。`,`The pinched one, ${w.num(i)}, lines up when moved ${way}, so raking the ${w.edges(pressed)} did not move it.`)+
+            (half?U(`「先：上｜下」で${way==='up'?'上':'下'}に切り替えて、${w.edges(way)}をかいてください。`,` Switch “Tip” to ${way==='up'?'Up':'Down'} and rake the ${w.edges(way)}.`):U(`今度は${w.edges(way)}をかいてください。`,` Rake the ${w.edges(way)} next.`))
+          :U('このかきでは、そろった板はありませんでした。いま挟まれている板は、反対の縁をかくと動く板です。','No wafer lined up with this stroke. The pinched wafer is one that the other edges move.')+
+            (half?U('「先：上｜下」を切り替えて、反対の縁をかいてみてください。',' Switch “Tip” and rake the other edges.'):U('上と下を交互にかいてみてください。',' Try raking up and down in turn.')),
         aha:model.tool==='half-diamond'?peakOnly():U('上の溝へ出る板と下の溝へ出る板は、かく向きが逆です。上と下を交互にかく意味は、ここにあります。','Wafers in the upper groove and in the lower groove need strokes the opposite way. That is why raking up and down in turn helps.')};
     }
     return {tone:'',title,
@@ -1358,7 +1365,11 @@
     setText('tool-how',toolHow(model.tool));
     $('tool-direction').value=model.direction;$('tool-layout').value=model.layout;
     $('tool-direction').disabled=turning||moving;$('tool-layout').disabled=turning||moving;
-    const status=renamed(toolStatus(model),model.tool);
+    let status=renamed(toolStatus(model),model.tool);
+    // The half diamond in one window pushes with its back as the hook does;
+    // raking, only its peak does. Said when its back pushes a wafer.
+    if(model.tool==='half-diamond'&&!model.raking&&model.contact.part==='back'&&model.contact.out!==null&&!status.aha)
+      status=Object.assign({},status,{aha:U('窓に入れて1枚ずつ動かすときは、フックと同じく背でも板を押せます。かくときは、山の向いた側の縁しかかけません。','In one window it pushes a wafer with its back too, as the hook does. Raking, it rakes only the edges on the side of its peak.')});
     $('tool-status').setAttribute('aria-live',moving||toolDrag?'off':'polite');
     setText('tool-title',status.title);setText('tool-body',status.body);setRich('tool-aha-text',status.aha);$('tool-aha').hidden=!status.aha;
     $('tool-status').classList.toggle('warn',status.tone==='warn');$('tool-status').classList.toggle('open',status.tone==='open');

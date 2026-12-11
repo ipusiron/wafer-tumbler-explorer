@@ -895,6 +895,9 @@
   // with "Turn the plug" (degrees); state.hint: mark the pinched wafer;
   // state.press: how hard the ball is pressed while it is dragged (steps of
   // the drag; null when not known, as with the arrow keys).
+  // The small scale by the pick (narrow screens): drawing units a step of
+  // the drag, and how many steps it shows.
+  const NEAR_STEP = 13, NEAR_MAX = 4;
   function renderToolSide(svg, state) {
     const c = core(), m = state.model, en = state.lang === 'en';
     const previous = svg.querySelector('[data-part="tool-assembly"]');
@@ -1037,6 +1040,23 @@
     // The name of the wrench: just below and left of the joint (the end of
     // the handle). Drawn after the pick, in a white halo, so that it stays
     // readable when the pick goes under it (deep in the lock and low).
+    // On narrow screens the meter is in the band under the drawing, away
+    // from the pick: while the ball is dragged pressed, a small scale of the
+    // same meter goes with the pick, behind its arrow, over the wafers. It
+    // grows from the shaft the way the ball is pressed, NEAR_STEP a step: a
+    // gray line at 1 step (light) and a red-brown one at 3 (firm), as on
+    // the meter.
+    const amount = cropped && pressed && Number.isFinite(state.press) ? Math.min(Math.max(state.press, 0), NEAR_MAX) : null;
+    if (amount !== null) {
+      const g = el(svg, 'g', { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'press-near', 'data-amount': n(amount), 'data-press': ball.press, 'pointer-events': 'none', 'aria-hidden': 'true' });
+      const nx = -98, nw = 12, grown = amount * NEAR_STEP;
+      el(g, 'rect', { x: nx - 3, y: n(shaftY - NEAR_MAX * NEAR_STEP - 3), width: nw + 6, height: n(2 * NEAR_MAX * NEAR_STEP + 6), rx: 3, fill: '#ffffff', stroke: C.toolEdge, 'stroke-width': 1.5 });
+      el(g, 'rect', { x: nx, y: n(pressed < 0 ? shaftY - grown : shaftY), width: nw, height: n(grown), fill: m.force === 'firm' ? C.blocked : C.tool, 'data-part': 'press-near-fill' });
+      [['light', 1, '#8a9ba3'], ['firm', 3, C.blocked]].forEach(function (mark) {
+        const y = n(shaftY + pressed * mark[1] * NEAR_STEP);
+        line(g, nx - 3, y, nx + nw + 3, y, { stroke: mark[2], 'stroke-width': 2.5, 'data-part': 'press-near-' + mark[0] });
+      });
+    }
     if (m.tension) text(svg, n(X(0) - WRENCH_APEX_OUT - 6), n(Y(WRENCH_APEX) + 36), en ? 'Wrench' : 'レンチ', Object.assign({ 'text-anchor': 'end', fill: C.wrench, 'font-weight': 700, stroke: C.wrenchCase, 'stroke-width': 5, 'stroke-linejoin': 'round', 'paint-order': 'stroke', 'data-part': 'tension-label' }, label));
     if (rotated) beforeTurnNote(svg, cropped, en);
   }

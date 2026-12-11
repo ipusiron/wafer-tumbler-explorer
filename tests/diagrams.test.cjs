@@ -742,3 +742,23 @@ test('the tools side view: a gray check on the circle of a wafer tried and not p
   D.renderToolSide(plain, { model: core.sampleTool(state), lang: 'en', angle: 0, crop: true });
   assert.equal(all(plain, 'wafer-number-tried').length, 0);
 });
+test('the tools side view: on narrow screens, a small scale of how hard the ball is pressed goes with the pick while it is dragged pressed', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  let s = core.createToolState({ tension: true, tool: 'ball' });
+  s = core.updateTool(s, { type: 'ball', at: 100, press: null });
+  s = core.updateTool(s, { type: 'ball', at: 100, press: 'up', force: 'light' });
+  const draw = extra => { const svg = node('svg'); D.renderToolSide(svg, Object.assign({ model: core.sampleTool(s), lang: 'ja', angle: 0 }, extra)); return svg; };
+  const near = draw({ crop: true, press: 2 });
+  const g = all(near, 'press-near');
+  assert.equal(g.length, 1);
+  assert.deepEqual([g[0].attrs['data-amount'], g[0].attrs['data-press']], ['2', 'up']);
+  // Pressed up, it grows up from the shaft: 2 steps of 13.
+  const fill = all(near, 'press-near-fill')[0].attrs;
+  assert.deepEqual([fill.height, fill.y, fill.fill], ['26', '-26', '#5d6b7e']);
+  // The lines for light and firm are above the shaft, 1 and 3 steps away.
+  assert.deepEqual([all(near, 'press-near-light')[0].attrs.y1, all(near, 'press-near-firm')[0].attrs.y1], ['-13', '-39']);
+  // Wide screens have the meter beside the pick; with the arrow keys (no amount) there is none either.
+  assert.equal(all(draw({ crop: false, press: 2 }), 'press-near').length, 0);
+  assert.equal(all(draw({ crop: true, press: null }), 'press-near').length, 0);
+});

@@ -164,6 +164,10 @@ test('Learn and Quiz: the writing rules', () => {
   assert.doesNotMatch(help.ja + help.en, /組ごとに|for each pair/);
   // Card 27 says why the heights 3, 4, and 5 are the ones that are not risky.
   assert.match(ja, /高さhを刻むと残る幅はh＋h目盛り[^。]*高さ2では4目盛りと刃の幅の半分（5\.5目盛り）以下で危険、高さ3なら6目盛り/);
+  // ...and shows where its numbers come from: powers in the table, and the heights used with k steps.
+  assert.match(ja, /4⁵＝1,024\s*1,024−243＝781\s*3⁵＝243/);
+  assert.match(ja, /段の数がkのとき、この模型は浅いほうから高さ6−k〜5を使います/);
+  assert.match(textOf(T.learning('en')), /4⁵ = 1,024\s*1,024 − 243 = 781\s*3⁵ = 243/);
   assert.match(textOf(T.learning('en')), /cutting height h leaves h \+ h marks: height 2 leaves 4 marks, half the blade \(5\.5 marks\) or less, so it is risky, while height 3 leaves 6/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));

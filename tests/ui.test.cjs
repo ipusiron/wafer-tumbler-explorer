@@ -747,8 +747,13 @@ for (const lang of ['ja', 'en']) {
     assert.match(tool, lang === 'ja' ? /<span class="facing-label" id="tool-kind-label">道具<\/span><div id="tool-kind" class="view-switch facing-switch" role="radiogroup" aria-labelledby="tool-kind-label"><button type="button" role="radio" id="tool-kind-hook" aria-checked="false" tabindex="-1">フック<\/button><button type="button" role="radio" id="tool-kind-half-diamond" aria-checked="false" tabindex="-1">ハーフダイヤ<\/button><button type="button" role="radio" id="tool-kind-ball" aria-checked="false" tabindex="-1">ボール<\/button><button type="button" role="radio" id="tool-kind-diamond" aria-checked="false" tabindex="-1">ダイヤ<\/button>/ : />Hook<\/button>[\s\S]*>Half diamond<\/button>[\s\S]*>Ball<\/button>[\s\S]*>Diamond<\/button>/);
     assert.match(tool, lang === 'ja' ? /id="tool-strength-label">テンションの強さ<\/span>[\s\S]*>弱<\/button>[\s\S]*>強<\/button>/ : /id="tool-strength-label">Tension<\/span>[\s\S]*>Light<\/button>[\s\S]*>Heavy<\/button>/);
     assert.match(tool, lang === 'ja' ? /<p id="tool-strength-off" class="tool-band-note">テンションをかけると、強さを選べます。<\/p>/ : /<p id="tool-strength-off" class="tool-band-note">Apply tension to choose its force\.<\/p>/);
-    assert.match(tool, lang === 'ja' ? /ピックのそばの縦のメーター「押し当てる強さ」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“How hard,” the upright meter by the pick: how hard the ball is pressed/);
-    assert.match(tool, lang === 'ja' ? /マゼンタ：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。正面の図では、脚が鍵穴の外で1点に寄って「＞」の形になり/ : /Magenta: tension wrench \(two short legs hook on the upper and lower ends of the keyway\. In the front view the legs meet in one point outside the keyway, like “>”/);
+    assert.match(tool, lang === 'ja' ? /縦のメーター「押し当てる強さ」：灰色の線から弱、赤茶の線を越えると強/ : /Upright “How hard” meter: light from the gray line, firm past the red-brown line/);
+    assert.match(tool, lang === 'ja' ? /マゼンタ：テンションレンチ（正面の図では「＞」、反時計回りは「＜」）/ : /Magenta: tension wrench \(“>” in the front view, “<” for counterclockwise\)/);
+    // The legend: the colors of the wafers and the marks first, then the
+    // tools, each short (the shapes in full are in the help).
+    const legend = tool.slice(tool.indexOf('<div class="legend">'), tool.indexOf('</div>', tool.indexOf('<div class="legend">')));
+    assert.deepEqual([...legend.matchAll(/<span class="([a-z-]+)">/g)].map(m => m[1]), ['up', 'down', 'aligned-mark', 'shear', 'binding-mark', 'blocked-mark', 'pick', 'wrench', 'press-mark', 'press-gauge']);
+    for (const m of legend.matchAll(/<span class="[a-z-]+">([^<]*)<\/span>/g)) assert.ok(m[1].length <= (lang === 'ja' ? 70 : 120), m[1]);
     assert.doesNotMatch(tool, /図の上の「押し当てる強さ」|above the lock|紫：テンション|Purple: tension/);
     // On the screen, one line for the rules of the model; the inference and the rest in the help.
     assert.match(tool, lang === 'ja' ? /<p id="tool-note" class="small tool-warning">挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（\?）を見てください。<\/p>/ : /<p id="tool-note" class="small tool-warning">The order of pinching and how the ball pick works are teaching rules of this model\. See the help \(\?\) for more\.<\/p>/);

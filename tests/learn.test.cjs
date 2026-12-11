@@ -162,6 +162,9 @@ test('Learn and Quiz: the writing rules', () => {
   assert.match(help.ja, /道具で開ける：[^。]*4つのピック[^。]*。\s*フックは[^。]*ボールとダイヤモンドは[^。]*ハーフダイヤモンドはその両方/);
   assert.match(help.en, /Open with tools: [^.]*four picks[^.]*\.\s*The hook[^.]*ball pick and the diamond[^.]*half diamond does both/);
   assert.doesNotMatch(help.ja + help.en, /組ごとに|for each pair/);
+  // Card 27 says why the heights 3, 4, and 5 are the ones that are not risky.
+  assert.match(ja, /高さhを刻むと残る幅はh＋h目盛り[^。]*高さ2では4目盛りと刃の幅の半分（5\.5目盛り）以下で危険、高さ3なら6目盛り/);
+  assert.match(textOf(T.learning('en')), /cutting height h leaves h \+ h marks: height 2 leaves 4 marks, half the blade \(5\.5 marks\) or less, so it is risky, while height 3 leaves 6/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);

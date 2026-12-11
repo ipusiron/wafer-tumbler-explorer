@@ -151,6 +151,8 @@ test('Learn and Quiz: the writing rules', () => {
   assert.doesNotMatch(shown, /人型|人の字|L型|[Tt]wo-pronged|shaped like 人/);
   assert.match(ja, /ピンテンション（先がL字の1本のテンションレンチ）/);
   assert.match(ja, /ダブルサイドテンション（二股テンション）/);
+  // Hard words are explained where they first appear.
+  for (const re of [/推論（資料にはなく、作りから考えたこと）/, /類推（ピンタンブラー錠で言えることが、たぶん同じだろうと考えたこと）/, /公差：作るときに許す、わずかな寸法の違い/, /侵入盗（家や店に入って物を盗む犯罪）/, /公布（できた法律を広く知らせること）/, /食い違います（合いません）/]) assert.match(ja, re);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);

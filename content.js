@@ -70,7 +70,7 @@
       ['テンションと|挟まれる板', 'pinched',
         ['テンションレンチで内筒に回す力（テンション）をかけると、溝に出ている板の端が溝の側面に押し付けられます。これを「挟まれる」と呼び、挟まれるのは一度に1枚だけです。テンションをかけていないと、どの板も挟まれず、そろえた板もピックを離せばばねで戻ります。'],
         'テンションをかけた3番の板を正面から見た図。板の端が溝の側面に当たり、赤茶の矢印が付いている', null,
-        '板の端が溝の側面で挟まれる、という描き方はこの模型の考え方で、ピンタンブラー錠の資料からの類推を含みます。'],
+        '板の端が溝の側面で挟まれる、という描き方はこの模型の考え方で、ピンタンブラー錠の資料からの類推（ピンタンブラー錠で言えることが、たぶん同じだろうと考えたこと）を含みます。'],
       ['挟まれる順が|生まれる理由', 'offsets',
         ['板は、内筒の溝の中で少しすき間をもって動きます。', '板の幅や溝の位置には加工のわずかなばらつきがあるので、テンションをかけると、どれか1枚が先に外筒の溝の側面に当たって挟まれます。', '安い錠前ほどすき間が大きく、すき間を小さくしてピッキングに強くした日本の錠前の特許もあります。'],
         '5枚の板を正面から並べた図。板ごとに傾きの向きと大きさが違い、時計回りにいちばんずれた3番が最初に挟まれる', null,
@@ -117,7 +117,7 @@
         ['テンションは、内筒を回したい向きにかけます。開けるなら解錠方向、閉めるなら施錠方向なので、閉まった錠前を開けるときと、開いた錠前を閉めるときでは、回す向きが逆になります。', '解錠方向は錠前ごとに決まっていて、扉の勝手（右開きか左開きか）や、デッドボルトと鍵穴の位置で変わります。「道具で開ける」の「回す方向」は、この向きを選ぶものです。'],
         '', ['', ['したいこと', '回す向き'], [['閉まった錠前を開ける', '解錠方向'], ['開いた錠前を閉める', '施錠方向（解錠方向の逆）']]], ''],
       ['テンションの強さと|押し当てる強さ', '',
-        ['この模型のボールピックでは、テンションの強さと押し当てる強さの組み合わせで結果が変わります。資料では、テンションは軽くかけて少しずつ強くする、と書くものが多い一方、ディスクタンブラー錠では中くらいから強めと書く資料もあり、食い違います。テンションが強いと板が固くて動かない、というのは資料ではなくこの模型の推論です。'],
+        ['この模型のボールピックでは、テンションの強さと押し当てる強さの組み合わせで結果が変わります。資料では、テンションは軽くかけて少しずつ強くする、と書くものが多い一方、ディスクタンブラー錠では中くらいから強めと書く資料もあり、資料どうしで言うことが食い違います（合いません）。テンションが強いと板が固くて動かない、というのは資料ではなくこの模型の推論です。'],
         '', ['', ['テンション', '弱く押し当てる', '強く押し当てる'], [['弱', '挟まれた板がそろう', '引き込みすぎる'], ['強', '固くて動かない（推論）', '引き込みすぎる']]], ''],
       ['鍵違いの|数え方', 'count',
         ['鍵山が1か所でも違えば、別の鍵が要る錠前になります。この違いを鍵違いと呼びます。1か所の選び方を板の枚数だけ掛けると鍵違い数になり、この模型は1か所5段・5枚なので、5×5×5×5×5＝3,125通りです。'],
@@ -126,7 +126,7 @@
         ['板を上下どちらの向きにも入れられると、1か所の選び方が2倍になります。板を逆さに入れて鍵違いを増やす方法は、1960年代の米国特許にも書かれています。ただし、この模型のリバーシブルの鍵は上下の縁に同じ鍵山があるので、向きの違いを区別できず、鍵違いは増えません。'],
         '', ['', ['鍵（板は上下どちらにも入れられる）', '1か所の選び方', '5枚で'], [['片側ずつ刻んだ鍵', '出る側2通り×5段＝10通り', '100,000通り'], ['リバーシブルの鍵', '5通り（出る側を区別できない）', '3,125通り']]], ''],
       ['売っている|鍵違いの数', '',
-        ['カタログにある鍵違いの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。板と溝にはゆとり（公差）があり、似た鍵で開くことがあるので、メーカーは2段以上離した番号を使うことがあります。売る数は枚数だけでは決まらず、メーカーが選びます。'],
+        ['カタログにある鍵違いの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。板と溝にはゆとり（公差：作るときに許す、わずかな寸法の違い）があり、似た鍵で開くことがあるので、メーカーは2段以上離した番号を使うことがあります。売る数は枚数だけでは決まらず、メーカーが選びます。'],
         '', ['', ['製品（カタログ）', '板の枚数', '鍵違いの数'], [['CCLのカムロック', '5枚', '200通り'], ['CCLのカムロック', '6枚', '700通り'], ['CompXのカムロック', '書いていない', '200通り'], ['CompXのカムロック（リバーシブルの鍵）', '書いていない', '100通り'], ['Kaba IlcoのN54G', '5枚', '200通り']]], ''],
       ['いちばん細い所と|鍵の強さ', 'blade',
         ['リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物では、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つ、とした特許があります（回す力で折れないため）。この模型では、この特許の例に合わせて、残る幅が刃の幅の半分以下の鍵を「危険な鍵」とします。'],
@@ -138,8 +138,8 @@
         ['日本語のディスクタンブラー錠は、英語ではwafer tumbler lockと呼ぶのが一般的です。英語のdisc tumblerは、回る円盤を使う別の錠（ディスクディテイナー錠）を指すことが多い語です。錠前の業界の辞典には、板の意味でdisc tumblerを使う例も残っています。'],
         '', ['', ['呼び方', '指すもの'], [['ディスクタンブラー錠（日本語）', '板が上下に動く錠（このツール）'], ['wafer tumbler lock（英語）', '板が上下に動く錠（このツール）'], ['disc tumbler lock（英語）', '回る円盤を使う錠が多い']]], ''],
       ['防犯の経緯', '',
-        ['2000年ごろ、ピッキング用具を使った侵入盗が増えました。2003年に特殊開錠用具の所持の禁止等に関する法律（平成15年法律第65号）ができ、業務などの正当な理由のない特殊開錠用具の所持が禁じられました。2004年には、侵入に5分以上かかる建物部品に付けるCPマークが決まりました。'],
-        '', ['', ['年', 'できごと'], [['2000年', 'ピッキング用具を使った侵入盗が全国で29,211件'], ['2003年', '特殊開錠用具の所持の禁止等に関する法律の公布'], ['2004年', '防犯性能の高い建物部品のCPマークの決定']]], ''],
+        ['2000年ごろ、ピッキング用具を使った侵入盗（家や店に入って物を盗む犯罪）が増えました。2003年に特殊開錠用具の所持の禁止等に関する法律（平成15年法律第65号）ができ、業務などの正当な理由のない特殊開錠用具の所持が禁じられました。2004年には、侵入に5分以上かかる建物部品に付けるCPマークが決まりました。'],
+        '', ['', ['年', 'できごと'], [['2000年', 'ピッキング用具を使った侵入盗が全国で29,211件'], ['2003年', '特殊開錠用具の所持の禁止等に関する法律の公布（できた法律を広く知らせること）'], ['2004年', '防犯性能の高い建物部品のCPマークの決定']]], ''],
       ['ほかの錠前と|比べる', '',
         ['同じシリーズのツールで、ほかの錠前の仕組みを動く図で確かめられます。下の表は、3つの錠前の違いをまとめたものです。'],
         '', ['', ['', 'ピンタンブラー錠', 'ディスクディテイナー錠', 'ディスクタンブラー錠'], [['動く部品', '上下2本のピン', '回る円盤', '板1枚'], ['動く向き', '上下', '鍵の軸のまわり', '上下（両面では上下の両側へ）'], ['内筒を止める部品', 'シアラインをまたぐピン', '外筒の溝に入ったサイドバー', '溝に入った板の端'], ['開く条件', 'ピンの切れ目がシアラインに', '円盤の切り欠きが一列に', '板の両端が内筒の中に']]], '']
@@ -170,7 +170,7 @@
       ['Tension and the pinched wafer', 'pinched',
         ['When a tension wrench applies a turning force (tension) to the plug, the end of a wafer in a groove is pressed against the side of the groove. This is called being pinched, and only one wafer is pinched at a time. Without tension no wafer is pinched, and a wafer lined up by the pick goes back with its spring when the pick lets go.'],
         'Wafer 3 under tension, seen from the front. Its end touches the side of the groove, marked with a red-brown arrow', null,
-        'Drawing the end of the wafer pinched against the side of its groove is how this model shows it, inferred in part from sources on pin tumbler locks.'],
+        'Drawing the end of the wafer pinched against the side of its groove is how this model shows it, inferred in part from sources on pin tumbler locks (taking what is true of pin tumbler locks to be likely true here too).'],
       ['Why there is an order of pinching', 'offsets',
         ['Each wafer moves in its slot in the plug with a little room on both sides.', 'The widths of the wafers and the places of the slots differ slightly, as no part is made perfectly, so with tension one wafer is pressed against the side of its groove in the housing before the others.', 'Cheaper locks leave more room, and a Japanese lock patent makes the room smaller to resist picking.'],
         'Five wafers side by side, seen from the front. Each tilts by a different amount and way; wafer 3, off furthest clockwise, is pinched first', null,
@@ -226,7 +226,7 @@
         ['If a wafer can be put in either way up, there are twice as many ways to make each place. Putting wafers in upside down for more key differs is described in a US patent from the 1960s as well. But the reversible key of this model has the same cuts on both edges, so it cannot tell the two ways apart, and the count does not grow.'],
         '', ['', ['Key (wafers can go either way up)', 'Ways for one place', 'With 5 wafers'], [['Cut on one edge per wafer', '2 sides × 5 steps = 10', '100,000'], ['Reversible key', '5 (it cannot tell the sides apart)', '3,125']]], ''],
       ['Key differs in products', '',
-        ['The key differs in catalogs are about 100 to 700, far fewer than the 3,125 of this model. The wafers and grooves have some play (tolerance), and a similar key may open a lock, so makers sometimes use only codes that are at least two steps apart. How many to sell is not set by the number of wafers alone; the maker chooses.'],
+        ['The key differs in catalogs are about 100 to 700, far fewer than the 3,125 of this model. The wafers and grooves have some play (tolerance: the small differences in size allowed in making), and a similar key may open a lock, so makers sometimes use only codes that are at least two steps apart. How many to sell is not set by the number of wafers alone; the maker chooses.'],
         '', ['', ['Product (catalog)', 'Wafers', 'Key differs'], [['CCL cam lock', '5', '200'], ['CCL cam lock', '6', '700'], ['CompX cam lock', 'Not given', '200'], ['CompX cam lock (reversible key)', 'Not given', '100'], ['Kaba Ilco N54G', '5', '200']]], ''],
       ['The narrowest part and the strength of the key', 'blade',
         ['A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. On a real key, a patent keeps the cuts on the two edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it). Following the example of that patent, this model calls a key risky when what is left is half the blade width or less.'],
@@ -239,7 +239,7 @@
         '', ['', ['Name', 'What it means'], [['“Disc tumbler lock” in Japanese', 'A lock with wafers that move up and down (this tool)'], ['“Wafer tumbler lock” in English', 'A lock with wafers that move up and down (this tool)'], ['“Disc tumbler lock” in English', 'Often a lock with rotating discs']]], ''],
       ['Crime prevention in Japan', '',
         ['Around 2000, break-ins using lock-picking tools increased in Japan. In 2003, a law (Act No. 65 of 2003) banned possessing special unlocking tools without a legitimate reason such as work. In 2004, the CP mark was decided for building parts that take five minutes or more to break through.'],
-        '', ['', ['Year', 'Event'], [['2000', '29,211 break-ins with lock-picking tools across Japan'], ['2003', 'The law on special unlocking tools promulgated'], ['2004', 'The CP mark for building parts that resist break-ins decided']]], ''],
+        '', ['', ['Year', 'Event'], [['2000', '29,211 break-ins with lock-picking tools across Japan'], ['2003', 'The law on special unlocking tools made public (promulgated)'], ['2004', 'The CP mark for building parts that resist break-ins decided']]], ''],
       ['Compare with other locks', '',
         ['Other tools in this series show how other locks work, with moving diagrams. The table below sums up how the three locks differ.'],
         '', ['', ['', 'Pin tumbler', 'Disc detainer', 'Wafer tumbler'], [['What moves', 'Two pins, up and down', 'Rotating discs', 'One wafer'], ['How it moves', 'Up and down', 'Around the axis of the key', 'Up and down (both ways in a double-sided lock)'], ['What stops the plug', 'A pin across the shear line', 'A sidebar in a groove of the housing', 'The end of a wafer in a groove'], ['What opens it', 'The break between the pins at the shear line', 'The gates of the discs in a line', 'Both ends of every wafer inside the plug']]], '']
@@ -254,13 +254,13 @@
   const groups = {
     ja: [
       ['作りと鍵で開く理由', '錠前の中の部品と、合う鍵で内筒が回る理由です。', 7],
-      ['道具で開ける', '鍵を使わずに、テンションレンチとピックで内筒を回す仕組みです。板の挟まれ方や段差への乗り方には、この模型の考え方や推論を含み、カードごとにそう書きます。', 15],
+      ['道具で開ける', '鍵を使わずに、テンションレンチとピックで内筒を回す仕組みです。板の挟まれ方や段差への乗り方には、この模型の考え方や推論（資料にはなく、作りから考えたこと）を含み、カードごとにそう書きます。', 15],
       ['鍵違いと鍵の強さ', '錠前を何通りに作り分けられるかと、リバーシブルの鍵の細い所の話です。', 5],
       ['名前と経緯', '呼び方の違い、防犯の経緯、ほかの錠前との比べ方です。', 3]
     ],
     en: [
       ['How it is built and why the key opens it', 'The parts inside the lock, and why the right key lets the plug turn.', 7],
-      ['Open with tools', 'How a tension wrench and a pick can turn the plug without a key. How the wafers get pinched and set includes the ideas and inferences of this model; each card says which.', 15],
+      ['Open with tools', 'How a tension wrench and a pick can turn the plug without a key. How the wafers get pinched and set includes the ideas and inferences of this model (what no source says, worked out from how the lock is built); each card says which.', 15],
       ['Key differs and the strength of the key', 'How many ways the lock can be made, and the narrow part of a reversible key.', 5],
       ['Names and history', 'The names of the lock, crime prevention in Japan, and how other locks compare.', 3]
     ]

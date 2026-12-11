@@ -273,7 +273,7 @@ This is a fictional lock with five wafers.
 Values have no units and do not match the dimensions or cut numbers of any product.
 "Count key differs" also changes the number of steps (2 to 5) and wafers (3 to 6), and counts with the same rules.
 The display ends when the plug turns; it does not show a door or drawer opening.
-The only tools in "Open with tools" are a hook pick and a tension wrench that rests on the upper and lower ends of the keyway.
+The only tools in "Open with tools" are a hook pick and a double-sided tension wrench that rests on the upper and lower ends of the keyway.
 It does not cover how hard to push, what the tools feel like, or added security parts such as sidebars.
 
 ### Wafers and cut heights

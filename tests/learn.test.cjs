@@ -50,8 +50,8 @@ for (const lang of ['ja', 'en']) {
   test('Learn: the four cards on the tools are separate cards, in ' + lang, () => {
     const titles = cardsOf(T.learning(lang)).map(m => textOf(m[0].match(/<h3>([\s\S]*?)<\/h3>/)[1]).replace(/\s+/g, ' ').trim());
     const want = lang === 'ja'
-      ? [/フックピックで1枚ずつ（シングルピッキング）/, /ボール・ハーフダイヤモンドでかく（レーキング）/, /ボール・ダイヤモンドは裏返しがいらない/, /人型とL型のテンションレンチ/]
-      : [/One at a time with a hook pick \(single picking\)/, /Raking with a ball or a half diamond/, /No need to turn a ball or a diamond over/, /Two-pronged and L-shaped tension wrenches/];
+      ? [/フックピックで1枚ずつ（シングルピッキング）/, /ボール・ハーフダイヤモンドでかく（レーキング）/, /ボール・ダイヤモンドは裏返しがいらない/, /ピンテンションとダブルサイドテンション/]
+      : [/One at a time with a hook pick \(single picking\)/, /Raking with a ball or a half diamond/, /No need to turn a ball or a diamond over/, /L-shaped and double-sided tension wrenches/];
     const found = want.map(re => titles.findIndex(t => re.test(t)));
     assert.ok(found.every(i => i >= 0), JSON.stringify(titles));
     assert.equal(new Set(found).size, 4);
@@ -130,6 +130,11 @@ test('Learn and Quiz: the writing rules', () => {
   assert.doesNotMatch(textOf(T.learning('en') + T.quizPage('en') + T.help('en')) + app, /\bstaying\b|This is called staying|Wafers staying/);
   assert.match(ja, /これを「段差に乗る」と呼びます。/);
   assert.match(ja, /ここでいう段差は外筒の溝の縁の横のことで、鍵の段とは別です。/);
+  // The wrenches by the names in use: ピンテンション (L-shaped) and ダブルサイドテンション (double-sided), never 人型 or L型.
+  const shown = ['app.js', 'content.js', 'diagrams.js', 'README.md', 'README.en.md'].map(read).join('\n');
+  assert.doesNotMatch(shown, /人型|人の字|L型|[Tt]wo-pronged|shaped like 人/);
+  assert.match(ja, /ピンテンション（先がL字の1本のテンションレンチ）/);
+  assert.match(ja, /ダブルサイドテンション（二股テンション）/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);
@@ -190,7 +195,7 @@ test('Learn: every drawing is drawn in both languages and has no control in it',
   const tilts = svg.all().filter(c => c.attrs['data-part'] === 'offset-wafer').map(c => Number(c.attrs['data-tilt']));
   assert.deepEqual(tilts, Array.from(context.WaferCore.TOOL_OFFSETS.a, o => o * 14));
   assert.deepEqual(svg.all().filter(c => c.attrs['data-part'] === 'offset-order').map(c => c.textContent), ['2番目', '4番目', '1番目', '3番目', '5番目']);
-  // The wrenches: the L-shaped one meets two wafers; the two-pronged one meets none.
+  // The wrenches: the L-shaped one meets two wafers; the double-sided one meets none.
   const w = node('svg');
   D.renderLearning(w, 'wrenches', 'ja');
   assert.equal(w.all().filter(c => c.attrs['data-part'] === 'wrench-hit').length, 2);

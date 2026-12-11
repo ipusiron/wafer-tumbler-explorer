@@ -870,7 +870,7 @@
     const ball = c.toolRakes(m.tool) ? m.ball : null;
     const label = sideBase(svg, X, Y, sy, m.wafers, ball ? (ball.under && ball.press ? ball.nearest : null) : inserted === 1 ? selected : null, !cropped, en, false);
     svg.setAttribute('data-tool', m.tool);
-    // The tension wrench (shaped like 人): two short legs go a little way
+    // The double-sided tension wrench (its end split in two): two short legs go a little way
     // into the keyway at its upper and lower ends, short of the first wafer;
     // just outside the lock they meet. The handle comes toward the viewer
     // from there, so only its end shows: a round mark at the joint. Thick,
@@ -1055,7 +1055,7 @@
     // model's, already far larger than in a real lock; the heading keeps the
     // turn of the plug as it is.
     const tilt = m.tension ? wafer.offset / c.R * 180 / Math.PI : 0;
-    // The tension wrench (shaped like 人), turning with the plug: its two
+    // The double-sided tension wrench (its end split in two), turning with the plug: its two
     // short legs rest on the upper and the lower end of the keyway. They are
     // filled behind the wafer, and only their outline is drawn over it, so
     // the wafer stays clear to see. In front of the lock the legs meet to one
@@ -1269,17 +1269,17 @@
   }
   // "Learn": two tension wrenches seen from the side, in a double-sided
   // lock. Above, an L-shaped one whose long tip lies along the bottom of the
-  // keyway and meets the wafers; below, one shaped like 人 whose two short
+  // keyway and meets the wafers; below, a double-sided one whose two short
   // legs rest on the upper and lower ends of the keyway entrance (its handle
   // comes toward you, shown by the round mark at the joint).
   function renderWrenches(svg, lang) {
     const c = core(), en = lang === 'en';
     reset(svg, 500, 330,
-      en ? 'L-shaped and two-pronged tension wrenches, seen from the side' : 'L型と人型のテンションレンチを横から見た図',
-      en ? 'Above, the long tip of an L-shaped wrench meets the wafers deep in the keyway. Below, the short legs of a two-pronged wrench stay at the entrance.' : '上は、L型のレンチの長い先が鍵穴の奥で板に当たる図。下は、人型のレンチの短い脚が鍵穴の入口にかかる図。');
+      en ? 'An L-shaped and a double-sided tension wrench, seen from the side' : 'ピンテンションとダブルサイドテンションを横から見た図',
+      en ? 'Above, the long tip of an L-shaped wrench meets the wafers deep in the keyway. Below, the short legs of a double-sided tension wrench stay at the entrance.' : '上は、ピンテンションの長い先が鍵穴の奥で板に当たる図。下は、ダブルサイドテンションの短い脚が鍵穴の入口にかかる図。');
     const panel = function (y0, kind) {
       const yc = y0 + 98, face = 150;
-      text(svg, 16, y0 + 26, kind === 'L' ? (en ? 'L-shaped: the long tip hits wafers' : 'L型：長い先が板に当たる') : (en ? 'Two-pronged: legs at the entrance' : '人型：短い脚は鍵穴の入口だけ'), { 'font-size': 21, 'font-weight': 700 });
+      text(svg, 16, y0 + 26, kind === 'L' ? (en ? 'L-shaped: the long tip hits wafers' : 'ピンテンション：長い先が板に当たる') : (en ? 'Double-sided: legs at the entrance' : 'ダブルサイド：短い脚は入口だけ'), { 'font-size': 21, 'font-weight': 700 });
       el(svg, 'rect', { x: face, y: y0 + 46, width: 340, height: 104, fill: C.housing, stroke: C.stroke, 'stroke-width': 2 });
       el(svg, 'rect', { x: face, y: yc - 16, width: 340, height: 32, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1 });
       [200, 260, 320, 380, 440].forEach(function (x, i) {

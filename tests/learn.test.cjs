@@ -153,6 +153,9 @@ test('Learn and Quiz: the writing rules', () => {
   assert.match(ja, /ダブルサイドテンション（二股テンション）/);
   // Hard words are explained where they first appear.
   for (const re of [/推論（資料にはなく、作りから考えたこと）/, /類推（ピンタンブラー錠で言えることが、たぶん同じだろうと考えたこと）/, /公差：作るときに許す、わずかな寸法の違い/, /侵入盗（家や店に入って物を盗む犯罪）/, /公布（できた法律を広く知らせること）/, /食い違います（合いません）/]) assert.match(ja, re);
+  // So are the names of parts and locks that appear only once.
+  for (const re of [/ダミー溝付きディスク（[^）]+）/, /ハーフディスク（[^）]+）/, /シャフト（ピックの細長い軸）/, /デッドボルト（[^）]+）/, /カムロックは、鍵を回すと/]) assert.match(ja, re);
+  assert.match(read('app.js'), /サイドバー（内筒と外筒の境目をまたいで内筒を止める棒）/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);

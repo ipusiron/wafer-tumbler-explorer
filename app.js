@@ -1171,7 +1171,7 @@
     const part=(i,middle)=>((C.SIDES[i]==='up')===middle)===(c.facing==='down')?'tip':'back';
     if(t.angle===C.TURN)return {tone:'open',title:U('開きました','Unlocked'),
       body:U('鍵を使わずに内筒が回りました。5枚の板は、両端が内筒の中に収まったまま、内筒と一緒に回ります。外筒と溝は動きません。','The plug has turned without a key. All five wafers turn with it, both ends inside the plug. The housing and its grooves do not move.'),
-      aha:U('実物のディスクタンブラー錠には、板の横にサイドバーという部品を足して、この開け方を難しくしたものがあります。','Some real wafer locks add a part called a sidebar beside the wafers to make this harder.')};
+      aha:U('実物のディスクタンブラー錠には、板の横にサイドバー（内筒と外筒の境目をまたいで内筒を止める棒）という部品を足して、この開け方を難しくしたものがあります。','Some real wafer locks add a part called a sidebar (a bar across the line between the plug and the housing that stops the plug) beside the wafers to make this harder.')};
     if(t.angle>0)return {tone:'',title:t.moving?U('内筒が回っています','The plug is turning'):U('内筒を途中で止めました','The plug is stopped partway'),
       body:U('5枚の板は、両端が内筒の中に収まったまま、内筒と一緒に回ります。外筒と溝は動きません。','All five wafers turn with the plug, both ends inside it. The housing and its grooves do not move.'),aha:''};
     const chosen=c.selected,under=c.inserted===1,w=under?model.wafers[chosen]:null,held=Boolean(w&&w.held);

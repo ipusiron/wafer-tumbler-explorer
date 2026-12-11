@@ -762,3 +762,16 @@ test('the tools side view: on narrow screens, a small scale of how hard the ball
   assert.equal(all(draw({ crop: false, press: 2 }), 'press-near').length, 0);
   assert.equal(all(draw({ crop: true, press: null }), 'press-near').length, 0);
 });
+test('the front view, compact (two side by side on a narrow screen): cut to the housing, larger, without the names of the parts', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const draw = extra => { const svg = node('svg'); D.renderFront(svg, Object.assign({ key: core.CORRECT, insertion: 1, angle: 0, selected: 2, lang: 'ja', showBlockers: true, heading: '3番の板' }, extra)); return svg; };
+  const full = draw({}), compact = draw({ compact: true });
+  assert.equal(compact.attrs.viewBox, '100 65 300 300');
+  for (const part of ['front-heading', 'label-shear-upper', 'label-groove', 'label-key', 'groove-leader']) {
+    assert.equal(all(full, part).length > 0, true, part);
+    assert.equal(all(compact, part).length, 0, part);
+  }
+  // The drawing itself is all there: the wafer, the key, the shear marks.
+  for (const part of ['housing-face', 'plug-face', 'key-contact-edge', 'shear-mark-upper', 'shear-mark-lower']) assert.equal(all(compact, part).length, all(full, part).length, part);
+});

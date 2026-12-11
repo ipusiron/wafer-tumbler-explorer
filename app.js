@@ -82,6 +82,9 @@
   const small = matchMedia('(max-width: 359px)');
   // Below these widths the count chart puts three, then two, wafers on each row.
   const slim = matchMedia('(max-width: 719px)'), tiny = matchMedia('(max-width: 479px)');
+  // In this range the two drawings of "Compare keys" sit side by side, each
+  // small: they are drawn larger, without the names of the parts.
+  const pair = matchMedia('(min-width: 360px) and (max-width: 599px)');
   const U = (ja, en) => state.lang === 'ja' ? ja : en;
   const save = (name) => { try { localStorage.setItem('wafer-tumbler-' + name, state[name]); } catch (_) {} };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -1014,7 +1017,7 @@
     const model=C.sample(C.CORRECT,1,keyCut,after);
     const before=C.validateLock();
     const heading=U(`${i+1}番の板`,`Wafer ${i+1}`);
-    const front={key:C.CORRECT,cut:keyCut,insertion:1,angle:0,selected:i,lang:state.lang,tight:narrow.matches,showBlockers:true,heading};
+    const front={key:C.CORRECT,cut:keyCut,insertion:1,angle:0,selected:i,lang:state.lang,tight:narrow.matches,compact:pair.matches,showBlockers:true,heading};
     D.renderFront($('change-before'),Object.assign({},front,{lock:before}));
     // What was changed (the window of the chosen wafer) is outlined in the changed lock.
     D.renderFront($('change-after'),Object.assign({},front,{lock:after,markWindow:changed()}));
@@ -1421,5 +1424,6 @@
   narrow.addEventListener('change',()=>{finishKeyDrag();render();});
   small.addEventListener('change',()=>{finishKeyDrag();render();});
   for(const query of [slim,tiny])query.addEventListener('change',()=>{if(state.tab==='count')render();});
+  pair.addEventListener('change',()=>{if(state.tab==='compare')render();});
   shell();
 })();

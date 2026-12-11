@@ -378,8 +378,15 @@
     const labelSize = tight ? 24 : 23;
     const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };
     if (tight) svg.setAttribute('viewBox', '0 4 500 400');
+    // compact: two of these side by side on a narrow screen ("Compare
+    // keys"). Too small for the names of the parts: the drawing is cut to
+    // the housing and drawn larger, without the names; the headings above
+    // the drawings and the legend say what is what.
+    const compact = Boolean(state.compact);
+    if (compact) svg.setAttribute('viewBox', '100 65 300 300');
+    svg.setAttribute('data-compact', String(compact));
     // heading: a heading of its own (the views that compare two locks).
-    text(svg, 20, 32, state.heading || (en ? 'Wafer ' + (selected + 1) + ' · ' + Math.round(angle) + '°' : (selected + 1) + '番の板　' + Math.round(angle) + '°'), { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'front-heading' });
+    if (!compact) text(svg, 20, 32, state.heading || (en ? 'Wafer ' + (selected + 1) + ' · ' + Math.round(angle) + '°' : (selected + 1) + '番の板　' + Math.round(angle) + '°'), { 'font-size': labelSize, 'font-weight': 700, 'data-part': 'front-heading' });
 
     // The housing, its grooves, and the plug: the same as in the keyway view.
     const moving = faceBase(svg, angle, false);
@@ -406,6 +413,7 @@
       line(svg, FX(-7), FY(h), FX(7), FY(h), { stroke: C.shear, 'stroke-width': 3, 'stroke-dasharray': '3 4', 'stroke-linecap': 'round', 'data-part': i ? 'shear-mark-lower' : 'shear-mark-upper' });
     });
     if (state.showBlockers && !wafer.aligned && !angle) crossBadge(svg, FX(8.5), FY(wafer.groove === 'up' ? c.R + 2 : -c.R - 2), 11, 'blocking-mark');
+    if (compact) return;
 
     // Labels: the shear lines on the left; the other parts on the right, each
     // with a leader to the part where it is now.

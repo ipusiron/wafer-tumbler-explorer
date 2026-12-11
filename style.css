@@ -341,7 +341,6 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .quiz-option[aria-disabled=true]{cursor:default}
 .quiz-option[data-mark=wrong]{border-color:var(--warn);color:var(--warn);border-style:dashed}
 .quiz-option[data-mark=none][aria-disabled=true]{opacity:.55}
-.quiz-option[data-mark=right] .quiz-mark{border-color:transparent}
 .quiz-result{display:grid;font-size:.875rem}
 .quiz-result>*{grid-area:1/1;visibility:hidden}
 .quiz-wait{color:var(--muted)}

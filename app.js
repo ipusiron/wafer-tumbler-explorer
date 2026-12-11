@@ -826,7 +826,8 @@
         option.setAttribute('aria-disabled',String(wrong||(record.right&&!right)));
         option.dataset.mark=right?'right':wrong?'wrong':'none';
         // A mark as well as a color: a circle or check for right, a cross for wrong.
-        setText(`quiz-mark-${q}-${j}`,right?U('○','✓'):wrong?'×':'');
+        // The chosen answer gets a mark inside its circle: a check when right, × when wrong.
+      setText(`quiz-mark-${q}-${j}`,right?'✓':wrong?'×':'');
         setText(`quiz-note-${q}-${j}`,right?U('（正解）',' (correct)'):wrong?U('（ちがう）',' (not this one)'):'');
       }
     });

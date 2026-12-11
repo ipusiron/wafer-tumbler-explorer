@@ -182,7 +182,8 @@ test('Quiz: a wrong answer leads to its card, the card leads back, and the score
     // The right answer now: solved, but not on the first try.
     page.listeners.get('quiz-opt-0-0:click')(ev);
     assert.equal(page.elements.get('quiz-q-0').dataset.result, 'right');
-    assert.equal(text(page, 'quiz-mark-0-0'), lang === 'ja' ? '○' : '✓');
+    // A check inside the circle (not an empty ring) in both languages.
+    assert.equal(text(page, 'quiz-mark-0-0'), '✓');
     assert.equal(text(page, 'quiz-score'), lang === 'ja' ? `正解した問題：1/${N_QUESTIONS}問` : `Solved: 1 of ${N_QUESTIONS}`);
     // Every other question right on the first try.
     const answers = page.markup().match(/<fieldset class="quiz-item"/g).length;

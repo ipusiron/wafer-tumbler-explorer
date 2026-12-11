@@ -156,6 +156,12 @@ test('Learn and Quiz: the writing rules', () => {
   // So are the names of parts and locks that appear only once.
   for (const re of [/ダミー溝付きディスク（[^）]+）/, /ハーフディスク（[^）]+）/, /シャフト（ピックの細長い軸）/, /デッドボルト（[^）]+）/, /カムロックは、鍵を回すと/]) assert.match(ja, re);
   assert.match(read('app.js'), /サイドバー（内筒と外筒の境目をまたいで内筒を止める棒）/);
+  // The help names all four picks where it says what the tool does, and
+  // says plainly which notes hold for which pick.
+  const help = { ja: textOf(T.help('ja')), en: textOf(T.help('en')) };
+  assert.match(help.ja, /道具で開ける：[^。]*4つのピック[^。]*。\s*フックは[^。]*ボールとダイヤモンドは[^。]*ハーフダイヤモンドはその両方/);
+  assert.match(help.en, /Open with tools: [^.]*four picks[^.]*\.\s*The hook[^.]*ball pick and the diamond[^.]*half diamond does both/);
+  assert.doesNotMatch(help.ja + help.en, /組ごとに|for each pair/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);

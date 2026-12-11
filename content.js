@@ -9,6 +9,33 @@
 
   function pad(value) { return String(value).padStart(2, '0'); }
 
+  // Text is read in short pieces: one or two sentences at a time. A text is
+  // cut into sentences (never inside brackets), and two short sentences go
+  // together; a long one stands alone.
+  function sentences(text) {
+    const out = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
+      if ('（(「『“'.indexOf(ch) >= 0) depth += 1;
+      else if ('）)」』”'.indexOf(ch) >= 0) depth = Math.max(0, depth - 1);
+      else if (depth === 0 && (ch === '。' || ((ch === '.' || ch === '?' || ch === '!') && text[i + 1] === ' ' && /[A-Z“"(]/.test(text[i + 2] || '')))) {
+        out.push(text.slice(start, i + 1).trim()); start = i + 1;
+      }
+    }
+    if (text.slice(start).trim()) out.push(text.slice(start).trim());
+    return out;
+  }
+  function pieces(text) {
+    const list = sentences(String(text)), out = [];
+    const long = function (s) { return /[ぁ-んァ-ヶ一-龠]/.test(s) ? s.length > 90 : s.length > 220; };
+    for (let i = 0; i < list.length; i += 1) {
+      const pair = list[i] + (/[ぁ-んァ-ヶ一-龠]/.test(list[i]) ? '' : ' ') + (list[i + 1] || '');
+      if (i + 1 < list.length && !long(pair)) { out.push(pair); i += 1; } else out.push(list[i]);
+    }
+    return out;
+  }
+
   // Each card: title, drawing (a name for WaferDiagrams.renderLearning, or
   // ''), paragraphs, what the drawing shows (read aloud), a table or null
   // ([caption or '', head, rows]; the first cell of a row is its heading),
@@ -28,7 +55,7 @@
         ['鍵の刃の縁が窓の縁に当たり、ばねに逆らって板を内筒の中へ引き込みます。合う鍵を奥まで入れると、5枚とも板の両端が内筒の中に収まり、上下2本のシアライン（内筒と外筒の境目）をまたぐ板がなくなります。板の長さは内筒の太さと同じなので、そろう位置は1つだけです。'],
         '合う鍵を奥まで入れた図。5枚とも、板の両端が上と下のシアラインの間に収まっている', null, ''],
       ['合わない鍵で|止まる理由', 'wrong',
-        ['鍵山が低いと板を引き込みきれず、板の端がばね側の溝に残ります。鍵山が高いと引き込みすぎて、板の反対の端が反対側の溝へ出ます。どちらでも内筒は回りません。ピンタンブラー錠でピンを上げすぎたときと同じく、行きすぎても止まります。'],
+        ['鍵山が低いと板を引き込みきれず、板の端がばね側の溝に残ります。鍵山が高いと引き込みすぎて、板の反対の端が反対側の溝へ出ます。鍵山が低くても高くても、内筒は回りません。ピンタンブラー錠でピンを上げすぎたときと同じく、行きすぎても止まります。'],
         '3番の鍵山が低い鍵を入れた図。3番の板の端が上の溝に残り、×の印が付いている', null, ''],
       ['鍵穴を|のぞいて|見分ける', 'keyway',
         ['鍵穴をのぞいて、奥に板の端が見えれば、ディスクタンブラー錠です。上と下の両方に見えれば、両面のディスクタンブラー錠です。ピンタンブラー錠では、鍵穴の上に丸いピンの先だけが見えます。'],
@@ -37,7 +64,7 @@
         ['上と下の縁に同じ鍵山を刻んだ鍵は、裏返しても開きます。この鍵をリバーシブルの鍵と呼びます。片側ずつ刻んだ鍵は、裏返すと板に刻んでいない縁が当たるので、決まった向きでしか使えません。'],
         '', ['', ['鍵', '刻み方', '裏返して差すと'], [['リバーシブルの鍵', '上と下の縁に同じ鍵山', '開く'], ['片側ずつ刻んだ鍵', '1・3・5番は下の縁、2・4番は上の縁だけ', '開かない']]], ''],
       ['ピンタンブラー錠との|違い', '',
-        ['ピンタンブラー錠は、1か所の部品が上ピンと下ピンに分かれていて、その切れ目をシアラインにそろえます。ディスクタンブラー錠の板は1枚もので、板の両端を内筒の中に収めます。どちらも、合わない鍵では部品が境目をまたいで、内筒を止めます。'],
+        ['ピンタンブラー錠は、1か所の部品が上ピンと下ピンに分かれていて、上ピンと下ピンの切れ目をシアラインにそろえます。ディスクタンブラー錠の板は1枚もので、板の両端を内筒の中に収めます。', 'ピンタンブラー錠もディスクタンブラー錠も、合わない鍵を入れると、ピンや板が内筒と外筒の境目（シアライン）をまたいだままになり、内筒が回りません。'],
         '', ['', ['', 'ピンタンブラー錠', 'ディスクタンブラー錠'], [['1か所の部品', '上ピン・下ピン・ばね', '板1枚とばね'], ['そろえる所', '上ピンと下ピンの切れ目をシアラインに', '板の両端を内筒の中に'], ['内筒を止める部品', 'シアラインをまたぐピン', '溝に入った板の端']]], ''],
       ['テンションと|挟まれる板', 'pinched',
         ['テンションレンチで内筒に回す力（テンション）をかけると、溝に出ている板の端が溝の側面に押し付けられます。これを「挟まれる」と呼び、挟まれるのは一度に1枚だけです。テンションをかけていないと、どの板も挟まれず、そろえた板もピックを離せばばねで戻ります。'],
@@ -52,17 +79,17 @@
         'テンションをかけて3番の板をそろえた図。板の両端が溝の横の段差（外筒の内面）に乗り、緑の印が付いている', null,
         '資料で確かめられたのは「1枚そろうごとに内筒が少し動く」までで、外筒の内面の段差に乗るという説明はこの模型の考え方です。'],
       ['引き込みすぎと|押し戻し', 'overset',
-        ['挟まれた板を真ん中より先へ動かすと、板の反対の端が反対側の溝へ出て、そこで挟まれます。これを「引き込みすぎ」と呼びます。板は1枚ものなので、窓の反対の縁から押し戻すと、真ん中で段差に乗ります。テンションを抜くと、段差に乗った板も引き込みすぎた板も、ばねで元に戻ります。'],
+        ['挟まれた板を真ん中より先へ動かすと、板の反対の端が反対側の溝へ出て、反対側の溝で挟まれます。これを「引き込みすぎ」と呼びます。板は1枚ものなので、窓の反対の縁から押し戻すと、真ん中で段差に乗ります。テンションを抜くと、段差に乗った板も引き込みすぎた板も、ばねで元に戻ります。'],
         '3番の板を引き込みすぎた図。板の反対の端が下の溝へ出て、×の印が付いている', null, ''],
       ['フォールスセットは|起きにくい', '',
         ['ピンタンブラー錠では、くびれのあるピンがシアラインに来ると内筒が少し回り、開きかけたように感じます。これを「フォールスセット（偽のセット）」と呼びます。', 'ディスクタンブラー錠のふつうの板は1枚もので切れ目がないので、フォールスセットは起きにくい、という経験談があります。ただし、ギザギザのある板（アンチピッキングディスク）では起きやすくなります。'],
         '', ['', ['', 'ピンタンブラー錠', 'ディスクタンブラー錠'], [['部品', '上ピンと下ピンの2つ（くびれのあるピンもある）', '1枚の板（ギザギザのある板もある）'], ['フォールスセット', '起きることがある', 'ふつうの板では起きにくい（経験談）。ギザギザのある板では起きやすい']]], ''],
       ['アンチピッキング|ディスク（ギザギザの板）', 'serrated',
-        ['ピッキングに耐えるように作った板をアンチピッキングディスクと呼び、その1つのセレイテッドディスクは、板の端に細かいギザギザ（ノコギリの歯のような凹凸）があります。', 'テンションをかけると、ギザギザが溝の縁に引っかかり、まだ真ん中に来ていないのに段差に乗ったように感じます（フォールスセット）。そのため、板を本当に段差に乗せるのが難しくなります。', 'ほかに、ダミー溝付きディスクとハーフディスクという種類もあります。'],
+        ['ピッキングに耐えるように作った板をアンチピッキングディスクと呼び、アンチピッキングディスクの1つのセレイテッドディスクは、板の端に細かいギザギザ（ノコギリの歯のような凹凸）があります。', 'テンションをかけると、ギザギザが溝の縁に引っかかり、まだ真ん中に来ていないのに段差に乗ったように感じます（フォールスセット）。ギザギザがあるため、板を本当に段差に乗せるのが難しくなります。', 'ほかに、ダミー溝付きディスクとハーフディスクという種類もあります。'],
         'ふつうの板の端と、ギザギザのある板の端を並べた図。右の板は、側面のギザギザが溝の縁に引っかかる', null,
         'アンチピッキングディスクは、この模型の「道具で開ける」には入れていません。'],
       ['フックピックで|1枚ずつ（バインド＆|フィール解錠）', 'hook',
-        ['挟まれている板を探し、フックピックでその板だけを動かして、ちょうどの位置で段差に乗せます。これを5枚くり返す方法をバインド＆フィール解錠（1枚ずつ動かす方法、シングルピッキング）と呼び、5枚とも段差に乗ると内筒が回ります。1・3・5番は下へ、2・4番は上へ動かすとそろうので、先の向きを変えるか、ピックの背で押します。ハーフダイヤモンドも、1枚ずつ動かすのに使われます。'],
+        ['挟まれている板を探し、フックピックでその板だけを動かして、ちょうどの位置で段差に乗せます。挟まれた板を1枚ずつ段差に乗せていく方法をバインド＆フィール解錠（1枚ずつ動かす方法、シングルピッキング）と呼び、5枚とも段差に乗ると内筒が回ります。1・3・5番は下へ、2・4番は上へ動かすとそろうので、先の向きを変えるか、ピックの背で押します。ハーフダイヤモンドも、1枚ずつ動かすのに使われます。'],
         'テンションをかけ、フックピックの先を3番の板の窓に入れた図', null, ''],
       ['ボール・ハーフ|ダイヤモンド・|ダイヤモンドで|かく（レーキング）', 'rake',
         ['1枚ずつ探さずに、ピックを奥へ入れ、窓の縁に押し当てながら手前へ引いて、板をまとめてかく方法です。ボール・ハーフダイヤモンド・ダイヤモンドの3本は、どれもレーキングに使えます。', 'ただし、ハーフダイヤモンドは片側だけが山なので、上の縁と下の縁をかき分けるには上下を入れ替えます。ボールとダイヤモンドは上下が対称なので、入れ替えはいりません。'],
@@ -101,7 +128,7 @@
         ['カタログにある鍵違いの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。板と溝にはゆとり（公差）があり、似た鍵で開くことがあるので、メーカーは2段以上離した番号を使うことがあります。売る数は枚数だけでは決まらず、メーカーが選びます。'],
         '', ['', ['製品（カタログ）', '板の枚数', '鍵違いの数'], [['CCLのカムロック', '5枚', '200通り'], ['CCLのカムロック', '6枚', '700通り'], ['CompXのカムロック', '書いていない', '200通り'], ['CompXのカムロック（リバーシブルの鍵）', '書いていない', '100通り'], ['Kaba IlcoのN54G', '5枚', '200通り']]], ''],
       ['いちばん細い所と|鍵の強さ', 'blade',
-        ['リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物では、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つ、とした特許があります（回す力で折れないため）。この模型では、それに合わせて、残る幅が刃の幅の半分以下の鍵を「危険な鍵」とします。'],
+        ['リバーシブルの鍵は、上下の縁の同じ位置を同じ深さで刻むので、いちばん深い段では両側から削られて細くなります。実物では、幅約8mmの鍵で上下の刻みの間を4mmより大きく保つ、とした特許があります（回す力で折れないため）。この模型では、この特許の例に合わせて、残る幅が刃の幅の半分以下の鍵を「危険な鍵」とします。'],
         'リバーシブルの鍵のいちばん深い段の図。上と下から削られ、残る幅が2になっている', null, ''],
       ['現実的な|鍵違い数の|頭打ち', '',
         ['全体から危険な鍵を引いた数を、現実的な鍵違い数と呼びます。リバーシブルの鍵では、段を増やしても増えるのは危険な深い段だけなので、5枚では243通りで頭打ちになります。段が少ないときに浅いほうの高さを使うのは模型の決まりで、実際は段の深さの刻み方を刃の幅に合わせて決めます。'],
@@ -127,7 +154,7 @@
         ['The edge of the blade meets the edge of each window and pulls the wafer into the plug against its spring. With the right key all the way in, both ends of all five wafers fit inside the plug, and no wafer crosses the two shear lines (the boundaries between the plug and the housing, above and below). Each wafer is as long as the plug is wide, so there is only one place where it fits.'],
         'The right key all the way in. Both ends of all five wafers are between the upper and lower shear lines', null, ''],
       ['Why a wrong key is stopped', 'wrong',
-        ['A cut that is too low cannot pull the wafer in far enough, and its end stays in the groove on the spring side. A cut that is too high pulls it in too far, and its other end goes into the groove on the other side. Either way, the plug cannot turn. As with a pin pushed up too far in a pin tumbler lock, going too far stops it too.'],
+        ['A cut that is too low cannot pull the wafer in far enough, and its end stays in the groove on the spring side. A cut that is too high pulls it in too far, and its other end goes into the groove on the other side. Whether the cut is too low or too high, the plug cannot turn. As with a pin pushed up too far in a pin tumbler lock, going too far stops the plug too.'],
         'A key with cut 3 too low. The end of wafer 3 stays in the upper groove, marked with a ×', null, ''],
       ['Telling the lock by its keyway', 'keyway',
         ['If you look into the keyway and see the ends of wafers, it is a wafer tumbler lock. If you see them both above and below, it is a double-sided one. In a pin tumbler lock, you see only the round tips of pins, and only above.'],
@@ -136,7 +163,7 @@
         ['A key with the same cuts on its upper and lower edges opens either way up. It is called a reversible key. A key cut on one edge per wafer works only one way up: turned over, the wafers rest on uncut edges.'],
         '', ['', ['Key', 'How it is cut', 'Upside down'], [['Reversible key', 'The same cuts on the upper and lower edges', 'Opens'], ['Cut on one edge per wafer', 'Wafers 1, 3, 5 on the lower edge; 2, 4 on the upper edge', 'Does not open']]], ''],
       ['How it differs from a pin tumbler lock', '',
-        ['In a pin tumbler lock, the part at each place is split into a driver pin and a key pin, and the break between them must reach the shear line. The wafer of a wafer tumbler lock is a single piece, and both of its ends must fit inside the plug. In both, a wrong key leaves a part across the boundary, and that part stops the plug.'],
+        ['In a pin tumbler lock, the part at each place is split into a driver pin and a key pin, and the break between them must reach the shear line. The wafer of a wafer tumbler lock is a single piece, and both of its ends must fit inside the plug.', 'In both a pin tumbler lock and a wafer tumbler lock, a wrong key leaves a pin or a wafer across the boundary between the plug and the housing (the shear line), and the plug cannot turn.'],
         '', ['', ['', 'Pin tumbler lock', 'Wafer tumbler lock'], [['Parts at one place', 'A driver pin, a key pin, and a spring', 'One wafer and a spring'], ['What must line up', 'The break between the pins, at the shear line', 'Both ends of the wafer, inside the plug'], ['What stops the plug', 'A pin across the shear line', 'The end of a wafer in a groove']]], ''],
       ['Tension and the pinched wafer', 'pinched',
         ['When a tension wrench applies a turning force (tension) to the plug, the end of a wafer in a groove is pressed against the side of the groove. This is called being pinched, and only one wafer is pinched at a time. Without tension no wafer is pinched, and a wafer lined up by the pick goes back with its spring when the pick lets go.'],
@@ -157,18 +184,18 @@
         ['In a pin tumbler lock, when the narrow waist of a pin reaches the shear line, the plug turns a little and the lock feels almost open. This is called a false set.', 'An ordinary wafer is a single piece with no break, and people who pick these locks report that a false set rarely happens. A wafer with small saw teeth (an anti-picking wafer), however, makes a false set more likely.'],
         '', ['', ['', 'Pin tumbler lock', 'Wafer tumbler lock'], [['Parts', 'Two pins (some with a narrow waist)', 'One wafer (some have saw teeth)'], ['False set', 'Can happen', 'Rare with ordinary wafers (from experience); more likely with serrated ones']]], ''],
       ['Anti-picking wafers (serrated wafers)', 'serrated',
-        ['Wafers made to resist picking are called anti-picking wafers, and one kind, the serrated wafer, has small saw teeth on its ends.', 'Under tension, the teeth catch on the edge of the groove, so the wafer feels set before it reaches the middle (a false set). This makes it hard to really set the wafer.', 'There are also other kinds, such as wafers with dummy grooves and half wafers.'],
+        ['Wafers made to resist picking are called anti-picking wafers, and one kind, the serrated wafer, has small saw teeth on its ends.', 'Under tension, the teeth catch on the edge of the groove, so the wafer feels set before it reaches the middle (a false set). The saw teeth make it hard to really set the wafer.', 'There are also other kinds, such as wafers with dummy grooves and half wafers.'],
         'The end of an ordinary wafer beside the end of a serrated wafer. On the right, the saw teeth on the side catch on the edge of the groove', null,
         'Anti-picking wafers are not part of the model in “Open with tools.”'],
       ['One at a time with a hook pick (single picking)', 'hook',
-        ['Find the pinched wafer, move only that wafer with a hook pick, and set it at the right place. Repeat this for all five, and the plug turns. Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up, so turn the tip over or push with the back of the pick. The half diamond is also used to move wafers one at a time.'],
+        ['Find the pinched wafer, move only that wafer with a hook pick, and set it at the right place. Repeat these steps for all five wafers, and the plug turns. Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up, so turn the tip over or push with the back of the pick. The half diamond is also used to move wafers one at a time.'],
         'Tension applied, with the tip of the hook pick in the window of wafer 3', null, ''],
       ['Raking with a ball, a half diamond, or a diamond', 'rake',
         ['Instead of finding the wafers one by one, put the pick in to the back, press it against the edges of the windows, and draw it out, raking over all the wafers. The ball, the half diamond, and the diamond can all be used for raking.', 'The half diamond has its peak on one side only, so it is turned over to rake the upper edges and then the lower ones. The ball and the diamond are the same above and below, so they need no turning over.'],
         'Tension applied, with the ball pick pressed against the lower edges of the windows and drawn out', null,
         'Raked again and again under light tension, the wafers line up, starting with the pinched one, and many people who pick these locks report that raking often opens them. In this model, one stroke lines up only the pinched wafer.'],
       ['No need to turn a ball or a diamond over', '',
-        ['The tip of a ball or a diamond pick is the same above and below, so one pick moves the wafers in the upper groove and those in the lower groove without being turned over. A tip on one side only, like a hook or a half diamond, is used with its tip turned the right way. A double-sided lock needs its wafers moved both up and down, so this difference matters there.'],
+        ['The tip of a ball or a diamond pick is the same above and below, so one pick moves the wafers in the upper groove and those in the lower groove without being turned over. A tip on one side only, like a hook or a half diamond, is used with its tip turned the right way. A double-sided lock needs its wafers moved both up and down, so the shape of the tip matters in a double-sided lock.'],
         '', ['', ['Pick', 'Tip', 'Upper and lower wafers'], [['Hook', 'Bent tip (one side)', 'Turn the tip over, or push with the back'], ['Half diamond', 'Triangle on one side', 'Turn the tip over, or push with the back'], ['Ball', 'Round (the same above and below)', 'Pushes up and down without turning over'], ['Diamond', 'Rhombus (the same above and below)', 'Pushes up and down without turning over']]], ''],
       ['Double ball (snowman)', 'snowman',
         ['A double ball (snowman) pick has two balls in a row at its tip, so it tends to touch two wafers at once, and it is used for raking.', 'In cheap wafer tumbler locks on lockers and desks the wafers are close together, so a ball tip can move several wafers. Like the ball pick, the double ball is the same above and below, so it never needs to be turned over.'],
@@ -185,7 +212,7 @@
         '', ['', ['Turning way', 'Handle', 'Push'], [['Clockwise', 'Out to the right', 'Down from above'], ['Counterclockwise', 'Out to the left', 'Down from above']]],
         'The front view of “Open with tools” also puts the handle on the right or the left to match the turning direction.'],
       ['Which way to turn (to unlock or to lock)', '',
-        ['Apply tension in the way you want the plug to turn. To open, that is the unlocking direction, and to lock, the locking direction, so opening a locked lock and locking an open lock turn the plug opposite ways.', 'The unlocking direction is set for each lock, and it changes with the hand of the door and with where the deadbolt and the keyway are. “Turning direction” in “Open with tools” chooses this way.'],
+        ['Apply tension in the way you want the plug to turn. To open, that is the unlocking direction, and to lock, the locking direction, so opening a locked lock and locking an open lock turn the plug opposite ways.', 'The unlocking direction is set for each lock, and it changes with the hand of the door and with where the deadbolt and the keyway are. “Turning direction” in “Open with tools” chooses the unlocking direction.'],
         '', ['', ['What you want', 'Which way to turn'], [['Open a locked lock', 'The unlocking direction'], ['Lock an open lock', 'The locking direction (the opposite)']]], ''],
       ['Force of the tension and how hard the ball presses', '',
         ['With the ball pick of this model, the result depends on both the force of the tension and how hard the ball presses. Many sources say to apply light tension and raise it little by little, but for wafer locks some sources say moderate to heavy, so they do not agree. That heavy tension leaves the wafer too stiff to move is not from a source but an inference of this model.'],
@@ -200,7 +227,7 @@
         ['The key differs in catalogs are about 100 to 700, far fewer than the 3,125 of this model. The wafers and grooves have some play (tolerance), and a similar key may open a lock, so makers sometimes use only codes that are at least two steps apart. How many to sell is not set by the number of wafers alone; the maker chooses.'],
         '', ['', ['Product (catalog)', 'Wafers', 'Key differs'], [['CCL cam lock', '5', '200'], ['CCL cam lock', '6', '700'], ['CompX cam lock', 'Not given', '200'], ['CompX cam lock (reversible key)', 'Not given', '100'], ['Kaba Ilco N54G', '5', '200']]], ''],
       ['The narrowest part and the strength of the key', 'blade',
-        ['A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. On a real key, a patent keeps the cuts on the two edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it). Following that example, this model calls a key risky when what is left is half the blade width or less.'],
+        ['A reversible key is cut at the same place on its upper and lower edges to the same depth, so at the deepest step it is cut from both sides and gets thin. On a real key, a patent keeps the cuts on the two edges more than 4 mm apart on a key about 8 mm wide (so that the turning force does not break it). Following the example of that patent, this model calls a key risky when what is left is half the blade width or less.'],
         'The deepest step of a reversible key, cut from above and below, leaving a width of 2', null, ''],
       ['The realistic count stops growing', '',
         ['The count without the risky keys is the realistic number of key differs. For a reversible key, more steps only add risky deep ones, so with 5 wafers it stops at 243. Using the shallow heights when there are few steps is a rule of this model; on a real key, how deep each step is cut is set to fit the width of the blade.'],
@@ -289,13 +316,13 @@
       ['そろった|板が、|ばねに|押されても|戻らないのは|なぜですか。', ['ばねが|弱くなるから', '鍵穴が|ふさがるから', '板の|両端が|外筒の|内面に|乗るから'], 2,
         '内筒がわずかに回り、板の両端が溝の縁を越えて外筒の内面に乗るからです（この模型の考え方）。', 10, ''],
       ['挟まれた|板を|真ん中より|先へ|動かすと、|どうなりますか。', ['反対の端が|反対側の|溝で|挟まれる', 'そろって|段差に|乗る', '内筒が|回る'], 0,
-        '引き込みすぎて、板の反対の端が反対側の溝へ出て、そこで挟まれます。窓の反対の縁から押し戻すと、真ん中で段差に乗ります。', 11, ''],
+        '引き込みすぎて、板の反対の端が反対側の溝へ出て、反対側の溝で挟まれます。窓の反対の縁から押し戻すと、真ん中で段差に乗ります。', 11, ''],
       ['テンションを|抜くと、|段差に|乗った|板は|どうなりますか。', ['段差に|乗ったまま', 'ばねで|元に|戻る', '引き込み|すぎになる'], 1,
         '板を外筒の内面に乗せていたのは、テンションで少し回った内筒です。テンションを抜くと、段差に乗った板もばねで元に戻ります。', 11, ''],
       ['ディスクタンブラー錠の|ふつうの板で|フォールスセットが|起きにくいと|されるのは|なぜですか。', ['ばねが|弱いから', '板が|1枚もので|切れ目が|ないから', '板が|5枚だから'], 1,
         'フォールスセットは、ピンのくびれがシアラインに来て起きます。ふつうの板は1枚もので切れ目がないので、起きにくいとされます。ギザギザのある板では起きやすくなります。', 12, ''],
       ['板の端に|細かい|ギザギザが|あると、|ピッキングの|とき|何が|起きやすく|なりますか。', ['鍵が|入らなくなる', '板が|2枚に|分かれる', '段差に|乗ったように|感じるのに、|まだ|そろって|いない'], 2,
-        'ギザギザが溝の縁に引っかかり、まだ真ん中に来ていないのに段差に乗ったように感じます。これをフォールスセットと呼びます。', 13, ''],
+        'ギザギザが溝の縁に引っかかり、まだ真ん中に来ていないのに段差に乗ったように感じます。段差に乗ったように感じるのに、まだそろっていないことを、フォールスセットと呼びます。', 13, ''],
       ['ボールピックが|裏返さずに|上の板も|下の板も|動かせるのは|なぜですか。', ['先が|上下に|対称だから', '先が|太いから', '柄が|長いから'], 0,
         'ボールの先は上下に同じ形なので、上へも下へも押せます。', 16, ''],
       ['先が|大小の|波形に|なっている|ピックは|どれですか。', ['ハーフ|ダイヤモンド', 'レークピック（スネーク|ピック）', 'フックピック'], 1,
@@ -325,7 +352,7 @@
     ],
     en: [
       ['Where does the end of a wafer go to stop the plug?', ['A groove in the housing', 'The window of the key', 'The middle of the plug'], 0,
-        'With no key, the spring pushes the end of each wafer into a groove in the housing, and it stops the plug.', 1, ''],
+        'With no key, the spring pushes the end of each wafer into a groove in the housing, and the end of the wafer stops the plug.', 1, ''],
       ['If a cut is too high, what happens to the wafer?', ['It stays in the groove on the spring side', 'It lines up exactly', 'It goes into the groove on the other side'], 2,
         'It is pulled in too far, and its other end goes into the groove on the other side. Going too far stops the plug too.', 4, ''],
       ['If you see the ends of wafers both above and below in the keyway, what lock is it?', ['A pin tumbler lock', 'A double-sided wafer tumbler lock', 'A single-sided wafer tumbler lock'], 1,
@@ -333,9 +360,9 @@
       ['What happens when a reversible key goes in upside down?', ['It opens', 'It does not open', 'Only three wafers line up'], 0,
         'It has the same cuts on both edges, so the wafers meet the same heights either way up, and it opens.', 6, ''],
       ['Which part takes the place of the pair of pins in a pin tumbler lock?', ['The spring', 'The groove in the housing', 'One wafer'], 2,
-        'In a wafer tumbler lock, the part at each place is one wafer. It has no break, and both of its ends must fit inside the plug.', 7, ''],
+        'In a wafer tumbler lock, the part at each place is one wafer. The wafer has no break, and both of its ends must fit inside the plug.', 7, ''],
       ['With no tension, a wafer is lined up and then the pick lets go. What happens to the wafer?', ['Its spring pushes it back', 'It is set where it was lined up', 'It is pulled in too far'], 0,
-        'Without tension, no wafer is pinched and none rests on the housing. When the pick lets go, the spring pushes it back.', 8, ''],
+        'Without tension, no wafer is pinched and none rests on the housing. When the pick lets go, the spring pushes the wafer back.', 8, ''],
       ['Why is there an order in which the wafers get pinched?', ['The springs differ in strength', 'Slight differences in making', 'The shape of the key'], 1,
         'Each wafer has a little room in its slot, and small differences in making let one wafer be pinched before the others.', 9, ''],
       ['Wafer 1 sticks out into the upper groove. Which way does the pick move it to line it up?', ['Up', 'Down', 'Either way'], 1,
@@ -349,7 +376,7 @@
       ['Why is a false set said to be rare with the ordinary wafers of a wafer tumbler lock?', ['The springs are weak', 'Each wafer is a single piece with no break', 'There are five wafers'], 1,
         'A false set happens when the waist of a pin reaches the shear line. An ordinary wafer is a single piece with no break, so it is said to be rare. With serrated wafers it is more likely.', 12, ''],
       ['If a wafer has small saw teeth on its ends, what is more likely to happen when it is picked?', ['The key no longer goes in', 'The wafer splits in two', 'It feels set but is not lined up yet'], 2,
-        'The teeth catch on the edge of the groove, so the wafer feels set before it reaches the middle. This is called a false set.', 13, ''],
+        'The teeth catch on the edge of the groove, so the wafer feels set before it reaches the middle. Feeling set while not lined up yet is called a false set.', 13, ''],
       ['Why can a ball pick move the upper and lower wafers without being turned over?', ['Its tip is the same above and below', 'Its tip is thick', 'Its handle is long'], 0,
         'The ball is the same shape above and below, so it can push both up and down.', 16, ''],
       ['Which pick has a tip shaped in large and small waves?', ['The half diamond', 'The snake rake', 'The hook pick'], 1,
@@ -411,7 +438,7 @@
         // as tall as the longest one and nothing below moves after an answer.
         '<div class="quiz-result">' +
         '<p class="quiz-wait">' + (en ? 'The result appears here after you choose.' : '答えを選ぶと、ここに結果が出ます。') + '</p>' +
-        '<p class="quiz-right"><b>' + (en ? 'Correct. ' : '正解です。') + '</b>' + escape(question[3]) + '</p>' +
+        '<p class="quiz-right"><b>' + (en ? 'Correct. ' : '正解です。') + '</b>' + pieces(question[3]).map(escape).join(en ? ' <br>' : '<br>') + '</p>' +
         '<p class="quiz-wrong"><span>' + escape(wrong) + '</span> ' +
         '<a class="quiz-review" id="quiz-review-' + i + '" href="#theory-' + number + '">' + (en ? 'Read card ' + number : 'カード' + number + 'を読む') + '</a></p>' +
         '</div>' +
@@ -455,7 +482,7 @@
         '<h3><span class="kicker">' + number + '</span> ' + breakable(card[0]) + '</h3>' +
         '<a class="quiz-back" id="theory-back-' + number + '" href="#panel-quiz" hidden></a>' +
         (card[1] ? '<svg class="theory-svg" data-example="' + card[1] + '" role="img" aria-label="' + escape(card[3]) + '"></svg>' : '') +
-        card[2].map(function (paragraph) {
+        card[2].reduce(function (all, paragraph) { return all.concat(pieces(paragraph)); }, []).map(function (paragraph) {
           // A link keeps the brackets right next to it on its line.
           return '<p>' + escape(paragraph).replace(/([（(]?)\{(\d\d)\}([）)]?)/g, function (_, open, n, close) {
             return '<span class="nowrap">' + open + cardLink(n) + close + '</span>';
@@ -586,7 +613,7 @@
           '正面からの見た目：図の上のスイッチで、正面からの図に出すものを、選んだ板と鍵穴（錠前の前の面。鍵穴の奥に板の端が見える）から選ぶ',
           '鍵の種類と向き：「鍵の種類と向き」の欄で、リバーシブルの鍵（最初はこちら）と片側ずつ刻んだ鍵から選ぶ。「裏返して差す」で鍵を裏返す。選び直すと、鍵は錠前の外に戻る',
           '道具で開ける：「テンションをかける」を入れてから、番号の丸を押して、ピックの先をその板の窓に入れる。ピックを上下にドラッグして板を動かす（1・3・5番は下へ、2・4番は上へ動かすとそろう）。5枚とも段差に乗ると、「内筒を回す」で回せる。「最初に戻す」で、ピックを抜いてテンションも抜き、ピックの先を下に戻す',
-          '先：上｜下（図のピックのそば。幅1024px未満では図の下の帯の右。読み上げ名は「ピックの先」）：フックの先を上か下に向ける（最初は下）。先が向いている方へ動かすと、ピックの先が窓の縁を押す。反対の方へ動かすと、ピックの背が反対の縁を押す。板の動き方はどちらも同じ',
+          '先：上｜下（図のピックのそば。幅1024px未満では図の下の帯の右。読み上げ名は「ピックの先」）：フックの先を上か下に向ける（最初は下）。先が向いている方へ動かすと、ピックの先が窓の縁を押す。反対の方へ動かすと、ピックの背が反対の縁を押す。板の動き方は、先で押しても背で押しても同じ',
           '道具：図の上の「道具」で、4つのピックから選ぶ。フックは板を1枚ずつ動かし、ボールとダイヤモンド（画面ではダイヤ）は板をかく。ハーフダイヤモンド（画面ではハーフダイヤ）は両方できる。番号の丸を押すとフックと同じく1枚ずつ動かし、錠前の外から差し込んで引くとボールと同じくかく。ハーフダイヤモンドの山は片側だけの三角なので「先：上｜下」があり、かくときは山の向いた側の縁だけをかく（反対の縁は先を切り替えてかく）。テンションの強さは、ボールで選んだものがそのまま働く。ダイヤモンドは上下対称のひし形なので「先」はない。このヘルプのほかの所では、組ごとにフック・ボールと書く。段差に乗っている板はそのままで、ピックは錠前の外に出る',
           'ボールピック：最初は錠前の外にある。奥（右）へドラッグして差し込む。差し込むときは押し当てないので、板は動かない。次に、上か下へ押し当ててから、手前（左）へ引いて板をかく。上へ押し当てると窓の上の縁を押し上げ（2・4番が真ん中へ動く）、下へ押し当てると下の縁を押し下げる（1・3・5番が真ん中へ動く）。1回のかきでそろうのは、挟まれている1枚だけ。挟まれている板が逆向きの板なら、何も起きない。手を離すと、ピックはその位置で止まる。もう一度かくには、また奥へ差し込む。手前に抜けきると、錠前の外に出る。ボールは上下に同じ形なので、先の向きの切り替えはない',
           '押し当てる量（ボールピック）：引く前に上か下へ少し（1目盛りから）押し当てると弱く、大きく（3目盛りから）押し当てると強く押す。1目盛りは、押し当てが始まる量（10ピクセル以上）。ピックのそば（幅1024px未満では図の下の帯の右）の縦のメーター「押し当てる量」で見える。真ん中から押し当てた向きへ伸び、赤茶の線を越えると強で赤茶になる。ドラッグの速さは使わない。弱と強の境目は教材上の値',
@@ -620,11 +647,11 @@
           'テンション：テンションレンチでかける、内筒を少し回そうとする力',
           '挟まれる：テンションをかけたとき、板の端が溝の側面に押し付けられること。挟まれるのは一度に1枚だけ',
           '段差に乗る：挟まれた板を真ん中までそろえると、内筒がわずかに回り、板の両端が溝の横の段差（外筒の内面）に乗る。ばねに押されても戻らない。ここでいう段差は外筒の溝の縁の横のことで、鍵の段とは別',
-          '引き込みすぎ：挟まれた板を真ん中より先まで動かすと、反対の端が反対側の溝へ出て、そこで挟まれる',
+          '引き込みすぎ：挟まれた板を真ん中より先まで動かすと、反対の端が反対側の溝へ出て、反対側の溝で挟まれる',
           '内筒：鍵と一緒に回る内側の筒。外筒：動かない外側の筒',
           '鍵山：鍵の縁の段のうち、板が当たる所',
           '窓：板の中の、鍵が通る穴',
-          '鍵穴：錠前の前の面にある、鍵を差し込む穴。のぞくと奥に板の端が見える。奥の板ほど暗く見える。入れた鍵は、鍵穴の所の形を薄い金で描く。鍵穴の上に見える橙の板は下へ押されている板で、その窓の上の縁が見えている',
+          '鍵穴：錠前の前の面にある、鍵を差し込む穴。のぞくと奥に板の端が見える。奥の板ほど暗く見える。入れた鍵は、鍵穴の所の形を薄い金で描く。鍵穴の上に見える橙の板は下へ押されている板で、橙の板の窓の上の縁が見えている',
           '片側ずつ刻んだ鍵：下の縁に1・3・5番、上の縁に2・4番の鍵山だけを刻んだ鍵。決まった向きでしか使えない',
           'リバーシブルの鍵：上と下の両方の縁に、同じ鍵山を5か所ずつ刻んだ鍵。裏返しても使える',
           '鍵違い：鍵山の並びが違うために、別の鍵でないと開かない錠前どうしの違い。1つの作り方で組める鍵違いの全部の数を、鍵違い数と呼ぶ',
@@ -648,8 +675,8 @@
     ];
     return '<div class="help-sections">' + sections.map(function (section) {
       return '<section><h3>' + escape(section[0]) + '</h3>' + section.slice(1).map(function (part) {
-        if (Array.isArray(part)) return '<ul>' + part.map(function (item) { return '<li>' + escape(item) + '</li>'; }).join('') + '</ul>';
-        return '<p>' + escape(part) + '</p>';
+        if (Array.isArray(part)) return '<ul>' + part.map(function (item) { return '<li>' + pieces(item).map(escape).join(en ? ' <br>' : '<br>') + '</li>'; }).join('') + '</ul>';
+        return pieces(part).map(function (piece) { return '<p>' + escape(piece) + '</p>'; }).join('');
       }).join('') + '</section>';
     }).join('') + '</div>';
   }

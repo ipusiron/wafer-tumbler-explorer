@@ -85,7 +85,8 @@ const insert = page => page.listeners.get('insertion:input')({ target: { value: 
 const keyPanel = markup => markup.slice(markup.indexOf('<section id="panel-key"'), markup.indexOf('<section id="panel-tool"'));
 const countPanel = markup => markup.slice(markup.indexOf('<section id="panel-count"'), markup.indexOf('<section id="panel-learn"'));
 const comparePanel = markup => markup.slice(markup.indexOf('<section id="panel-compare"'), markup.indexOf('<section id="panel-count"'));
-const helpOf = markup => markup.slice(markup.indexOf('<dialog id="help"'));
+// The help is read in short pieces (line breaks within an item); the checks read it joined up.
+const helpOf = markup => markup.slice(markup.indexOf('<dialog id="help"')).replace(/。<br>/g, '。').replace(/ ?<br>/g, ' ').replace(/。<\/p><p>/g, '。').replace(/([.)”])<\/p><p>/g, '$1 ');
 const toolPanel = markup => markup.slice(markup.indexOf('<section id="panel-tool"'), markup.indexOf('<section id="panel-compare"'));
 const learnPanel = markup => markup.slice(markup.indexOf('<section id="panel-learn"'), markup.indexOf('<section id="panel-quiz"'));
 const quizPanel = markup => markup.slice(markup.indexOf('<section id="panel-quiz"'), markup.indexOf('</main>'));
@@ -435,7 +436,8 @@ test('nothing about pins is left on the page, except the one comparison under th
 test('two views (side, front); the front view shows the wafer or the keyway with its own switch; the note tells how to recognize the lock', () => {
   for (const lang of ['ja', 'en']) {
     const page = boot(lang, { reduce: true });
-    const markup = page.markup();
+    // The help is read in short pieces; read it joined up here.
+    const markup = page.markup().replace(/。<br>/g, '。').replace(/ ?<br>/g, ' ').replace(/。<\/p><p>/g, '。').replace(/([.)”])<\/p><p>/g, '$1 ');
     assert.match(markup, lang === 'ja' ? /<div id="view-switch" class="view-switch" role="radiogroup" aria-label="図の向き"><button[^>]*id="view-side"[^>]*>横から<\/button><button[^>]*id="view-front"[^>]*>正面から<\/button><\/div>/ : /id="view-front"[^>]*>Front<\/button><\/div>/);
     assert.doesNotMatch(markup, /id="view-keyway"/);
     // The switch looks like the hint switch of Day133: a label, a track, and the two sides.

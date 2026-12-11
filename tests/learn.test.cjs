@@ -44,6 +44,18 @@ for (const lang of ['ja', 'en']) {
       const body = [...m[0].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(p => textOf(p[1])).join(' ');
       const count = lang === 'ja' ? (body.match(/。/g) || []).length : (body.match(/[.?!](\s|$)/g) || []).length;
       assert.ok(count >= 2 && count <= 4, m[1] + ': ' + count + ' ' + body);
+      // Read in short pieces: one or two sentences to a paragraph.
+      for (const p of m[0].matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+        const t = textOf(p[1]), n = lang === 'ja' ? (t.match(/。/g) || []).length : (t.match(/(?<!\bNo)[.?!](\s|$)/g) || []).length;
+        assert.ok(n >= 1 && n <= 2, m[1] + ': ' + t);
+      }
+    }
+    // The explanations of the quiz too: one or two sentences to a line.
+    for (const m of T.quizPage(lang).matchAll(/<p class="quiz-right">([\s\S]*?)<\/p>/g)) {
+      for (const line of m[1].replace(/<b>[\s\S]*?<\/b>/, '').split(/ ?<br>/)) {
+        const t = textOf(line), n = lang === 'ja' ? (t.match(/。/g) || []).length : (t.match(/(?<!\bNo)[.?!](\s|$)/g) || []).length;
+        assert.ok(n >= 1 && n <= 2, t);
+      }
     }
   });
 

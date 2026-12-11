@@ -794,27 +794,38 @@
   // moves (and the hook turns over) as a whole.
   //  hook: the shaft h pixels below the tip (above it when turned over,
   //        flip -1).
-  //  half-diamond: as the hook (the shaft h pixels from the tip, flip), but
-  //        the tip is the top of a triangle on one side of the shaft.
+  //  half-diamond: one solid piece. The shaft runs straight to the end of
+  //        the pick, its back flat (h pixels from the tip, flip); near the
+  //        end a triangle stands on the shaft. Its peak is the tip: the back
+  //        slope rises from the shaft just behind it, and the front slope
+  //        falls from it to the end of the pick on the flat back, so nothing
+  //        flat lies beyond the peak. The back slope is about 50 degrees,
+  //        the front one about 45, and the triangle stands about 0.8 times
+  //        as high as the shaft is thick (a medium half diamond).
   //  ball: the middle of the ball at (0, 0), h its radius in pixels; the
   //        shaft is level with it, and it is the same both ways up.
-  //  diamond: as the ball (the middle at (0, 0), h half its height), a
-  //        rhombus the same above and below.
+  //  diamond: one solid piece, the same above and below. The shaft runs
+  //        into the back corner of a rhombus a little longer than it is
+  //        high; its upper and lower corners are at x 0, h pixels from the
+  //        middle, and its front corner is the end of the pick.
   // Each tip is thinner than a window (12).
+  const HALF_DIAMOND = Object.freeze({ back: 1.75, shaft: 14, rise: 12, fall: 30 });
+  const DIAMOND_LONG = 1.2, DIAMOND_SHAFT = 2.5;
   const PICK_SHAPES = Object.freeze({
     hook: function (h, flip) {
       const y = function (v) { return n(v * flip); };
       return 'M -405 ' + y(h) + ' L -16 ' + y(h) + ' Q -5 ' + y(h) + ' -4 ' + y(h * .5) + ' L -1 ' + y(h * .12) + ' L 0 0';
     },
     'half-diamond': function (h, flip) {
-      const y = function (v) { return n(v * flip); };
-      return 'M -405 ' + y(h) + ' L -20 ' + y(h) + ' L 0 0 L 12 ' + y(h);
+      const y = function (v) { return n(v * flip); }, s = HALF_DIAMOND;
+      return 'M -405 ' + y(h + s.back) + ' L -405 ' + y(h - s.shaft) + ' L ' + -s.rise + ' ' + y(h - s.shaft) + ' L 0 0 L ' + s.fall + ' ' + y(h + s.back) + ' Z';
     },
     ball: function (h) {
       return 'M -405 0 L ' + n(-h) + ' 0 M ' + n(-h) + ' 0 A ' + n(h) + ' ' + n(h) + ' 0 1 1 ' + n(h) + ' 0 A ' + n(h) + ' ' + n(h) + ' 0 1 1 ' + n(-h) + ' 0';
     },
     diamond: function (h) {
-      return 'M -405 0 L ' + n(-2 * h) + ' 0 L 0 ' + n(-h) + ' L ' + n(2 * h) + ' 0 L 0 ' + n(h) + ' Z';
+      const L = DIAMOND_LONG * h, w = DIAMOND_SHAFT, join = n(-L + L * w / h);
+      return 'M -405 ' + -w + ' L ' + join + ' ' + -w + ' L 0 ' + n(-h) + ' L ' + n(L) + ' 0 L 0 ' + n(h) + ' L ' + join + ' ' + w + ' L -405 ' + w + ' Z';
     }
   });
   // The tip and the shaft of the pick at a wafer (heights in model units):
@@ -901,7 +912,11 @@
     };
     const flip = up ? 1 : -1, h = HOOK * sy;
     // The ball: its outline (half the stroke outside the path) is BALL_R high.
-    if (ball) part('path', 'tool', { d: PICK_SHAPES[m.tool](c.BALL_R * sy - 2.5), fill: C.tool, stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
+    // The half diamond and the diamond are solid pieces with sharp corners,
+    // in a thin outline: the diamond's outline is BALL_R high, as the ball's.
+    if (m.tool === 'diamond') part('path', 'tool', { d: PICK_SHAPES.diamond(c.BALL_R * sy - 1), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
+    else if (ball) part('path', 'tool', { d: PICK_SHAPES[m.tool](c.BALL_R * sy - 2.5), fill: C.tool, stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
+    else if (m.tool === 'half-diamond') part('path', 'tool', { d: PICK_SHAPES['half-diamond'](h, flip), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
     else part('path', 'tool', { d: PICK_SHAPES[m.tool](h, flip), fill: 'none', stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
     part('rect', 'tool-handle', { x: -445, y: n(ball ? -9 : flip * h - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
@@ -1079,17 +1094,25 @@
       const up = m.contact.facing === 'up', p = pickPose(m.contact, 1.2), tip = p.tip;
       shaft = p.shaft;
       const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-tool': m.tool, 'data-hook': up ? 'up' : 'down', 'data-push': m.contact.part });
-      // The hook: a thin bar up to the tip. The half diamond: a triangle
-      // narrowing to its tip.
-      if (m.tool === 'half-diamond') el(pick, 'polygon', { points: [[-.9, shaft], [.9, shaft], [0, tip]].map(function (p) { return FX(p[0]) + ',' + n(FY(p[1])); }).join(' '), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.2, 'stroke-linejoin': 'round', 'data-part': 'pick-front-tip' });
-      else el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, shaft))), width: n(1.1 * s), height: n(HOOK * s), rx: 3, fill: C.tool, 'data-part': 'pick-front-tip' });
-      el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(1.2 * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5 });
+      // The hook: a thin bar up to the tip, on the round end of the shaft.
+      // The half diamond is a flat blade: seen end on, the triangle and the
+      // shaft are one thin upright bar, from its flat back (on the edge the
+      // back pushes) to the peak.
+      if (m.tool === 'half-diamond') {
+        const back = shaft + (up ? -1.2 : 1.2);
+        el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, back))), width: n(1.1 * s), height: n(Math.abs(tip - back) * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
+      } else {
+        el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, shaft))), width: n(1.1 * s), height: n(HOOK * s), rx: 3, fill: C.tool, 'data-part': 'pick-front-tip' });
+        el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(1.2 * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5 });
+      }
     } else if (c.toolRakes(m.tool) && m.ball && m.ball.under) {
       // The ball (or the diamond) in the window, seen end on (the shaft behind it).
       shaft = m.ball.height;
       const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-tool': m.tool, 'data-push': m.ball.press || '' });
       const r = core().BALL_R;
-      if (m.tool === 'diamond') el(pick, 'polygon', { points: [[0, shaft + r], [r * .8, shaft], [0, shaft - r], [-r * .8, shaft]].map(function (p) { return FX(p[0]) + ',' + n(FY(p[1])); }).join(' '), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'stroke-linejoin': 'round', 'data-part': 'pick-front-tip' });
+      // The diamond is a flat blade: seen end on, a thin upright bar from its
+      // lower corner to its upper corner, as high as the ball.
+      if (m.tool === 'diamond') el(pick, 'rect', { x: FX(-.45), y: n(FY(shaft + r)), width: n(.9 * s), height: n(2 * r * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
       else el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(r * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
     }
     // Where the ends of this wafer are now (top +1, bottom -1), and which way

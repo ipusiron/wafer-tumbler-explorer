@@ -318,14 +318,82 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
     const ys = [...shape.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => Number(m[2]));
     assert.ok(Math.max(...ys) - Math.min(...ys) < 12 * 8 / 2, tool);
   }
-  // Front view: the half diamond is a triangle up to its tip, the diamond a rhombus.
+  // Front view: both are flat blades, so each is one thin upright bar seen end
+  // on. The half diamond's bar runs from its flat back to the peak, the
+  // diamond's from its lower corner to its upper corner (as high as the ball).
   const front = (st) => { const svg = node('svg'); const model = core.sampleTool(st); D.renderToolFront(svg, { model, lang: 'en', angle: 0, turn: model.turn }); return svg; };
   const half = front(core.updateTool(core.createToolState({ tension: true, tool: 'half-diamond' }), { type: 'contact', selected: 2, inserted: 1, out: null }));
-  assert.deepEqual([half.querySelector('[data-part="pick-front"]').attrs['data-tool'], half.querySelector('[data-part="pick-front-tip"]').tag], ['half-diamond', 'polygon']);
+  const halfTip = half.querySelector('[data-part="pick-front-tip"]');
+  assert.deepEqual([half.querySelector('[data-part="pick-front"]').attrs['data-tool'], halfTip.tag], ['half-diamond', 'rect']);
+  assert.equal(half.querySelector('[data-part="pick-front"]').childNodes.filter(c => c.tag === 'circle').length, 0);
+  assert.ok(Number(halfTip.attrs.height) > Number(halfTip.attrs.width) * 3);
   const dia = front(core.updateTool(core.updateTool(core.createToolState({ tension: true, tool: 'diamond' }), { type: 'ball', at: 72, press: null }), { type: 'ball', at: 72, press: 'down' }));
-  assert.deepEqual([dia.querySelector('[data-part="pick-front"]').attrs['data-tool'], dia.querySelector('[data-part="pick-front-tip"]').tag], ['diamond', 'polygon']);
+  const diaTip = dia.querySelector('[data-part="pick-front-tip"]');
+  assert.deepEqual([dia.querySelector('[data-part="pick-front"]').attrs['data-tool'], diaTip.tag], ['diamond', 'rect']);
+  assert.equal(Number(diaTip.attrs.height), 2 * core.BALL_R * 8);
+  // The hook still stands on the round end of its shaft.
+  const hookFront = front(core.updateTool(core.createToolState({ tension: true }), { type: 'contact', selected: 2, inserted: 1, out: null }));
+  assert.equal(hookFront.querySelector('[data-part="pick-front"]').childNodes.filter(c => c.tag === 'circle').length, 1);
   // The hook takes no keyboard focus itself (the numbered circles do).
   assert.equal(toolOf(state).tabindex, undefined);
+});
+
+test('the half diamond and the diamond have the shapes of the real picks', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const points = d => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+  const h = 3.5 * 8;
+  for (const flip of [1, -1]) {
+    // The half diamond: one closed solid piece. Its peak is the tip (0, 0),
+    // the point furthest from the flat back; the back slope rises from the
+    // shaft just behind it, and the front slope falls from it to the end of
+    // the pick on the flat back (nothing flat beyond the peak).
+    const d = D.PICK_SHAPES['half-diamond'](h, flip);
+    assert.match(d, /Z$/);
+    const p = points(d);
+    const away = q => -q[1] * flip; // how far towards the tip
+    const peak = p.reduce((a, b) => (away(b) > away(a) ? b : a));
+    assert.deepEqual(peak, [0, 0]);
+    const end = p.reduce((a, b) => (b[0] > a[0] ? b : a));
+    assert.ok(end[0] > 0 && away(end) === Math.min(...p.map(away)), 'the front slope ends on the flat back');
+    const i = p.findIndex(q => q[0] === 0 && q[1] === 0);
+    const before = p[i - 1], after = p[i + 1];
+    assert.ok(before[0] < 0 && after === end);
+    // Both slopes are steep, between 40 and 60 degrees.
+    for (const q of [before, after]) {
+      const deg = Math.atan2(Math.abs(q[1]), Math.abs(q[0])) * 180 / Math.PI;
+      assert.ok(deg > 40 && deg < 60, String(deg));
+    }
+    // A medium half diamond: the triangle stands 50 to 100 percent as high
+    // as the shaft is thick.
+    const shaft = Math.abs(p[0][1] - p[1][1]), triangle = Math.abs(before[1]);
+    assert.ok(triangle >= 0.5 * shaft && triangle <= shaft, String([triangle, shaft]));
+  }
+  // The diamond: the same above and below. Its upper and lower corners are at
+  // x 0 (where it touches the edge of the window, as the middle of the ball),
+  // and its front corner is the end of the pick, a little longer than high.
+  const r = core.BALL_R * 8 - 1;
+  const d = D.PICK_SHAPES.diamond(r);
+  assert.match(d, /Z$/);
+  const p = points(d);
+  const key = q => q[0] + ',' + q[1];
+  assert.deepEqual(p.map(q => key([q[0], -q[1]])).sort(), p.map(key).sort());
+  assert.ok(p.some(q => q[0] === 0 && q[1] === -r) && p.some(q => q[0] === 0 && q[1] === r));
+  assert.ok(Math.max(...p.map(q => Math.abs(q[1]))) === r);
+  const nose = p.reduce((a, b) => (b[0] > a[0] ? b : a));
+  assert.deepEqual([nose[1], nose[0] > r, nose[0] < 1.5 * r], [0, true, true]);
+  // Drawn solid, with the outline BALL_R high, so it touches an edge of the
+  // window as the ball does.
+  const svg = node('svg');
+  let s = core.createToolState({ tension: true, tool: 'diamond' });
+  s = core.updateTool(s, { type: 'ball', at: 72, press: null });
+  D.renderToolSide(svg, { model: core.sampleTool(s), lang: 'en', angle: 0 });
+  const shape = svg.querySelector('[data-part="tool"]').attrs;
+  assert.deepEqual([shape.fill, shape['stroke-linejoin']], ['#5d6b7e', 'miter']);
+  // The miter at the upper corner reaches half the outline past the corner,
+  // divided by the sine of half its angle.
+  const reach = r + Number(shape['stroke-width']) / 2 / Math.sin(Math.atan(1.2));
+  assert.ok(Math.abs(reach - core.BALL_R * 8) < 0.1, String(reach));
 });
 
 test('the tools side view with the ball pick: the ball at its place and height, no switch for the tip, circles that only show', () => {

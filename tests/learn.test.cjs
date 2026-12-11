@@ -163,7 +163,7 @@ test('Learn and Quiz: the writing rules', () => {
   assert.match(help.en, /Open with tools: [^.]*four picks[^.]*\.\s*The hook[^.]*ball pick and the diamond[^.]*half diamond does both/);
   assert.doesNotMatch(help.ja + help.en, /組ごとに|for each pair/);
   // Card 27 says why the heights 3, 4, and 5 are the ones that are not risky.
-  assert.match(ja, /高さhを刻むと残る幅はh＋h目盛り[^。]*高さ2では4目盛りと刃の幅の半分（5\.5目盛り）以下で危険、高さ3なら6目盛り/);
+  assert.match(ja, /高さhを刻むと残る幅はh＋h目盛り[^。]*高さ2の4目盛りは刃の幅の半分（5\.5目盛り）以下なので危険、高さ3の6目盛りは危険ではありません/);
   // ...and shows where its numbers come from: powers in the table, and the heights used with k steps.
   assert.match(ja, /4⁵＝1,024\s*1,024−243＝781\s*3⁵＝243/);
   assert.match(ja, /段の数がkのとき、この模型は浅いほうから高さ6−k〜5を使います/);

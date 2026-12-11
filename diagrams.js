@@ -769,9 +769,22 @@
   const HOOK = 3.5;
   // Where the shaft lies while the pick moves between the wafers.
   const PICK_TRAVEL_SHAFT = 1;
+  // Every pick has the same shaft: PICK_SHAFT pixels thick (in the side
+  // view, where 8 pixels are one unit of the model), with the same handle.
+  const PICK_SHAFT = 8;
   // When the back of the pick pushes, the middle of its shaft lies this far
   // inside the window (half the drawn shaft in the side view).
-  const BACK_INSET = 0.3;
+  const BACK_INSET = PICK_SHAFT / 2 / 8;
+  // The ball and the diamond are drawn larger than the ball of the model
+  // (BALL_R, 1): TIP_R pixels from the middle to the outline, about three
+  // times as high as the shaft is thick. Pressed, the drawing moves its middle
+  // away from the edge, so the outline still meets the edge it presses (the
+  // model and what it decides stay as they are).
+  const TIP_R = 13;
+  // The half diamond from its peak to its flat back, in pixels: a shaft
+  // PICK_SHAFT thick and on it a triangle about 0.8 times as high (a medium
+  // half diamond).
+  const HD_DEPTH = 13;
   // The meter of how hard the ball is pressed (ball pick only), in steps of
   // the drag (core BALL_PRESS: light from 1, firm from 3), up to GAUGE_STEPS
   // steps each way. It stands upright, as the ball is pressed up or down:
@@ -790,41 +803,46 @@
   // viewer, so only its end is drawn, a round mark of radius WRENCH_END_R.
   const WRENCH_LEG = 5.4, WRENCH_INTO = 2, WRENCH_APEX = -3, WRENCH_JOINT = 6, WRENCH_APEX_OUT = 20;
   const WRENCH_ARM_Y = -3.8, WRENCH_ARM_TO = 10.5, WRENCH_END_R = 8;
+  // The wrench in the front view (model units; width in pixels): the legs
+  // meet at apex, out of the keyway, and the handle goes level to handle.
+  const FRONT_WRENCH = Object.freeze({ apex: 6, handle: 13, width: 10 });
   // The picks, drawn with the tip at (0, 0). Each is one fixed shape: it
   // moves (and the hook turns over) as a whole.
   //  hook: the shaft h pixels below the tip (above it when turned over,
   //        flip -1).
   //  half-diamond: one solid piece. The shaft runs straight to the end of
-  //        the pick, its back flat (h pixels from the tip, flip); near the
+  //        the pick, its flat back h pixels from the tip (flip); near the
   //        end a triangle stands on the shaft. Its peak is the tip: the back
   //        slope rises from the shaft just behind it, and the front slope
-  //        falls from it to the end of the pick on the flat back, so nothing
-  //        flat lies beyond the peak. The back slope is about 50 degrees,
-  //        the front one about 45, and the triangle stands about 0.8 times
-  //        as high as the shaft is thick (a medium half diamond).
+  //        falls from the peak to the end of the pick, where it meets the
+  //        flat back in one point, so the pick narrows to its end. The back
+  //        slope is about 45 degrees, the front one about 40.
   //  ball: the middle of the ball at (0, 0), h its radius in pixels; the
   //        shaft is level with it, and it is the same both ways up.
   //  diamond: one solid piece, the same above and below. The shaft runs
   //        into the back corner of a rhombus a little longer than it is
   //        high; its upper and lower corners are at x 0, h pixels from the
   //        middle, and its front corner is the end of the pick.
-  // Each tip is thinner than a window (12).
-  const HALF_DIAMOND = Object.freeze({ back: 1.75, shaft: 14, rise: 12, fall: 30 });
-  const DIAMOND_LONG = 1.2, DIAMOND_SHAFT = 2.5;
+  // The outlined pieces (half diamond, diamond) have a 1.5 pixel outline;
+  // their shafts are PICK_SHAFT thick with it. Each tip is thinner than a
+  // window (12).
+  const HALF_DIAMOND = Object.freeze({ rise: 6, fall: 14 });
+  const DIAMOND_LONG = 1.2;
   const PICK_SHAPES = Object.freeze({
     hook: function (h, flip) {
       const y = function (v) { return n(v * flip); };
       return 'M -405 ' + y(h) + ' L -16 ' + y(h) + ' Q -5 ' + y(h) + ' -4 ' + y(h * .5) + ' L -1 ' + y(h * .12) + ' L 0 0';
     },
     'half-diamond': function (h, flip) {
-      const y = function (v) { return n(v * flip); }, s = HALF_DIAMOND;
-      return 'M -405 ' + y(h + s.back) + ' L -405 ' + y(h - s.shaft) + ' L ' + -s.rise + ' ' + y(h - s.shaft) + ' L 0 0 L ' + s.fall + ' ' + y(h + s.back) + ' Z';
+      // The back line and the top of the shaft, inside the outline.
+      const y = function (v) { return n(v * flip); }, s = HALF_DIAMOND, back = h - .75, top = h - PICK_SHAFT + .75;
+      return 'M -405 ' + y(back) + ' L -405 ' + y(top) + ' L ' + -s.rise + ' ' + y(top) + ' L 0 0 L ' + s.fall + ' ' + y(back) + ' Z';
     },
     ball: function (h) {
       return 'M -405 0 L ' + n(-h) + ' 0 M ' + n(-h) + ' 0 A ' + n(h) + ' ' + n(h) + ' 0 1 1 ' + n(h) + ' 0 A ' + n(h) + ' ' + n(h) + ' 0 1 1 ' + n(-h) + ' 0';
     },
     diamond: function (h) {
-      const L = DIAMOND_LONG * h, w = DIAMOND_SHAFT, join = n(-L + L * w / h);
+      const L = DIAMOND_LONG * h, w = PICK_SHAFT / 2 - .75, join = n(-L + L * w / h);
       return 'M -405 ' + -w + ' L ' + join + ' ' + -w + ' L 0 ' + n(-h) + ' L ' + n(L) + ' 0 L 0 ' + n(h) + ' L ' + join + ' ' + w + ' L -405 ' + w + ' Z';
     }
   });
@@ -836,6 +854,13 @@
     if (contact.part === 'tip') return { tip: at, shaft: up ? at - HOOK : at + HOOK };
     const shaft = at + (contact.windowEdge === 'upper' ? -inset : inset);
     return { tip: up ? shaft + HOOK : shaft - HOOK, shaft: shaft };
+  }
+  // The half diamond at a wafer (model units): its peak on the edge it
+  // points to, or its flat back on the other edge.
+  function halfDiamondPose(contact) {
+    const up = contact.facing === 'up', at = contact.at, depth = HD_DEPTH / 8;
+    if (contact.part === 'tip') return { tip: at, back: up ? at - depth : at + depth };
+    return { tip: up ? at + depth : at - depth, back: at };
   }
 
   // The lock from the side with the pick and the tension wrench.
@@ -895,7 +920,12 @@
     const up = pose.facing === 'up';
     // Raking with the half diamond, its peak is on the edge it presses (the
     // ball's middle is BALL_R from that edge).
-    const tipY = Y(hdRake ? ball.height + (up ? c.BALL_R : -c.BALL_R) : ball ? ball.height : snapped ? pickPose(pose, BACK_INSET).tip : PICK_TRAVEL_SHAFT + (up ? HOOK : -HOOK));
+    // The hook hangs HOOK from its shaft, the half diamond HD_DEPTH from its back.
+    const hd = m.tool === 'half-diamond', reach = hd ? HD_DEPTH / sy : HOOK;
+    // The ball (and the diamond), drawn larger than the model's ball: pressed,
+    // its outline stays on the edge it presses.
+    const grow = ball && !hdRake && ball.press ? (ball.press === 'up' ? 1 : -1) * (TIP_R - c.BALL_R * sy) : 0;
+    const tipY = hdRake ? Y(ball.height + (up ? c.BALL_R : -c.BALL_R)) : ball ? Y(ball.height) + grow : Y(snapped ? (hd ? halfDiamondPose(pose).tip : pickPose(pose, BACK_INSET).tip) : PICK_TRAVEL_SHAFT + (up ? reach : -reach));
     const tool = previous || el(svg, 'g', {});
     const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': m.tool, 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': ball && !hdRake ? '' : up ? 'up' : 'down', 'data-raking': ball ? 'true' : 'false', 'data-push': ball ? ball.press || '' : snapped ? pose.part : '', 'data-force': ball && ball.press ? m.force : '', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
     Object.keys(attributes).forEach(function (key) { tool.setAttribute(key, String(attributes[key])); });
@@ -916,14 +946,16 @@
       return node;
     };
     const flip = up ? 1 : -1, h = HOOK * sy;
-    // The ball: its outline (half the stroke outside the path) is BALL_R high.
-    // The half diamond and the diamond are solid pieces with sharp corners,
-    // in a thin outline: the diamond's outline is BALL_R high, as the ball's.
-    if (m.tool === 'diamond') part('path', 'tool', { d: PICK_SHAPES.diamond(c.BALL_R * sy - 1), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
-    else if (ball && !hdRake) part('path', 'tool', { d: PICK_SHAPES[m.tool](c.BALL_R * sy - 2.5), fill: C.tool, stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
-    else if (m.tool === 'half-diamond') part('path', 'tool', { d: PICK_SHAPES['half-diamond'](h, flip), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
-    else part('path', 'tool', { d: PICK_SHAPES[m.tool](h, flip), fill: 'none', stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
-    const shaftY = ball && !hdRake ? 0 : flip * h;
+    // Every shaft is PICK_SHAFT thick: the hook and the ball drawn as a line
+    // that thick, the half diamond and the diamond as solid pieces with a
+    // thin outline. The ball and the diamond reach TIP_R from their middle.
+    const solid = { fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool, 'data-shaft': PICK_SHAFT };
+    if (m.tool === 'diamond') part('path', 'tool', Object.assign({ d: PICK_SHAPES.diamond(TIP_R - .75 / Math.sin(Math.atan(DIAMOND_LONG))) }, solid));
+    else if (m.tool === 'ball') part('path', 'tool', { d: PICK_SHAPES.ball(TIP_R - PICK_SHAFT / 2), fill: C.tool, stroke: C.tool, 'stroke-width': PICK_SHAFT, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool, 'data-shaft': PICK_SHAFT });
+    else if (hd) part('path', 'tool', Object.assign({ d: PICK_SHAPES['half-diamond'](HD_DEPTH, flip) }, solid));
+    else part('path', 'tool', { d: PICK_SHAPES.hook(h, flip), fill: 'none', stroke: C.tool, 'stroke-width': PICK_SHAFT, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool, 'data-shaft': PICK_SHAFT });
+    // The middle of the shaft, where the handle sits (the same handle for all).
+    const shaftY = m.tool === 'ball' || m.tool === 'diamond' ? 0 : hd ? flip * (HD_DEPTH - PICK_SHAFT / 2) : flip * h;
     part('rect', 'tool-handle', { x: -445, y: n(shaftY - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
     const pressed = ball && ball.press ? (ball.press === 'up' ? -1 : 1) : 0;
@@ -1061,15 +1093,14 @@
     // model's, already far larger than in a real lock; the heading keeps the
     // turn of the plug as it is.
     const tilt = m.tension ? wafer.offset / c.R * 180 / Math.PI : 0;
-    // The double-sided tension wrench (its end split in two), turning with the plug: its two
-    // short legs rest on the upper and the lower end of the keyway. They are
-    // filled behind the wafer, and only their outline is drawn over it, so
-    // the wafer stays clear to see. In front of the lock the legs meet to one
-    // side of the middle, where the pick goes in, and the handle goes to the
-    // right, level (at WRENCH_ARM_Y, as far as WRENCH_ARM_TO), thick in a
-    // white casing. The handle is drawn behind the wafer too, so it never
-    // crosses it: it shows where it comes out beside the slot.
-    const kw = c.KEYWAY, leg = 1.3, side = kw.halfWidth - .6;
+    // The double-sided tension wrench (its end split in two), turning with
+    // the plug, drawn solid in its own color (it can be switched off): its
+    // two short legs hook on the upper and the lower end of the keyway, run
+    // out of the keyway and meet in one point, like ">" (clockwise; "<"
+    // counterclockwise), and the handle goes out level from that point
+    // (FRONT_WRENCH: where the legs meet and how far the handle goes, clear
+    // of the labels and of the enlarged box).
+    const kw = c.KEYWAY, leg = 1.3;
     const legRect = function (k) { return { x: FX(-kw.halfWidth), y: n(FY(k > 0 ? kw.halfHeight : -kw.halfHeight + leg)), width: n(2 * kw.halfWidth * s), height: n(leg * s) }; };
     // "Show wrench" (state.showWrench, on unless false): off, the legs and
     // the handle are left out of this view (the side view keeps them).
@@ -1078,60 +1109,56 @@
     // The handle goes out on the side that a finger pushes down to turn the
     // plug: to the right for clockwise, to the left for counterclockwise.
     const hand = m.direction === 'ccw' ? -1 : 1;
-    if (showWrench) {
-      const behind = el(moving, 'g', { 'data-part': 'tension-wrench-front', 'data-handle': hand > 0 ? 'right' : 'left' });
-      [1, -1].forEach(function (k) { el(behind, 'rect', Object.assign({ fill: C.wrench, 'data-part': 'wrench-leg' }, legRect(k))); });
-      [[C.wrenchCase, 11, 'wrench-handle-case'], [C.wrench, 6, 'wrench-handle-front']].forEach(function (p) {
-        line(behind, FX(hand * side), FY(WRENCH_ARM_Y), FX(hand * WRENCH_ARM_TO), FY(WRENCH_ARM_Y), { stroke: p[0], 'stroke-width': p[1], 'stroke-linecap': 'round', 'data-part': p[2] });
-      });
-    }
     const drawn = waferFront(moving, wafer, FX, FY, s, tilt);
     el(moving, 'path', { d: keywayPath(FX, FY), fill: 'none', stroke: C.muted, 'stroke-width': 1.4, 'stroke-dasharray': '4 3', 'data-part': 'keyway-outline' });
+    if (showWrench) {
+      const W = FRONT_WRENCH, g = el(moving, 'g', { 'data-part': 'tension-wrench-front', 'data-handle': hand > 0 ? 'right' : 'left' });
+      [1, -1].forEach(function (k) { el(g, 'rect', Object.assign({ fill: C.wrench, 'data-part': 'wrench-leg' }, legRect(k))); });
+      const foot = kw.halfHeight - leg / 2, apex = [FX(hand * W.apex), FY(0)];
+      el(g, 'path', { d: 'M ' + FX(hand * kw.halfWidth) + ' ' + n(FY(foot)) + ' L ' + apex[0] + ' ' + apex[1] + ' L ' + FX(hand * kw.halfWidth) + ' ' + n(FY(-foot)), fill: 'none', stroke: C.wrench, 'stroke-width': W.width, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt', 'data-part': 'wrench-arm', 'data-apex-x': apex[0], 'data-apex-y': apex[1] });
+      el(g, 'path', { d: 'M ' + apex[0] + ' ' + apex[1] + ' L ' + FX(hand * W.handle) + ' ' + apex[1], fill: 'none', stroke: C.wrench, 'stroke-width': W.width, 'stroke-linecap': 'round', 'data-part': 'wrench-handle-front' });
+    }
     const total = angle + tilt;
     const turned = function (x, y, a) {
       const r = (a === undefined ? angle : a) * Math.PI / 180, dx = x * s, dy = -y * s;
       return [n(cx + dx * Math.cos(r) - dy * Math.sin(r)), n(cy + dx * Math.sin(r) + dy * Math.cos(r))];
     };
-    if (showWrench) {
-      const over = el(moving, 'g', { 'data-part': 'tension-wrench-front-over' });
-      [1, -1].forEach(function (k) { el(over, 'rect', Object.assign({ fill: 'none', stroke: C.wrench, 'stroke-width': 1.6, 'stroke-dasharray': '3 2', 'data-part': 'wrench-leg-outline' }, legRect(k))); });
-      [[C.wrenchCase, 6.6], [C.wrench, 2.6]].forEach(function (p) {
-        line(over, FX(hand * side), FY(kw.halfHeight - leg), FX(hand * side), FY(-kw.halfHeight + leg), { stroke: p[0], 'stroke-width': p[1], 'data-part': 'wrench-joint-front' });
-      });
-    }
+
     // The pick at this wafer: its hook stands in the window, from the shaft
     // (seen end on) to the tip; the tip or the back of the shaft is on the
     // edge it pushes.
     let shaft = null;
     if (m.contact.inserted === 1 && m.contact.at !== null) {
-      const up = m.contact.facing === 'up', p = pickPose(m.contact, 1.2), tip = p.tip;
-      shaft = p.shaft;
+      const up = m.contact.facing === 'up', p = m.tool === 'half-diamond' ? halfDiamondPose(m.contact) : pickPose(m.contact, 1.2), tip = p.tip;
+      shaft = m.tool === 'half-diamond' ? (p.tip + p.back) / 2 : p.shaft;
       const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-tool': m.tool, 'data-hook': up ? 'up' : 'down', 'data-push': m.contact.part });
       // The hook: a thin bar up to the tip, on the round end of the shaft.
       // The half diamond is a flat blade: seen end on, the triangle and the
       // shaft are one thin upright bar, from its flat back (on the edge the
       // back pushes) to the peak.
       if (m.tool === 'half-diamond') {
-        const back = shaft + (up ? -1.2 : 1.2);
+        const back = p.back;
         el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, back))), width: n(1.1 * s), height: n(Math.abs(tip - back) * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
       } else {
         el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, shaft))), width: n(1.1 * s), height: n(HOOK * s), rx: 3, fill: C.tool, 'data-part': 'pick-front-tip' });
         el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(1.2 * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5 });
       }
     } else if (m.raking && m.ball && m.ball.under) {
-      // The ball (or the diamond) in the window, seen end on (the shaft behind it).
-      shaft = m.ball.height;
+      // The ball (or the diamond) in the window, seen end on (the shaft
+      // behind it), as large as in the side view: pressed, its outline is on
+      // the edge it presses.
+      const r = core().BALL_R, big = TIP_R / 8, press = m.ball.press;
+      shaft = m.ball.height + (m.tool === 'half-diamond' || !press ? 0 : press === 'up' ? r - big : big - r);
       const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-tool': m.tool, 'data-push': m.ball.press || '' });
-      const r = core().BALL_R;
       // The diamond is a flat blade: seen end on, a thin upright bar from its
       // lower corner to its upper corner, as high as the ball.
-      if (m.tool === 'diamond') el(pick, 'rect', { x: FX(-.45), y: n(FY(shaft + r)), width: n(.9 * s), height: n(2 * r * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
+      if (m.tool === 'diamond') el(pick, 'rect', { x: FX(-.55), y: n(FY(shaft + big)), width: n(1.1 * s), height: n(2 * big * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
       else if (m.tool === 'half-diamond') {
         // Raking with the half diamond: the same thin upright bar as in one
         // window, from its peak (on the edge it presses) back to its flat back.
-        const down = m.contact.facing === 'down', peak = shaft + (down ? -r : r), back = peak + (down ? 1 : -1) * (HOOK + 1.2);
+        const down = m.contact.facing === 'down', peak = shaft + (down ? -r : r), back = peak + (down ? 1 : -1) * HD_DEPTH / 8;
         el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(peak, back))), width: n(1.1 * s), height: n(Math.abs(peak - back) * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
-      } else el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(r * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
+      } else el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(big * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
     }
     // Where the ends of this wafer are now (top +1, bottom -1), and which way
     // the rim of the plug moves there.
@@ -1282,18 +1309,19 @@
     text(svg, 16, 302, en ? 'Order: pinched in turn, turning clockwise' : '順：時計回りに回すと挟まれる順', { 'font-size': 20, fill: C.muted });
   }
   // "Learn": two tension wrenches seen from the side, in a double-sided
-  // lock. Above, an L-shaped one whose long tip lies along the bottom of the
-  // keyway and meets the wafers; below, a double-sided one whose two short
+  // lock. Above, an L-shaped one that lies along the bottom of the keyway,
+  // blocking that side (the wafers there cannot be moved with a pick);
+  // below, a double-sided one whose two short
   // legs rest on the upper and lower ends of the keyway entrance (its handle
   // comes toward you, shown by the round mark at the joint).
   function renderWrenches(svg, lang) {
     const c = core(), en = lang === 'en';
     reset(svg, 500, 330,
       en ? 'An L-shaped and a double-sided tension wrench, seen from the side' : 'ピンテンションとダブルサイドテンションを横から見た図',
-      en ? 'Above, the long tip of an L-shaped wrench meets the wafers deep in the keyway. Below, the short legs of a double-sided tension wrench stay at the entrance.' : '上は、ピンテンションの長い先が鍵穴の奥で板に当たる図。下は、ダブルサイドテンションの短い脚が鍵穴の入口にかかる図。');
+      en ? 'Above, an L-shaped wrench blocks the lower side of the keyway and gets in the way of moving the wafers there. Below, the short legs of a double-sided tension wrench stay at the entrance.' : '上は、ピンテンションが鍵穴の下側をふさぎ、下側の板を動かすのを邪魔する図。下は、ダブルサイドテンションの短い脚が鍵穴の入口にかかる図。');
     const panel = function (y0, kind) {
       const yc = y0 + 98, face = 150;
-      text(svg, 16, y0 + 26, kind === 'L' ? (en ? 'L-shaped: the long tip hits wafers' : 'ピンテンション：長い先が板に当たる') : (en ? 'Double-sided: legs at the entrance' : 'ダブルサイド：短い脚は入口だけ'), { 'font-size': 21, 'font-weight': 700 });
+      text(svg, 16, y0 + 26, kind === 'L' ? (en ? 'L-shaped: blocks one side' : 'ピンテンション：片側をふさぐ') : (en ? 'Double-sided: legs at the entrance' : 'ダブルサイド：短い脚は入口だけ'), { 'font-size': 21, 'font-weight': 700 });
       el(svg, 'rect', { x: face, y: y0 + 46, width: 340, height: 104, fill: C.housing, stroke: C.stroke, 'stroke-width': 2 });
       el(svg, 'rect', { x: face, y: yc - 16, width: 340, height: 32, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1 });
       [200, 260, 320, 380, 440].forEach(function (x, i) {
@@ -1442,5 +1470,5 @@
     staticFigure(svg, label);
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, PICK_SHAFT: PICK_SHAFT, TIP_R: TIP_R, HD_DEPTH: HD_DEPTH, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

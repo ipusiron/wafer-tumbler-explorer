@@ -257,14 +257,15 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   // the lower edge of its window (height 0).
   assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y'], tool['data-tip-x']], ['down', 'tip', '190', String(492 + 72 * 3)]);
   // Wafer 2 sticks out downward: the back of the shaft is on the upper edge
-  // (height 5 - 2 = 3, the shaft 0.3 inside), the tip 3.5 below it.
+  // (height 5 - 2 = 3, the middle of the shaft half its thickness, 0.5,
+  // inside), the tip 3.5 below it.
   tool = toolOf(pick(state, 1, null));
-  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['down', 'back', r(190 - (3 - 0.3 - 3.5) * 8)]);
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['down', 'back', r(190 - (3 - 0.5 - 3.5) * 8)]);
   // Turned over by hand: the tip is on the upper edge of wafer 2, the back on the lower edge of wafer 3.
   tool = toolOf(pick(face(state, 'up'), 1, null));
   assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['up', 'tip', String(190 - 3 * 8)]);
   tool = toolOf(pick(face(state, 'up'), 2, null));
-  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['up', 'back', r(190 - (0 + 0.3 + 3.5) * 8)]);
+  assert.deepEqual([tool['data-hook'], tool['data-push'], tool['data-tip-y']], ['up', 'back', r(190 - (0 + 0.5 + 3.5) * 8)]);
   // The hint marks the pinched wafer only when it is on.
   assert.equal(all(draw(state), 'binding-mark').length, 0);
   assert.equal(all(draw(state, { hint: true }), 'binding-mark').length, 2);
@@ -326,11 +327,12 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   const halfTip = half.querySelector('[data-part="pick-front-tip"]');
   assert.deepEqual([half.querySelector('[data-part="pick-front"]').attrs['data-tool'], halfTip.tag], ['half-diamond', 'rect']);
   assert.equal(half.querySelector('[data-part="pick-front"]').childNodes.filter(c => c.tag === 'circle').length, 0);
-  assert.ok(Number(halfTip.attrs.height) > Number(halfTip.attrs.width) * 3);
+  assert.ok(Number(halfTip.attrs.height) > Number(halfTip.attrs.width));
+  assert.equal(Number(halfTip.attrs.height), D.HD_DEPTH);
   const dia = front(core.updateTool(core.updateTool(core.createToolState({ tension: true, tool: 'diamond' }), { type: 'ball', at: 72, press: null }), { type: 'ball', at: 72, press: 'down' }));
   const diaTip = dia.querySelector('[data-part="pick-front-tip"]');
   assert.deepEqual([dia.querySelector('[data-part="pick-front"]').attrs['data-tool'], diaTip.tag], ['diamond', 'rect']);
-  assert.equal(Number(diaTip.attrs.height), 2 * core.BALL_R * 8);
+  assert.equal(Number(diaTip.attrs.height), 2 * D.TIP_R);
   // The hook still stands on the round end of its shaft.
   const hookFront = front(core.updateTool(core.createToolState({ tension: true }), { type: 'contact', selected: 2, inserted: 1, out: null }));
   assert.equal(hookFront.querySelector('[data-part="pick-front"]').childNodes.filter(c => c.tag === 'circle').length, 1);
@@ -344,7 +346,7 @@ test('the front view of the tools: the switch "Show wrench" hides the wrench the
   const all = (svg, part) => { const out = []; const walk = list => list.forEach(c => { if (c.attrs['data-part'] === part) out.push(c); walk(c.childNodes); }); walk(svg.childNodes); return out; };
   const model = core.sampleTool(core.createToolState({ tension: true }));
   const front = extra => { const svg = node('svg'); D.renderToolFront(svg, Object.assign({ model, lang: 'ja', angle: 0, turn: model.turn }, extra)); return svg; };
-  const wrenchParts = ['wrench-leg', 'wrench-handle-front', 'wrench-leg-outline', 'wrench-joint-front'];
+  const wrenchParts = ['wrench-leg', 'wrench-arm', 'wrench-handle-front'];
   // On (the default): the legs and the handle, and the switch on when asked for.
   const on = front({ wrenchSwitch: true });
   assert.ok(wrenchParts.every(p => all(on, p).length > 0));
@@ -385,11 +387,11 @@ test('the front view of the tools: the handle of the wrench goes out right for c
     D.renderToolFront(svg, { model, lang: 'ja', angle: 0, turn: model.turn });
     assert.equal(svg.querySelector('[data-part="tension-wrench-front"]').attrs['data-handle'], side);
     const h = svg.querySelector('[data-part="wrench-handle-front"]').attrs;
-    const far = Number(h.x2) - 250;
+    const far = Number(h.d.trim().split(/\s+/).at(-2)) - 250;
     assert.ok(side === 'right' ? far > 60 : far < -60, String(far));
-    // The joint of the legs is on the same side.
-    const j = svg.querySelector('[data-part="wrench-joint-front"]').attrs;
-    assert.ok(side === 'right' ? Number(j.x1) > 250 : Number(j.x1) < 250);
+    // The legs meet on the same side: ">" clockwise, "<" counterclockwise.
+    const apex = Number(svg.querySelector('[data-part="wrench-arm"]').attrs['data-apex-x']);
+    assert.ok(side === 'right' ? apex > 250 : apex < 250);
   }
 });
 
@@ -397,7 +399,7 @@ test('the half diamond and the diamond have the shapes of the real picks', () =>
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;
   const points = d => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
-  const h = 3.5 * 8;
+  const h = D.HD_DEPTH;
   for (const flip of [1, -1]) {
     // The half diamond: one closed solid piece. Its peak is the tip (0, 0),
     // the point furthest from the flat back; the back slope rises from the
@@ -419,26 +421,32 @@ test('the half diamond and the diamond have the shapes of the real picks', () =>
       const deg = Math.atan2(Math.abs(q[1]), Math.abs(q[0])) * 180 / Math.PI;
       assert.ok(deg > 40 && deg < 60, String(deg));
     }
-    // A medium half diamond: the triangle stands 50 to 100 percent as high
-    // as the shaft is thick.
-    const shaft = Math.abs(p[0][1] - p[1][1]), triangle = Math.abs(before[1]);
+    // The shaft, with its 1.5 pixel outline, is as thick as every other
+    // pick's (PICK_SHAFT); a medium half diamond: the triangle stands 50 to
+    // 100 percent as high as the shaft is thick.
+    const shaft = Math.abs(p[0][1] - p[1][1]) + 1.5, triangle = Math.abs(before[1]) + .75;
+    assert.equal(shaft, D.PICK_SHAFT);
     assert.ok(triangle >= 0.5 * shaft && triangle <= shaft, String([triangle, shaft]));
+    // The front slope meets the flat back in one point at the end: the end
+    // point is on the back line, and the pick narrows to it.
+    assert.equal(end[1], p[0][1]);
+    assert.ok(Math.abs(end[1]) + .75 === D.HD_DEPTH);
   }
   // The diamond: the same above and below. Its upper and lower corners are at
   // x 0 (where it touches the edge of the window, as the middle of the ball),
   // and its front corner is the end of the pick, a little longer than high.
-  const r = core.BALL_R * 8 - 1;
+  const r = D.TIP_R - .75 / Math.sin(Math.atan(1.2));
   const d = D.PICK_SHAPES.diamond(r);
   assert.match(d, /Z$/);
   const p = points(d);
   const key = q => q[0] + ',' + q[1];
   assert.deepEqual(p.map(q => key([q[0], -q[1]])).sort(), p.map(key).sort());
-  assert.ok(p.some(q => q[0] === 0 && q[1] === -r) && p.some(q => q[0] === 0 && q[1] === r));
-  assert.ok(Math.max(...p.map(q => Math.abs(q[1]))) === r);
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  assert.ok(p.some(q => q[0] === 0 && near(q[1], -r)) && p.some(q => q[0] === 0 && near(q[1], r)));
+  assert.ok(near(Math.max(...p.map(q => Math.abs(q[1]))), r));
   const nose = p.reduce((a, b) => (b[0] > a[0] ? b : a));
   assert.deepEqual([nose[1], nose[0] > r, nose[0] < 1.5 * r], [0, true, true]);
-  // Drawn solid, with the outline BALL_R high, so it touches an edge of the
-  // window as the ball does.
+  // Drawn solid, its outline TIP_R from its middle, as large as the ball.
   const svg = node('svg');
   let s = core.createToolState({ tension: true, tool: 'diamond' });
   s = core.updateTool(s, { type: 'ball', at: 72, press: null });
@@ -448,7 +456,40 @@ test('the half diamond and the diamond have the shapes of the real picks', () =>
   // The miter at the upper corner reaches half the outline past the corner,
   // divided by the sine of half its angle.
   const reach = r + Number(shape['stroke-width']) / 2 / Math.sin(Math.atan(1.2));
-  assert.ok(Math.abs(reach - core.BALL_R * 8) < 0.1, String(reach));
+  assert.ok(Math.abs(reach - D.TIP_R) < 0.1, String(reach));
+  // About three to four times as high as the shaft is thick.
+  assert.ok(2 * D.TIP_R >= 3 * D.PICK_SHAFT && 2 * D.TIP_R <= 4 * D.PICK_SHAFT);
+});
+
+// The four picks side by side: one shaft thickness, one handle, and the ball
+// and the diamond the same size.
+test('the four picks: the same shaft and handle, the ball and the diamond the same size', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const looks = {};
+  for (const tool of core.TOOL_KINDS) {
+    const svg = node('svg');
+    let s = core.createToolState({ tension: true, tool });
+    if (core.toolRakes(tool)) s = core.updateTool(s, { type: 'ball', at: 60, press: null });
+    D.renderToolSide(svg, { model: core.sampleTool(s), lang: 'ja', angle: 0 });
+    const shape = svg.querySelector('[data-part="tool"]').attrs, handle = svg.querySelector('[data-part="tool-handle"]').attrs;
+    // Drawn as a line PICK_SHAFT wide, or as an outlined piece whose shaft is PICK_SHAFT thick.
+    const drawnShaft = shape.fill === 'none' || tool === 'ball' ? Number(shape['stroke-width']) : Number(shape['data-shaft']);
+    looks[tool] = { shaft: drawnShaft, handle: [handle.x, handle.width, handle.height, handle.rx].join(' '), d: shape.d, stroke: shape['stroke-width'] };
+  }
+  assert.deepEqual(new Set(Object.values(looks).map(l => l.shaft)).size, 1);
+  assert.equal(looks.hook.shaft, D.PICK_SHAFT);
+  assert.equal(new Set(Object.values(looks).map(l => l.handle)).size, 1);
+  // The ball: its outline TIP_R from its middle (the path's radius plus half the line).
+  const radius = Number(looks.ball.d.match(/A ([\d.]+) /)[1]) + Number(looks.ball.stroke) / 2;
+  assert.equal(radius, D.TIP_R);
+  // Pressed, the drawn ball still meets the edge it presses.
+  let s = core.createToolState({ tension: true, tool: 'ball' });
+  s = core.updateTool(core.updateTool(s, { type: 'ball', at: 128, press: 'down' }), { type: 'ball', at: 120, press: 'down' });
+  const m = core.sampleTool(s), svg = node('svg');
+  D.renderToolSide(svg, { model: m, lang: 'ja', angle: 0 });
+  const tipY = Number(svg.querySelector('[data-part="tool-assembly"]').attrs['data-tip-y']);
+  assert.ok(Math.abs(tipY + D.TIP_R - (190 - core.windowEdges(4, 0).low * 8)) < 0.01);
 });
 
 test('the tools side view with the ball pick: the ball at its place and height, no switch for the tip, circles that only show', () => {
@@ -476,14 +517,15 @@ test('the tools side view with the ball pick: the ball at its place and height, 
   // The ball is a filled circle as high as the model's ball.
   const shape = svg.querySelector('[data-part="tool"]').attrs;
   assert.equal(shape.fill, '#5d6b7e');
-  assert.match(shape.d, / A 5\.5 5\.5 0 1 1 5\.5 0 A 5\.5 5\.5 0 1 1 -5\.5 0$/);
+  assert.match(shape.d, / A 9 9 0 1 1 9 0 A 9 9 0 1 1 -9 0$/);
   // Pressed down at wafer 5 (light): the wafer lines up while the ball is
   // there, and the ball touches the lower edge of its window.
   state = core.updateTool(core.updateTool(state, { type: 'ball', at: 128, press: 'down' }), { type: 'ball', at: 120, press: 'down' });
   const model = core.sampleTool(state);
   tool = draw(state).querySelector('[data-part="tool-assembly"]').attrs;
   assert.equal(model.wafers[4].out, 0);
-  assert.deepEqual([tool['data-tip-x'], tool['data-tip-y'], tool['data-push']], [String(492 + 120 * 3), String(190 - model.ball.height * 8), 'down']);
+  // Drawn larger than the model's ball, its middle moves up so its outline stays on the edge.
+  assert.deepEqual([tool['data-tip-x'], tool['data-tip-y'], tool['data-push']], [String(492 + 120 * 3), String(190 - model.ball.height * 8 - (D.TIP_R - core.BALL_R * 8)), 'down']);
   assert.equal(model.ball.height, core.windowEdges(4, 0).low + core.BALL_R);
   assert.equal(svg.querySelector('[data-part="ball-press"]').attrs['data-press'], 'down');
   draw(state, { press: 2 });
@@ -621,19 +663,24 @@ test('the tools front view: the wrench rests on the upper and lower ends of the 
   let svg = draw(state);
   const legs = all(svg, 'wrench-leg');
   assert.equal(legs.length, 2);
-  // The legs are filled behind the wafer; over it, only their outline (dotted).
-  const order = []; const walk = l => l.forEach(x => { if (['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over'].includes(x.attrs['data-part'])) order.push(x.attrs['data-part']); walk(x.childNodes); }); walk(svg.childNodes);
-  assert.deepEqual(order, ['tension-wrench-front', 'wafer-part', 'tension-wrench-front-over']);
-  assert.deepEqual(all(svg, 'wrench-leg-outline').map(l => [l.attrs.y, l.attrs.fill, l.attrs['stroke-dasharray']]), legs.map(l => [l.attrs.y, 'none', '3 2']));
-  // The handle goes to the right, level (at -3.8, to 10.5), magenta in a
-  // white casing, behind the wafer, so it never crosses it.
-  const handle = all(svg, 'wrench-handle-front')[0].attrs, casing = all(svg, 'wrench-handle-case')[0].attrs;
-  assert.deepEqual([handle.y1 === handle.y2, handle.y1, handle.x2, handle.stroke, casing.stroke], [true, String(215 + 3.8 * 8), String(250 + 10.5 * 8), '#c2185b', '#ffffff']);
-  assert.ok(Number(handle.x2) > Number(handle.x1));
-  const inBehind = []; const look = l => l.forEach(x => { if (x.attrs['data-part'] === 'tension-wrench-front') x.childNodes.forEach(k => inBehind.push(k.attrs['data-part'])); look(x.childNodes); }); look(svg.childNodes);
-  assert.ok(inBehind.includes('wrench-handle-front') && inBehind.includes('wrench-handle-case'));
-  // It stays inside the plug (radius 12), short of the labels at the right and the enlarged box.
-  assert.ok(10.5 < 12 && Number(handle.x2) < 352);
+  // Drawn solid in magenta over the wafer (it can be switched off): no
+  // dotted outline, no white casing, no upright bar.
+  const order = []; const walk = l => l.forEach(x => { if (['tension-wrench-front', 'wafer-part'].includes(x.attrs['data-part'])) order.push(x.attrs['data-part']); walk(x.childNodes); }); walk(svg.childNodes);
+  assert.deepEqual(order, ['wafer-part', 'tension-wrench-front']);
+  for (const gone of ['wrench-leg-outline', 'wrench-joint-front', 'wrench-handle-case', 'tension-wrench-front-over']) assert.equal(all(svg, gone).length, 0, gone);
+  assert.ok(legs.every(l => l.attrs.fill === '#c2185b'));
+  // The legs run out of the keyway and meet in one point (">"), and the
+  // handle goes level from that point to the right.
+  const arm = all(svg, 'wrench-arm')[0].attrs, handle = all(svg, 'wrench-handle-front')[0].attrs;
+  const pts = [...arm.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+  assert.equal(pts.length, 3);
+  assert.ok(pts[1][0] > pts[0][0] && pts[1][0] > pts[2][0] && pts[1][1] > pts[0][1] && pts[1][1] < pts[2][1], '>');
+  assert.deepEqual([arm.stroke, handle.stroke, arm['stroke-dasharray'], Number(arm['stroke-width']) >= 8], ['#c2185b', '#c2185b', undefined, true]);
+  const hp = [...handle.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(hp[0], pts[1]);
+  assert.ok(hp[1][1] === hp[0][1] && hp[1][0] > hp[0][0]);
+  // Short of the labels at the right (x 398) and of the enlarged box (from x 352, y 292).
+  assert.ok(hp[1][0] + Number(handle['stroke-width']) / 2 < 398 && hp[1][1] < 292);
   // FACE: center 250,215, 8 per unit; the keyway ends at ±6.2.
   assert.deepEqual(legs.map(l => [Number(l.attrs.y), Number(l.attrs.height)]), [[r(215 - 6.2 * 8), r(1.3 * 8)], [r(215 + (6.2 - 1.3) * 8), r(1.3 * 8)]].map(p => p.map(Number)));
   assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['down', 'back']]);

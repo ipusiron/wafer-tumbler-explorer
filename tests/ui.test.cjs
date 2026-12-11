@@ -730,7 +730,7 @@ for (const lang of ['ja', 'en']) {
     assert.match(tool, lang === 'ja' ? /id="tool-strength-label">テンションの強さ<\/span>[\s\S]*>弱<\/button>[\s\S]*>強<\/button>/ : /id="tool-strength-label">Tension<\/span>[\s\S]*>Light<\/button>[\s\S]*>Heavy<\/button>/);
     assert.match(tool, lang === 'ja' ? /<p id="tool-strength-off" class="tool-band-note">テンションをかけると、強さを選べます。<\/p>/ : /<p id="tool-strength-off" class="tool-band-note">Apply tension to choose its force\.<\/p>/);
     assert.match(tool, lang === 'ja' ? /ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）/ : /“Pressed,” the upright meter by the pick: how hard the ball is pressed/);
-    assert.match(tool, lang === 'ja' ? /マゼンタの太い線（白い縁取り）：テンションレンチ/ : /Thick magenta line \(with a white edge\): tension wrench/);
+    assert.match(tool, lang === 'ja' ? /マゼンタ：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。正面の図では、脚が鍵穴の外で1点に寄って「＞」の形になり/ : /Magenta: tension wrench \(two short legs hook on the upper and lower ends of the keyway\. In the front view the legs meet in one point outside the keyway, like “>”/);
     assert.doesNotMatch(tool, /図の上の「押し当てる量」|above the lock|紫：テンション|Purple: tension/);
     // On the screen, one line for the rules of the model; the inference and the rest in the help.
     assert.match(tool, lang === 'ja' ? /<p id="tool-note" class="small tool-warning">挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（\?）を見てください。<\/p>/ : /<p id="tool-note" class="small tool-warning">The order of pinching and how the ball pick works are teaching rules of this model\. See the help \(\?\) for more\.<\/p>/);

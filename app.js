@@ -1255,8 +1255,11 @@
       body:U(`${w.num(r.index)}の板がそろって、段差に乗りました。内筒がわずかに回り、板の両端が溝の横の段差（外筒の内面）に乗りました。`,`${w.Num(r.index)} has lined up and is set. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing.`)+(b.press?'':next),aha:once};
     if(r&&r.kind==='back')return {tone:'',title,
       body:U(`${w.num(r.index)}の板を反対の縁から押し戻し、真ん中で段差に乗りました。`,`${w.Num(r.index)} was pushed back from the other edge and is set at the middle.`)+(b.press?'':next),aha:''};
-    if(r&&r.kind==='stiff')return {tone:'warn',title,
-      body:U('テンションが強いので、挟まれた板が固く、弱く押し当てても動きませんでした。テンションを弱にしてかいてください。','The tension is heavy, so the pinched wafer was too stiff to move when pressed lightly. Set the tension to light and rake again.')+next,aha:w.inference};
+    // Heavy tension with light strokes: the cause comes first, whichever
+    // edges were raked, until the tension or the stroke changes.
+    const heavy=U('テンションが強いので、挟まれた板が固く、弱く押し当てても動きません。テンションを弱にするか、赤線を越えるまで強く押し当ててかいてください。','The tension is heavy, so the pinched wafer is too stiff to move when pressed lightly. Set the tension to light, or press past the red line as you rake.');
+    if(r&&(r.kind==='stiff'||(r.kind==='wrong'&&model.strength==='heavy'&&model.force==='light'&&!b.press)))return {tone:'warn',title,
+      body:heavy+next,aha:w.inference};
     if(b.press)return {tone:'',title,
       body:w.doing(b.press,model.force)+U(`${w.moved(b.press)}は、ボールの所で真ん中${model.force==='firm'?'を越えて':'へ'}動き、通りすぎると戻ります。`,` ${w.moved(b.press).charAt(0).toUpperCase()+w.moved(b.press).slice(1)} move ${model.force==='firm'?'past':'toward'} the middle where the ball is, and go back once it has passed.`)+next,aha:''};
     if(r&&r.kind==='wrong'){

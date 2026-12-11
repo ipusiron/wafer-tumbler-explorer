@@ -1026,9 +1026,14 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.strength, panel.dataset.setCount], ['heavy', 1]);
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'stiff 1']);
+  const heavy = 'テンションが強いので、挟まれた板が固く、弱く押し当てても動きません。テンションを弱にするか、赤線を越えるまで強く押し当ててかいてください。';
   assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚',
-    'テンションが強いので、挟まれた板が固く、弱く押し当てても動きませんでした。テンションを弱にしてかいてください。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
+    heavy + 'いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     'テンションが強いと挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。']);
+  // Raking the other edges lightly under heavy tension: the cause still comes first.
+  rakeKey(page, 'ArrowUp');
+  assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'wrong 1']);
+  assert.ok(text(page, 'tool-body').startsWith(heavy), text(page, 'tool-body'));
   // Pressed firmly (Shift): pulled in too far, whatever the tension.
   rakeKey(page, 'ArrowDown', true);
   assert.deepEqual([panel.dataset.overset, panel.dataset.result, panel.dataset.force], [1, 'overset 1', 'firm']);

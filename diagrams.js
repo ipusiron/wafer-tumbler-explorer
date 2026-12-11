@@ -956,7 +956,12 @@
     else part('path', 'tool', { d: PICK_SHAPES.hook(h, flip), fill: 'none', stroke: C.tool, 'stroke-width': PICK_SHAFT, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool, 'data-shaft': PICK_SHAFT });
     // The middle of the shaft, where the handle sits (the same handle for all).
     const shaftY = m.tool === 'ball' || m.tool === 'diamond' ? 0 : hd ? flip * (HD_DEPTH - PICK_SHAFT / 2) : flip * h;
-    part('rect', 'tool-handle', { x: -445, y: n(shaftY - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
+    // The handle, where a finger takes the pick. In the narrow window
+    // (cropped), the far end of the pick is outside the drawing, so the
+    // handle stays at the left edge of the window until the pick goes far
+    // enough in: it can always be seen and taken.
+    const viewLeft = 362 + 4, handleX = cropped ? Math.max(-445, viewLeft - tipX) : -445;
+    part('rect', 'tool-handle', { x: n(handleX), y: n(shaftY - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2, 'data-in-view': cropped && handleX > -445 ? 'true' : 'false' });
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
     const pressed = ball && ball.press ? (ball.press === 'up' ? -1 : 1) : 0;
     part('polygon', 'ball-press', { points: pressed ? [[-48, shaftY + 7 * -pressed], [-32, shaftY + 7 * -pressed], [-40, shaftY + 9 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });

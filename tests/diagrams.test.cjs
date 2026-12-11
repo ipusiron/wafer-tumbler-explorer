@@ -463,6 +463,23 @@ test('the half diamond and the diamond have the shapes of the real picks', () =>
 
 // The four picks side by side: one shaft thickness, one handle, and the ball
 // and the diamond the same size.
+test('the side view in the narrow window: the handle of the pick stays inside the drawing', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  for (const tool of core.TOOL_KINDS) {
+    const svg = node('svg');
+    D.renderToolSide(svg, { model: core.sampleTool(core.createToolState({ tool })), lang: 'ja', angle: 0, crop: true });
+    const g = svg.querySelector('[data-part="tool-assembly"]').attrs, h = svg.querySelector('[data-part="tool-handle"]').attrs;
+    const left = Number(g['data-tip-x']) + Number(h.x);
+    // The narrow window starts at x 362; the handle begins inside it, short of the tip.
+    assert.ok(left >= 362 && left + Number(h.width) < Number(g['data-tip-x']), tool + ' ' + left);
+    // The whole window: the handle at its usual place, far left.
+    const wide = node('svg');
+    D.renderToolSide(wide, { model: core.sampleTool(core.createToolState({ tool })), lang: 'ja', angle: 0, crop: false });
+    assert.equal(wide.querySelector('[data-part="tool-handle"]').attrs.x, '-445');
+  }
+});
+
 test('the four picks: the same shaft and handle, the ball and the diamond the same size', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;
@@ -475,7 +492,7 @@ test('the four picks: the same shaft and handle, the ball and the diamond the sa
     const shape = svg.querySelector('[data-part="tool"]').attrs, handle = svg.querySelector('[data-part="tool-handle"]').attrs;
     // Drawn as a line PICK_SHAFT wide, or as an outlined piece whose shaft is PICK_SHAFT thick.
     const drawnShaft = shape.fill === 'none' || tool === 'ball' ? Number(shape['stroke-width']) : Number(shape['data-shaft']);
-    looks[tool] = { shaft: drawnShaft, handle: [handle.x, handle.width, handle.height, handle.rx].join(' '), d: shape.d, stroke: shape['stroke-width'] };
+    looks[tool] = { shaft: drawnShaft, handle: [handle.width, handle.height, handle.rx].join(' '), d: shape.d, stroke: shape['stroke-width'] };
   }
   assert.deepEqual(new Set(Object.values(looks).map(l => l.shaft)).size, 1);
   assert.equal(looks.hook.shaft, D.PICK_SHAFT);

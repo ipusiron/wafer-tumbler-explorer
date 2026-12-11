@@ -409,6 +409,7 @@ test('the count says its numbers are worked out, not taken from a product', () =
   // The list of sources under the cards of "Learn" names the patents it rests on.
   const sources = read('content.js').match(/const sources = \[[\s\S]*?\n  \];/)[0];
   assert.deepEqual([...new Set([...sources.matchAll(/US\d{6,}A/g)].map(m => m[0]))], ['US332459A', 'US3208248A', 'US5265455A']);
+  assert.deepEqual([...new Set([...sources.matchAll(/JP[HS]?\d{5,}[A-Z]\d?/g)].map(m => m[0]))], ['JPH0628616Y2']);
   assert.doesNotMatch((read('app.js') + read('content.js').replace(sources, '')).replace(/US5265455A/g, ''), /JP[HS]?\d{5,}|US\d{6,}/);
 });
 
@@ -739,8 +740,8 @@ for (const lang of ['ja', 'en']) {
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-tension">/);
     assert.match(tool, /<input type="checkbox" role="switch" id="tool-hint">/);
     assert.match(help, lang === 'ja'
-      ? /「道具で開ける」の挟まれる順は、板の通り道のずれという教材上の値で決めたもので、実際の錠前を測ったものではありません。ディスクタンブラー錠の挟まれ方を書いた資料は少なく、この模型にはピンタンブラー錠からの類推を含みます。/
-      : /not from measuring a real lock/);
+      ? /「道具で開ける」の挟まれる順は、板の通り道のずれという教材上の値で決めたもので、実際の錠前を測ったものではありません。挟まれる順の値は教材上の決まりで、反対へ回すと順がちょうど逆になるように簡略にしています（実物では逆にならないこともあります）。/
+      : /not from measuring a real lock\. The values of the order are a rule of this teaching model, simplified so that turning the other way reverses the order exactly \(in a real lock it may not\)\./);
     assert.match(tool, lang === 'ja' ? /1・3・5番は下へ、2・4番は上へ動かすとそろいます。/ : /1, 3, and 5 line up when moved down, 2 and 4 when moved up\./);
     assert.equal((tool.match(/role="status"/g) || []).length, 1);
   });

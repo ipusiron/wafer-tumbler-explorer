@@ -167,7 +167,7 @@ Changing the direction or the layout sends every wafer that was set back.
 | Layout B | Wafers 4 → 2 → 3 → 5 → 1 | Wafers 1 → 5 → 3 → 2 → 4 |
 
 This order comes from teaching values (the slot offsets), not from measuring a real lock.
-Few sources describe in detail how the wafers of a wafer lock get pinched, so this model includes what is inferred from pin tumbler locks.
+The values of the order are a rule of this teaching model, simplified so that turning the other way reverses the order exactly (in a real lock it may not).
 
 Turn on the "Hint" switch (off at first) to mark the pinched wafer with a red-brown arrow.
 The status text then names the wafer to move next and whether the tip or the back of the pick pushes it, as the pick points now.

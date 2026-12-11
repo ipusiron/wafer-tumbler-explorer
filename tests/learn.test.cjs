@@ -58,7 +58,9 @@ for (const lang of ['ja', 'en']) {
     // The card on why there is an order of pinching shows the offsets, enlarged.
     const order = cardsOf(T.learning(lang)).find(m => /data-example="offsets"/.test(m[0]));
     assert.ok(order);
-    assert.match(textOf(order[0]), lang === 'ja' ? /確かめられていません/ : /has not been confirmed/);
+    // Room in the slot and small differences in making; the order and the tilt are in the note.
+    assert.match(textOf(order[0]), lang === 'ja' ? /少しすき間をもって動きます[\s\S]*回す向きのすき間がいちばん小さい板が先に当たり[\s\S]*模型では傾きは入れていません/ : /a little room on both sides[\s\S]*the least room in the turning direction touches first[\s\S]*The model leaves the tilt out/);
+    assert.doesNotMatch(textOf(order[0]), /類推|inferred|borrowed/);
     // The last card links to Day133 and Day134 in a new tab.
     const last = cardsOf(T.learning(lang)).at(-1)[0];
     assert.match(last, /<a href="https:\/\/ipusiron\.github\.io\/pin-tumbler-explorer\/" target="_blank" rel="noopener">Pin Tumbler Explorer<\/a>/);

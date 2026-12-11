@@ -832,7 +832,7 @@ test('tools: pulled in too far, then pushed back the other way or let go by taki
   keyWafer(page, 2, 'ArrowDown', 5);
   assert.deepEqual([panel.dataset.setCount, panel.dataset.overset, panel.dataset.out], [0, 3, -0.5]);
   assert.deepEqual(toolText(page), ['引き込みすぎです',
-    '3番の板を引き込みすぎて、反対の端が下の溝へ出ました。今度は下の溝の側面に挟まれて止まっています。ピックで反対の方向へ押し戻すか、テンションを抜くと戻ります。',
+    '3番の板を引き込みすぎて、反対の端が下の溝へ出ました。今度は下の溝の側面に挟まれて止まっています。ピックを上へ動かして押し戻すか、テンションを抜くと戻ります。',
     '鍵山が高すぎる鍵と同じ止まり方です。']);
   // Pushed back up with the other edge of the window: at the middle it stays.
   keyWafer(page, 2, 'ArrowUp');
@@ -887,7 +887,7 @@ test('tools: the English status texts read as sentences', () => {
   keyWafer(page, 2, 'ArrowDown', 4); keyWafer(page, 2, 'Enter');
   assert.equal(text(page, 'tool-body'), 'Wafer 3 is set. The plug turned a little, and both ends of the wafer moved off the edges of the grooves onto the inner surface of the housing. Next, wafer 1 is pinched.');
   keyWafer(page, 0, 'ArrowDown', 5);
-  assert.equal(text(page, 'tool-body'), 'Wafer 1 is pulled in too far, and its other end is out in the lower groove. Now it is pinched against the side of that groove. Push it back the other way with the pick, or take the tension off, and it goes back. As the pick points now, the back of the pick pushes it back.');
+  assert.equal(text(page, 'tool-body'), 'Wafer 1 is pulled in too far, and its other end is out in the lower groove. Now it is pinched against the side of that groove. Move the pick up to push it back, or take the tension off, and it goes back. Moved up, the back of the pick pushes it back.');
 });
 
 test('tools: the plug turns only from the front view, and the hint is off at first and not saved', () => {
@@ -937,7 +937,7 @@ test('tools: the tip of the pick is turned by hand, with a click or the arrow ke
   // Lined up by the back as by the tip; pulled in too far, it is pushed back by the tip (up).
   keyWafer(page, 2, 'ArrowDown', 3);
   assert.equal(panel.dataset.overset, 3);
-  assert.match(text(page, 'tool-body'), /いまの向きでは、ピックの先で押し戻します。$/);
+  assert.match(text(page, 'tool-body'), /ピックを上へ動かして押し戻すか、テンションを抜くと戻ります。上へ動かすと、ピックの先で押し戻せます。$/);
   keyWafer(page, 2, 'ArrowUp');
   assert.deepEqual([panel.dataset.overset, panel.dataset.setCount], ['', 1]);
   // A click turns it back down; "Start over" points it down too.
@@ -967,7 +967,7 @@ test('tools: the English status texts say the tip or the back of the pick', () =
   // Pulled in too far: the back of the pick (the tip points down) pushes it back up.
   keyWafer(page, 2, 'ArrowDown', 6);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
-  assert.match(text(page, 'tool-body'), / As the pick points now, the back of the pick pushes it back\.$/);
+  assert.match(text(page, 'tool-body'), / Moved up, the back of the pick pushes it back\.$/);
   keyWafer(page, 2, 'ArrowUp');
   assert.equal(text(page, 'tool-body'), 'You are pushing wafer 3 back with the back of the pick. Bring it back until both ends are on the shear lines, and it is set.');
 });

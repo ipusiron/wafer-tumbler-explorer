@@ -1171,9 +1171,11 @@
       const o=model.oversetIndex,ow=model.wafers[o];
       if(held&&chosen===o&&c.edge==='back'&&c.out>ow.out-1e-9)return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
         body:U(`${num(o)}の板を${by}押し戻しています。板の両端がシアラインにそろう位置まで戻すと、板が段差に乗ります。`,`You are pushing ${num(o)} back ${by}. Bring it back until both ends are on the shear lines, and it is set.`),aha:''};
+      // Which way to move the pick to push it back: toward the wafer's spring.
+      const backUp=C.SIDES[o]==='up';
       return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
-        body:U(`${num(o)}の板を引き込みすぎて、反対の端が${groove(ow.groove)}へ出ました。今度は${groove(ow.groove)}の側面に挟まれて止まっています。ピックで反対の方向へ押し戻すか、テンションを抜くと戻ります。`,`${Num(o)} is pulled in too far, and its other end is out in ${groove(ow.groove)}. Now it is pinched against the side of that groove. Push it back the other way with the pick, or take the tension off, and it goes back.`)+
-          (hint?U(`いまの向きでは、${named(part(o,false))}で押し戻します。`,` As the pick points now, ${named(part(o,false))} pushes it back.`):''),
+        body:U(`${num(o)}の板を引き込みすぎて、反対の端が${groove(ow.groove)}へ出ました。今度は${groove(ow.groove)}の側面に挟まれて止まっています。ピックを${backUp?'上':'下'}へ動かして押し戻すか、テンションを抜くと戻ります。`,`${Num(o)} is pulled in too far, and its other end is out in ${groove(ow.groove)}. Now it is pinched against the side of that groove. Move the pick ${backUp?'up':'down'} to push it back, or take the tension off, and it goes back.`)+
+          (hint?U(`${backUp?'上':'下'}へ動かすと、${named(part(o,false))}で押し戻せます。`,` Moved ${backUp?'up':'down'}, ${named(part(o,false))} pushes it back.`):''),
         aha:U('鍵山が高すぎる鍵と同じ止まり方です。','A key with a cut that is too high gets stopped the same way.')};
     }
     if(model.canTurn)return {tone:'',title,

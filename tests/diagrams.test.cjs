@@ -340,6 +340,16 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.equal(toolOf(state).tabindex, undefined);
 });
 
+test('compare keys: the changed window is outlined in the changed lock only', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const draw = mark => { const svg = node('svg'); D.renderFront(svg, { key: core.CORRECT, insertion: 1, angle: 0, selected: 2, lang: 'ja', lock: core.changedLock('double', 2, { window: 3 }), markWindow: mark }); return svg; };
+  const find = svg => { const out = []; const walk = l => l.forEach(x => { if (x.attrs['data-part'] === 'window-mark') out.push(x); walk(x.childNodes); }); walk(svg.childNodes); return out; };
+  assert.equal(find(draw(true)).length, 1);
+  assert.equal(find(draw(true))[0].attrs['stroke-dasharray'], '6 4');
+  assert.equal(find(draw(false)).length, 0);
+});
+
 test('the side view of the key: keys A and C mark the cut that differs as low or high', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;

@@ -383,7 +383,7 @@
 
     // The housing, its grooves, and the plug: the same as in the keyway view.
     const moving = faceBase(svg, angle, false);
-    const drawn = waferFront(moving, wafer, FX, FY, s, 0);
+    const drawn = waferFront(moving, wafer, FX, FY, s, 0, state.markWindow);
     const seat = drawn.seat, ledge = drawn.ledge, edge = drawn.edge;
     // The key, cut across where this wafer is. Its two edges are read at
     // this wafer: the one that touches the window is dark.
@@ -451,7 +451,8 @@
   // turned half a turn. tilt: the slot turned off straight (degrees; the
   // tools tab draws it straight, 0, and keeps this for a drawing that shows
   // the offsets enlarged).
-  function waferFront(moving, wafer, FX, FY, s, tilt) {
+  // mark: outline the window (what "Compare keys" changed) in red-brown dashes.
+  function waferFront(moving, wafer, FX, FY, s, tilt, mark) {
     const c = core(), cx = FX(0), cy = FY(0);
     const turns = (tilt ? 'rotate(' + n(tilt) + ' ' + cx + ' ' + cy + ')' : '') + (wafer.side === 'down' ? ' rotate(180 ' + cx + ' ' + cy + ')' : '');
     const part = el(moving, 'g', turns ? { transform: turns.trim(), 'data-part': 'wafer-part' } : { 'data-part': 'wafer-part' });
@@ -472,6 +473,7 @@
         ' M ' + FX(-3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowHigh)) + ' L ' + FX(3) + ' ' + n(FY(windowLow)) + ' L ' + FX(-3) + ' ' + n(FY(windowLow)) + ' Z',
       fill: fill, stroke: edge, 'stroke-width': 1.6, 'fill-rule': 'evenodd', 'stroke-linejoin': 'round', 'data-part': 'wafer-front', 'data-out': n(out)
     });
+    if (mark) el(part, 'rect', { x: FX(-3.6), y: n(FY(windowHigh + .6)), width: n(7.2 * s), height: n((c.WINDOW_HEIGHT + 1.2) * s), rx: 4, fill: 'none', stroke: C.blocked, 'stroke-width': 3, 'stroke-dasharray': '6 4', 'data-part': 'window-mark' });
     return { seat: seat, ledge: ledge, edge: edge, part: part };
   }
 

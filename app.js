@@ -911,7 +911,7 @@
       const k=Math.abs(state.change.window-C.CORRECT[i]),up=state.change.window>C.CORRECT[i];
       return {tone:'warn',title,
         body:U(`${n}番の板の段を${k}段${up?'上げ':'下げ'}ました。もとの鍵では${n}番の板がそろわないので、内筒は回りません。`,`The step of wafer ${n} is ${k} ${k>1?'steps':'step'} ${up?'higher':'lower'}. With the original key, wafer ${n} does not line up, so the plug cannot turn.`),
-        aha:U('段を1か所変えるだけで、別の鍵が要る錠前になります。鍵違いが1つ増えるということです。','Changing one step makes a lock that needs another key. That is one more key differ.')};
+        aha:U(`窓が${k}段${up?'上がった':'下がった'}ので、鍵山が${k}段${up?'高い':'低い'}鍵が要ります。鍵違いが1つ増えるということです。`,`The window is ${k} ${k>1?'steps':'step'} ${up?'higher':'lower'}, so it needs a key with a cut ${k} ${k>1?'steps':'step'} ${up?'higher':'lower'}. That is one more key differ.`)};
     }
     // Upside down: the wafer now rests on the other edge of the key.
     const edge=base==='up'?U('下','lower'):U('上','upper'),other=base==='up'?U('上','upper'):U('下','lower');
@@ -973,7 +973,8 @@
     const heading=U(`${i+1}番の板`,`Wafer ${i+1}`);
     const front={key:C.CORRECT,cut:keyCut,insertion:1,angle:0,selected:i,lang:state.lang,tight:narrow.matches,showBlockers:true,heading};
     D.renderFront($('change-before'),Object.assign({},front,{lock:before}));
-    D.renderFront($('change-after'),Object.assign({},front,{lock:after}));
+    // What was changed (the window of the chosen wafer) is outlined in the changed lock.
+    D.renderFront($('change-after'),Object.assign({},front,{lock:after,markWindow:changed()}));
     // The height of the window (which step of the cut it needs), not a number of steps.
     const value=lock=>U(`${sideName(lock.sides[i])}・高さ${lock.windows[i]}`,`${sideName(lock.sides[i])}, height ${lock.windows[i]}`);
     setText('change-value-before',value(before));setText('change-value-after',value(after));

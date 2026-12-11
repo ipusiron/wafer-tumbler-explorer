@@ -71,6 +71,7 @@ input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)
 :root[data-theme="dark"] .legend .shear::before{background:#fff}:root[data-theme="dark"] .legend .press-mark::before{background:#fff}
 details{border-top:1px solid var(--border);padding-top:.6rem}
 summary{cursor:pointer;min-height:44px;padding:.5rem 0;font-weight:700}
+#tool-order summary{word-break:keep-all}
 .edit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
 .edit-grid label{display:grid;align-content:end;text-align:center;font-size:.875rem;gap:.1rem;min-width:0}
 .edit-grid .edge-name{font-size:.75rem;line-height:1.25;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
@@ -286,7 +287,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 @media(min-width:1024px){.tool-band{display:contents}.band-wrench{position:absolute;right:63%;top:71%}.tool-band-note{white-space:nowrap}
   .band-pick{position:absolute;left:3.9%;top:42.4%;transform:translate(-50%,-50%);margin:0}
   .tip-row{flex-direction:column;gap:.2rem}.tip-switch{flex-direction:column;height:auto}.tip-switch button{height:32px}.tip-switch button::after{inset:0 -8px}
-  .press-meter{flex-direction:column;gap:.15rem}.press-meter-text{display:contents}.press-meter-name{order:0}.stage .press-meter-svg{order:1;width:20px;height:72px}.press-meter-key{order:2}}
+  .press-meter{flex-direction:column;gap:.15rem}.press-meter-text{display:contents}.press-meter-name,.press-meter-key{white-space:normal;max-width:5em;text-align:center;word-break:keep-all;line-height:1.15}.press-meter-name{order:0}.stage .press-meter-svg{order:1;width:20px;height:50px}.press-meter-key{order:2}}
 .tool-settings{display:grid;gap:.5rem}
 .tool-settings label{display:grid;gap:.2rem;font-size:.875rem;font-weight:700;color:var(--muted)}
 .tool-settings select{color:var(--text);font-weight:400;justify-self:start;max-width:100%}

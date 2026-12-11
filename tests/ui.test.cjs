@@ -722,7 +722,7 @@ for (const lang of ['ja', 'en']) {
     assert.doesNotMatch(tool.slice(tool.indexOf('<div class="tool-head">'), tool.indexOf('<div id="tool-stage"')), /tool-strength|tool-facing|tool-meter/);
     assert.doesNotMatch(tool, /tool-force|かく力|Stroke</);
     // The meter only shows (no control).
-    assert.match(tool, lang === 'ja' ? /<div id="tool-meter" class="press-meter" hidden><span class="press-meter-text"><span class="press-meter-name">押し当てる強さ<\/span><span class="press-meter-key">赤線を越えると強<\/span><\/span><svg id="tool-meter-svg" class="press-meter-svg" role="img" aria-label="押し当てる強さ（赤線を越えると強）"><\/svg><\/div>/ : /<span class="press-meter-name">How hard<\/span><span class="press-meter-key">Past red: firm<\/span>/);
+    assert.match(tool, lang === 'ja' ? /<div id="tool-meter" class="press-meter" hidden><span class="press-meter-text"><span class="press-meter-name">押し当てる<wbr>強さ<\/span><span class="press-meter-key">赤線を<wbr>越えると強<\/span><\/span><svg id="tool-meter-svg" class="press-meter-svg" role="img" aria-label="押し当てる強さ（赤線を越えると強）"><\/svg><\/div>/ : /<span class="press-meter-name">How hard<\/span><span class="press-meter-key">Past red: firm<\/span>/);
     // The hook: the tool, tension, hint, the way the tip of the pick points,
     // the view switch, "Turn the plug", "Start over", and the fold with the
     // direction and the layout = 8; the diagram adds the pick to drag and the
@@ -1010,7 +1010,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   tension(page, true);
   assert.deepEqual(shown(), [true, false, false, true, false]);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
-  assert.equal(text(page, 'tool-body'), 'まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。①奥へ差し込む ②上か下へ押し当てる ③手前へ引く、の順でかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
+  assert.equal(text(page, 'tool-body'), 'まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
   // Light tension, pressed lightly (the arrow key alone): the pinched wafer lines up.
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result, panel.dataset.order, panel.dataset.force, panel.dataset.ball], [1, 'set 3', '3', 'light', -12]);
@@ -1027,7 +1027,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.strength, panel.dataset.setCount], ['heavy', 1]);
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'stiff 1']);
-  const heavy = 'テンションが強いので、挟まれた板が固く、弱く押し当てても動きません。テンションを弱にするか、赤線を越えるまで強く押し当ててかいてください。';
+  const heavy = 'テンションが強く、挟まれた板が固いので、弱いかきでは動きません。弱にするか、赤線を越えるまで押し当ててください。';
   assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚',
     heavy + 'いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     'テンションが強いと挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。']);
@@ -1135,7 +1135,7 @@ test('the first lines say what the purple shear lines are, on the first tab and 
 test('tools: the order of pinching is chosen by the turning direction and the variation of the lock (examples 1 and 2)', () => {
   for (const lang of ['ja', 'en']) {
     const tool = toolPanel(boot(lang).markup());
-    assert.match(tool, lang === 'ja' ? /<summary>挟まれる順（回す方向と錠前のばらつき）<\/summary>/ : /<summary>Order of pinching \(direction and variation\)<\/summary>/);
+    assert.match(tool, lang === 'ja' ? /<summary>挟まれる順<wbr>（回す方向と<wbr>錠前のばらつき）<\/summary>/ : /<summary>Order of pinching \(direction and variation\)<\/summary>/);
     assert.match(tool, lang === 'ja' ? /<span>錠前のばらつき<\/span><select id="tool-layout"><option value="a">例1<\/option><option value="b">例2<\/option>/ : /<span>Variation<\/span><select id="tool-layout"><option value="a">Example 1<\/option><option value="b">Example 2<\/option>/);
     assert.match(tool, lang === 'ja' ? /回す向きのすき間がいちばん小さい板が先に挟まれます。例を変えると、ばらつき方の違う別の錠前になり、挟まれる順も変わります。/ : /the wafer with the least room in the turning direction is pinched first\. Another example is another lock with different variation/);
     assert.doesNotMatch(tool, /配置|[Ll]ayout [AB]|いちばんずれている/);
@@ -1201,7 +1201,7 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   assert.equal(text(page, 'tool-how'), '① Drag the pick in (to the right). ② Press it up or down. ③ Draw it toward you (to the left). Its tip rakes the edges of the windows and moves the wafers; the harder you press, the more firmly it rakes.');
   tension(page, true);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
-  assert.equal(text(page, 'tool-body'), 'One of the wafers not set yet has its end pressed against the side of its groove: it is pinched. Rake: ① put it in to the back, ② press it up or down, ③ draw it out. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');
+  assert.equal(text(page, 'tool-body'), 'One of the wafers not set yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');
   rakeKey(page, 'ArrowDown');
   assert.equal(text(page, 'tool-body'), 'Wafer 3 has lined up and is set. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing. The pinched one now is wafer 1; raking the lower edges moves it toward the middle.');
   rakeKey(page, 'ArrowUp');

@@ -1415,6 +1415,31 @@
       });
       return;
     }
+    if (name === 'pin') {
+      // One place of a pin tumbler lock, cut across: the spring and the
+      // driver pin in the housing, the key pin in the plug, and the break
+      // between the two pins on the shear line (as with the right key).
+      reset(svg, 500, 280,
+        en ? 'One place of a pin tumbler lock, cut across' : 'ピンタンブラー錠の1か所の断面',
+        en ? 'A spring and a driver pin in the housing, a key pin in the plug. With the right key, the break between the two pins is on the shear line.' : '外筒の中にばねと上ピン、内筒の中に下ピンがある。合う鍵では、2本のピンの切れ目がシアラインにそろう。');
+      const cx = 170, shear = 132;
+      el(svg, 'rect', { x: 40, y: 20, width: 260, height: shear - 20, fill: C.housing, stroke: C.stroke, 'stroke-width': 1.5, 'data-part': 'pin-housing' });
+      el(svg, 'rect', { x: 40, y: shear, width: 260, height: 110, fill: C.plug, stroke: C.stroke, 'stroke-width': 1.5, 'data-part': 'pin-plug' });
+      el(svg, 'rect', { x: cx - 16, y: 30, width: 32, height: 200, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1, 'data-part': 'pin-hole' });
+      spring(svg, cx, 34, 74, 22);
+      el(svg, 'rect', { x: cx - 13, y: 76, width: 26, height: shear - 76, rx: 3, fill: C.up, stroke: C.upEdge, 'stroke-width': 1.5, 'data-part': 'driver-pin' });
+      el(svg, 'path', { d: 'M ' + (cx - 13) + ' ' + shear + ' L ' + (cx + 13) + ' ' + shear + ' L ' + (cx + 13) + ' 214 L ' + cx + ' 228 L ' + (cx - 13) + ' 214 Z', fill: C.down, stroke: C.downEdge, 'stroke-width': 1.5, 'data-part': 'key-pin' });
+      line(svg, 30, shear, 320, shear, { stroke: C.shear, 'stroke-width': 3, 'stroke-dasharray': '7 5', 'data-part': 'pin-shear' });
+      const label = function (y, words, tx, color) { text(svg, tx || 336, y, words, { 'font-size': 21, fill: color || C.text }); };
+      label(60, en ? 'Spring' : 'ばね'); line(svg, 330, 54, cx + 18, 54, { 'stroke-width': 1.2 });
+      label(108, en ? 'Driver pin' : '上ピン'); line(svg, 330, 102, cx + 15, 102, { 'stroke-width': 1.2 });
+      label(shear + 7, en ? 'Shear line' : 'シアライン', 336, C.shear);
+      label(196, en ? 'Key pin' : '下ピン'); line(svg, 330, 190, cx + 15, 190, { 'stroke-width': 1.2 });
+      text(svg, 48, 44, en ? 'Housing' : '外筒', { 'font-size': 20, fill: C.muted });
+      text(svg, 48, 266, en ? 'Plug' : '内筒', { 'font-size': 20, fill: C.muted });
+      text(svg, 336, 160, en ? '(the break between the pins)' : '（ピンの切れ目）', { 'font-size': 18, fill: C.shear });
+      return;
+    }
     if (name === 'snowman') {
       reset(svg, 500, 230,
         en ? 'The tip of a double ball (snowman) pick' : 'ダブルボール（スノーマン）の先',
@@ -1487,12 +1512,12 @@
     else if (name === 'hook') side(tool([into(null)]));
     else if (name === 'rake') side(tool([{ type: 'ball', at: 128, press: null }, { type: 'ball', at: 128, press: 'down', force: 'light' }, { type: 'ball', at: 64 }], { tool: 'ball' }));
     else if (name === 'wrenches') renderWrenches(svg, lang);
-    else if (name === 'serrated' || name === 'snowman' || name === 'snake') renderPickFigure(svg, name, lang);
+    else if (name === 'serrated' || name === 'snowman' || name === 'snake' || name === 'pin') renderPickFigure(svg, name, lang);
     else if (name === 'count') renderCount(svg, { count: c.countKeyDiffers({ faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 }), lang: lang, columns: 3 });
     else if (name === 'blade') renderBlade(svg, { result: c.narrowestBlade({ keyType: 'reversible', steps: 5 }), lang: lang });
     else throw new RangeError('Unknown drawing for a card: ' + name);
     staticFigure(svg, label);
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, PICK_SHAFT: PICK_SHAFT, TIP_R: TIP_R, HD_DEPTH: HD_DEPTH, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, PICK_SHAFT: PICK_SHAFT, TIP_R: TIP_R, HD_DEPTH: HD_DEPTH, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'pin', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

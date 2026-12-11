@@ -800,7 +800,7 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   keyWafer(page, 2, 'ArrowDown', 2);
   assert.deepEqual([panel.dataset.setCount, panel.dataset.binding, panel.dataset.order], [1, 1, '3']);
   assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚', '3番の板がそろって、段差に乗りました。ここでピックを離しても、板は戻りません。',
-    'ピンタンブラー錠では上ピンが内筒の上の段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。']);
+    'ピンタンブラー錠（座学カード07）では上ピンが段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。']);
   keyWafer(page, 2, 'Enter');
   assert.equal(text(page, 'tool-body'), '3番の板が段差に乗りました。内筒がわずかに回り、板の両端が溝の縁からずれて、溝の横の段差（外筒の内面）に乗りました。次は1番が挟まれています。');
   // A wafer that is not pinched goes back.

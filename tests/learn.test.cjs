@@ -34,7 +34,7 @@ for (const lang of ['ja', 'en']) {
     });
     assert.equal((html.match(/<section class="theory-group"/g) || []).length, 4);
     // Every drawing named on a card is one the diagrams can draw.
-    const known = ['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade'];
+    const known = ['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'pin', 'count', 'blade'];
     for (const m of html.matchAll(/data-example="([a-z]+)"/g)) assert.ok(known.includes(m[1]), m[1]);
   });
 

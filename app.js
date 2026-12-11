@@ -1196,8 +1196,8 @@
       aha:U(`段差に乗った順は、${model.order.map(i=>i+1+'番').join('→')}でした。この順は、錠前のばらつきと回す方向で決まります。`,`The wafers were set in the order ${model.order.map(i=>i+1).join(' → ')}. The variation of the lock and the turning direction decide that order.`)};
     if(held&&w.set&&model.justSet!==chosen&&t.lastSet!==chosen)return {tone:'',title,
       body:U(`${num(chosen)}の板は段差に乗っています。両端が外筒の内面に乗っているので、ピックで押しても動きません。`,`${Num(chosen)} is set. Both its ends rest on the inner surface of the housing, so the pick cannot move it.`),aha:''};
-    const kind=model.setCount===1?U('ピンタンブラー錠では上ピンが内筒の上の段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。','In a pin tumbler lock, a driver pin is set by resting on top of the plug. In a wafer lock, the wafer itself is set by resting on the inner surface of the housing.'):
-      U('この模型の板は1枚もので、ギザギザもないので、ピンタンブラー錠のようなフォールスセット（途中で引っかかって、段差に乗ったように見えること）は起きません。','The wafers of this model are single pieces with no saw teeth, so there is no false set (getting caught partway and looking as if it were set), as there is in a pin tumbler lock.');
+    const kind=model.setCount===1?U('ピンタンブラー錠（座学カード07）では上ピンが段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。','In a pin tumbler lock (Learn, card 07), a driver pin is set on a ledge. In a wafer lock, the wafer itself is set on the inner surface of the housing.'):
+      U('この模型の板は1枚もので、ギザギザもないので、途中で引っかかって段差に乗ったように見えること（フォールスセット）は起きません。','The wafers of this model are single pieces with no saw teeth, so none gets caught partway and only looks set (a false set).');
     if(t.lastSet===chosen&&w&&w.set){
       if(held)return {tone:'',title,
         body:U(`${num(chosen)}の板がそろって、段差に乗りました。ここでピックを離しても、板は戻りません。`,`${Num(chosen)} has lined up and is set. Let go of the pick now; the wafer does not go back.`),aha:kind};

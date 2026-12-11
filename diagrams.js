@@ -688,7 +688,10 @@
       text(g, x0 + COUNT.block / 2, y0 + 260, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : '段' + steps + ' ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
     }
     text(svg, mid, formulaTop + 34, count.factors.join(' × '), { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, 'data-part': 'count-product' });
-    text(svg, mid, formulaTop + 72, en ? '= ' + fmtNumber(count.total) + ' key differs' : '＝ ' + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });
+    // The same number for every wafer: also written as a power (5⁵).
+    const same = count.factors.every(function (f) { return f === count.factors[0]; });
+    const power = same ? count.factors[0] + String(count.factors.length).replace(/\d/g, function (d) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]; }) + (en ? ' = ' : ' ＝ ') : '';
+    text(svg, mid, formulaTop + 72, en ? '= ' + power + fmtNumber(count.total) + ' key differs' : '＝ ' + power + fmtNumber(count.total) + '通り', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.selected, 'data-part': 'count-total' });
   }
 
   // The narrowest part of the blade: a short piece of the blade from the

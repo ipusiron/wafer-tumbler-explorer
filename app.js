@@ -874,8 +874,11 @@
   // Title, body, and "aha" for the count.
   function countStatus(count) {
     const o=count.options,n=o.steps,r=o.wafers;
-    const formula=nw(count.factors.join('×'))+nw(`＝${fmt(count.total)}通り`);
-    const formulaEn=nw(count.factors.join(' × '))+' '+nw(`= ${fmt(count.total)}`);
+    // The same number multiplied once for each wafer, also written as a power (5⁵, 10⁵).
+    const same=count.factors.every(f=>f===count.factors[0]);
+    const power=same?`${count.factors[0]}${String(count.factors.length).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`:'';
+    const formula=nw(count.factors.join('×'))+(same?nw(`＝${power}`):'')+nw(`＝${fmt(count.total)}通り`);
+    const formulaEn=nw(count.factors.join(' × '))+(same?' '+nw(`= ${power}`):'')+' '+nw(`= ${fmt(count.total)}`);
     const title=U(`鍵違い数：${fmt(count.total)}通り`,`Key differs: ${fmt(count.total)}`);
     if(o.faces==='single')return {title,
       body:U(`片面の錠前では、板はすべて上に出ます。1か所の選び方は段の${n}通りで、板が${r}枚なので、${formula}です。`,`On a single-sided lock, every wafer sticks out upward. Each wafer can be made in ${n} ways, one for each step. With ${r} wafers, that is ${formulaEn}.`),
@@ -888,7 +891,7 @@
     }
     if(o.keyType==='split')return {title,
       body:U(`板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は${nw(`出る側2通り×段${n}通り`)}${nw(`＝${2*n}通り`)}なので、${formula}です。`,`Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in ${nw(`2 × ${n}`)} ${nw(`= ${2*n}`)} ways, so there are ${formulaEn}.`),
-      aha:U(`段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が${nw(`${2**r}倍`)}になります。`,`With the same steps and wafers, putting wafers in either way up makes ${nw(`${2**r} times`)} as many key differs.`)};
+      aha:U(`段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が${nw(`${2**r}倍`)}（${nw(Array(r).fill(2).join('×'))}：板${r}枚それぞれで向きが2通り）になります。`,`With the same steps and wafers, putting wafers in either way up makes ${nw(`${2**r} times`)} as many key differs (${nw(Array(r).fill(2).join(' × '))}: two ways up for each of the ${r} wafers).`)};
     return {title,
       body:U(`板が出る側は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。出る側の違いを鍵で区別できないため、1か所の選び方は段の${n}通りのままで、${formula}です。`,`Each wafer may stick out on either side, but a reversible key has the same cuts on its upper and lower edges, so a wafer meets the same height either way. The key cannot tell the sides apart, so each wafer still counts as ${n} ways, and there are ${formulaEn}.`),
       aha:U('この模型の数え方では、リバーシブルの鍵は、裏返しても使える便利さの代わりに、出る側を選べる分の鍵違いを手放しています。','Counted this way in this model, a reversible key gives up the key differs that the side could add, in return for working either way up.')};

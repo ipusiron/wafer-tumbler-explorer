@@ -232,30 +232,30 @@ test('the count: the choices change the number and the status says why', () => {
   // At first: double-sided, up and down taking turns, a reversible key, 5 steps, 5 wafers.
   assert.deepEqual([panel.dataset.faces, panel.dataset.orientation, panel.dataset.keyType, panel.dataset.steps, panel.dataset.wafers, panel.dataset.total], ['double', 'fixed', 'reversible', 5, 5, 3125]);
   assert.equal(text(page, 'count-title'), '鍵違い数：3,125通り');
-  assert.equal(text(page, 'count-body'), '両面の錠前ですが、板が出る側は上・下・上・下・上と交互に決めてあります。1か所の選び方は段の5通りなので、5×5×5×5×5＝3,125通りです。');
+  assert.equal(text(page, 'count-body'), '両面の錠前ですが、板が出る側は上・下・上・下・上と交互に決めてあります。1か所の選び方は段の5通りなので、5×5×5×5×5＝5⁵＝3,125通りです。');
   assert.equal(text(page, 'count-aha-text'), '板が出る側を「板ごとに選ぶ」にすると、逆さに入れた板の分も数えられます。');
   // The formula does not break in the middle.
-  assert.deepEqual(page.elements.get('count-body').parts.filter(p => typeof p === 'object' && p.className === 'nowrap').map(p => p.textContent), ['5×5×5×5×5', '＝3,125通り']);
+  assert.deepEqual(page.elements.get('count-body').parts.filter(p => typeof p === 'object' && p.className === 'nowrap').map(p => p.textContent), ['5×5×5×5×5', '＝5⁵', '＝3,125通り']);
   click(page, 'count-orientation-free');
   assert.equal(panel.dataset.total, 3125);
-  assert.equal(text(page, 'count-body'), '板が出る側は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。出る側の違いを鍵で区別できないため、1か所の選び方は段の5通りのままで、5×5×5×5×5＝3,125通りです。');
+  assert.equal(text(page, 'count-body'), '板が出る側は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。出る側の違いを鍵で区別できないため、1か所の選び方は段の5通りのままで、5×5×5×5×5＝5⁵＝3,125通りです。');
   assert.equal(text(page, 'count-aha-text'), 'この模型の数え方では、リバーシブルの鍵は、裏返しても使える便利さの代わりに、出る側を選べる分の鍵違いを手放しています。');
   click(page, 'count-keyType-split');
   assert.equal(panel.dataset.total, 100000);
   assert.equal(text(page, 'count-title'), '鍵違い数：100,000通り');
-  assert.equal(text(page, 'count-body'), '板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は出る側2通り×段5通り＝10通りなので、10×10×10×10×10＝100,000通りです。');
-  assert.equal(text(page, 'count-aha-text'), '段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が32倍になります。');
+  assert.equal(text(page, 'count-body'), '板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は出る側2通り×段5通り＝10通りなので、10×10×10×10×10＝10⁵＝100,000通りです。');
+  assert.equal(text(page, 'count-aha-text'), '段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が32倍（2×2×2×2×2：板5枚それぞれで向きが2通り）になります。');
   // Steps and wafers.
   page.listeners.get('count-steps:change')({ target: { value: '3' } });
   page.listeners.get('count-wafers:change')({ target: { value: '6' } });
   assert.equal(panel.dataset.total, 46656);
-  assert.equal(text(page, 'count-body').endsWith('1か所の選び方は出る側2通り×段3通り＝6通りなので、6×6×6×6×6×6＝46,656通りです。'), true);
+  assert.equal(text(page, 'count-body').endsWith('1か所の選び方は出る側2通り×段3通り＝6通りなので、6×6×6×6×6×6＝6⁶＝46,656通りです。'), true);
   // Single-sided: up or down is not a choice, and the buttons for it cannot be used.
   click(page, 'count-faces-single');
   assert.equal(panel.dataset.total, 729);
   assert.equal(page.elements.get('count-orientation-free').disabled, true);
   assert.equal(text(page, 'count-why'), '片面の錠前では、板はすべて上の溝へ出るので、板が出る側は選びません。');
-  assert.equal(text(page, 'count-body'), '片面の錠前では、板はすべて上に出ます。1か所の選び方は段の3通りで、板が6枚なので、3×3×3×3×3×3＝729通りです。');
+  assert.equal(text(page, 'count-body'), '片面の錠前では、板はすべて上に出ます。1か所の選び方は段の3通りで、板が6枚なので、3×3×3×3×3×3＝3⁶＝729通りです。');
   click(page, 'count-orientation-fixed');
   assert.equal(panel.dataset.orientation, 'free');
   click(page, 'count-faces-double');
@@ -380,9 +380,9 @@ test('the count and compare texts in English', () => {
   const page = boot('en');
   click(page, 'tab-count');
   assert.equal(text(page, 'count-title'), 'Key differs: 3,125');
-  assert.equal(text(page, 'count-body'), 'This lock is double-sided, but the side each wafer sticks out on is fixed: up, down, up, down, up, taking turns. Each wafer can be made in 5 ways, one for each step, so there are 5 × 5 × 5 × 5 × 5 = 3,125.');
+  assert.equal(text(page, 'count-body'), 'This lock is double-sided, but the side each wafer sticks out on is fixed: up, down, up, down, up, taking turns. Each wafer can be made in 5 ways, one for each step, so there are 5 × 5 × 5 × 5 × 5 = 5⁵ = 3,125.');
   click(page, 'count-orientation-free'); click(page, 'count-keyType-split');
-  assert.equal(text(page, 'count-body'), 'Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in 2 × 5 = 10 ways, so there are 10 × 10 × 10 × 10 × 10 = 100,000.');
+  assert.equal(text(page, 'count-body'), 'Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in 2 × 5 = 10 ways, so there are 10 × 10 × 10 × 10 × 10 = 10⁵ = 100,000.');
   click(page, 'tab-compare');
   click(page, 'change-kind-split'); click(page, 'change-flip');
   assert.equal(text(page, 'change-body'), 'Wafer 3 is now in upside down. The key cut on one edge per wafer has cut 3 only on its lower edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.');

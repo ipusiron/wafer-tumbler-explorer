@@ -132,7 +132,7 @@ test('the count chart: a block for each wafer with its two ways up, the ticks fo
   assert.deepEqual(texts(svg, 'count-ways'), Array(5).fill('出る側2 × 段5'));
   assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('＝ 10通り'));
   assert.equal(parts(svg, 'count-same').length, 0);
-  assert.deepEqual([...texts(svg, 'count-product'), ...texts(svg, 'count-total')], ['10 × 10 × 10 × 10 × 10', '＝ 100,000通り']);
+  assert.deepEqual([...texts(svg, 'count-product'), ...texts(svg, 'count-total')], ['10 × 10 × 10 × 10 × 10', '＝ 10⁵ ＝ 100,000通り']);
   assert.deepEqual(texts(svg, 'count-why'), ['片側ずつ刻んだ鍵は出る側を区別できるので、', '上と下の両方を数えます。']);
   // The picture says what it is: a title, that it is a list, and the key to the colors.
   assert.deepEqual(texts(svg, 'count-title'), ['板1枚ごとに選べる形と、全部の数']);
@@ -175,7 +175,7 @@ test('the count chart: a block for each wafer with its two ways up, the ticks fo
   assert.deepEqual(strong(svg), ['up:true', 'down:false', 'up:true', 'down:false', 'up:true', 'down:false']);
   assert.deepEqual(texts(svg, 'count-ways'), Array(3).fill('2 steps'));
   assert.deepEqual(texts(svg, 'count-each'), Array(3).fill('= 2 ways'));
-  assert.deepEqual(texts(svg, 'count-total'), ['= 8 key differs']);
+  assert.deepEqual(texts(svg, 'count-total'), ['= 2³ = 8 key differs']);
 });
 
 test('the narrowest part of the blade: the edges are the core profiles, and the bars measure the blank and what is left', () => {

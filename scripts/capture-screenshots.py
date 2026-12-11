@@ -1,6 +1,7 @@
 """Capture the key tab with the matching key in (wafers, keyway, turned), the compare tab
-(one wafer upside down), the count tab (100,000 key differs) and the tools tab (two wafers
-staying, with the hint), in Japanese and English.
+(one wafer upside down), the count tab (100,000 key differs), the tools tab (two wafers
+set with the hook and the hint; the diamond raking, with the wrench in the front view),
+Learn (the cards on the picks) and Quiz (one question answered), in Japanese and English.
 
 Requires an existing Python Playwright installation and Chromium browser.
 No dependencies are installed and no external requests are allowed.
@@ -86,12 +87,46 @@ def main():
                 expect(page.locator('#tool-title')).to_contain_text('2/5')
                 page.mouse.move(0, 0)
                 page.locator('#panel-tool > .card').screenshot(path=str(destination / 'screenshot6.png'), caret='initial')
+                # The diamond raking: drawn in from outside the lock and pressed down, held there.
+                page.locator('#tool-reset').click()
+                page.locator('#tool-kind-diamond').click()
+                page.locator('#tool-tension').check(force=True)
+                side = page.locator('#tool-side')
+                tip = page.evaluate("""() => { const s = document.getElementById('tool-side'), t = s.querySelector('[data-part=tool-assembly]'), m = s.getScreenCTM();
+                  const p = new DOMPoint(Number(t.dataset.tipX) - 30, Number(t.dataset.tipY)).matrixTransform(m);
+                  return [p.x, p.y, m.a * Number(s.dataset.toolScaleX), m.d * Number(s.dataset.toolScaleY)]; }""")
+                x, y, ux, uy = tip
+                page.mouse.move(x, y); page.mouse.down()
+                for k in range(1, 12):
+                    page.mouse.move(x + ux * 8 * k, y)
+                page.mouse.move(x + ux * 88, y + max(uy, 10) * 0.8)
+                page.mouse.move(x + ux * 88, y + max(uy, 10) * 1.6)
+                expect(page.locator('#panel-tool[data-press="down"]')).to_have_count(1)
+                page.locator('#panel-tool > .card').screenshot(path=str(destination / 'screenshot7.png'), caret='initial')
+                page.mouse.up()
+                expect(side).to_be_visible()
+                # Learn: the cards on the picks (from the hook to the snake rake).
+                page.locator('#tab-learn').click()
+                expect(page.locator('#theory-14')).to_be_visible()
+                first, last = page.locator('#theory-14').bounding_box(), page.locator('#theory-18').bounding_box()
+                group = page.locator('#panel-learn').bounding_box()
+                page.mouse.move(0, 0)
+                page.screenshot(path=str(destination / 'screenshot8.png'), full_page=True, caret='initial',
+                                clip={'x': group['x'], 'y': first['y'] - 8, 'width': group['width'], 'height': last['y'] + last['height'] - first['y'] + 16})
+                # Quiz: the first question answered right.
+                page.locator('#tab-quiz').click()
+                page.locator('#quiz-opt-0-0').click()
+                expect(page.locator('#quiz-q-0[data-result="right"]')).to_have_count(1)
+                q0, q2 = page.locator('#quiz-q-0').bounding_box(), page.locator('#quiz-q-2').bounding_box()
+                page.mouse.move(0, 0)
+                page.screenshot(path=str(destination / 'screenshot9.png'), full_page=True, caret='initial',
+                                clip={'x': q0['x'] - 8, 'y': q0['y'] - 8, 'width': q0['width'] + 16, 'height': q2['y'] + q2['height'] - q0['y'] + 16})
                 if errors:
                     raise RuntimeError('\n'.join(errors))
                 context.close()
         finally:
             browser.close()
-    print('Created screenshot1.png to screenshot6.png, plus their en/ versions.')
+    print('Created screenshot1.png to screenshot9.png, plus their en/ versions.')
 
 
 if __name__ == '__main__':

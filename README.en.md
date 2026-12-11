@@ -13,7 +13,7 @@
 Wafer Tumbler Explorer is a simulator of how a wafer tumbler lock, the kind used on lockers and desks, works, shown by how a key moves its wafers.
 Move the key in the diagram yourself to see why the right key lines up all five wafers inside the plug, and why the plug can then turn.
 You can also compare keys with one cut too low or too high, insert a reversible key and a key cut on one edge per wafer upside down, look at the ends of the wafers through the keyway, and try a key with cuts you choose.
-With a tension wrench and a hook pick, you can also open the lock without a key by lining up the wafers one at a time.
+With a double-sided tension wrench and four picks (hook, half diamond, ball, diamond), you can also open the lock without a key, lining up the wafers one at a time or raking them.
 You can also change one wafer of the lock to see whether the original key still opens it, and change how the lock and the key are made to count the key differs (how many locks of one design need different keys).
 
 ## 🏷️ About the name
@@ -43,9 +43,21 @@ For local use, open [index.html](index.html) in a browser and select EN.
 
 *Turn the plug: the plug, the key, the wafers, and their springs turn 90° together.*
 
-![The Open with tools tab with wafers 3 and 1 staying and wafer 4 pinched](assets/en/screenshot6.png)
+![The Open with tools tab with wafers 3 and 1 set and wafer 4 pinched](assets/en/screenshot6.png)
 
-*Open with tools: with tension applied, lining up wafers 3 and 1 makes them stay, and wafer 4 is pinched next. With the hint on, the pinched wafer is marked, and the status text says whether the tip or the back of the pick pushes it.*
+*Open with tools: with tension applied, lining up wafers 3 and 1 with the hook sets them, and wafer 4 is pinched next. With the hint on, the pinched wafer is marked, and the status text says whether the tip or the back of the pick pushes it.*
+
+![The Open with tools tab with the diamond pick pressed against the lower edges of the windows](assets/en/screenshot7.png)
+
+*Put the diamond pick in to the back, press it down, and draw it out: it rakes the lower edges of the windows and lines up the pinched wafer. In the front view on the right, the two legs of the tension wrench meet like “>” and the handle goes out sideways.*
+
+![The Learn tab with the cards on the picks and the tension wrenches](assets/en/screenshot8.png)
+
+*Learn: cards with drawings and tables on moving wafers one at a time with a hook, raking, the double ball and the snake rake, and the L-shaped and double-sided tension wrenches.*
+
+![The Quiz tab with question 1 answered](assets/en/screenshot9.png)
+
+*Quiz: choose an answer to see whether it is right and why. After a wrong answer, you can open the card with the answer.*
 
 ![The Compare keys tab with wafer 3 put in upside down, using a key cut on one edge per wafer](assets/en/screenshot4.png)
 
@@ -60,13 +72,13 @@ For local use, open [index.html](index.html) in a browser and select EN.
 | Tab | What to do and learn |
 |---|---|
 | Open with a key | Insert keys A, B, and C and watch the wafers move up and down along the cuts. When all five line up, turn the plug 90° with a button. Change the kind of key and which way up it goes in, switch the front view to the keyway, and make your own key by changing the cuts |
-| Open with tools | Apply tension with a tension wrench and move the wafers one at a time with a hook pick. A pinched wafer stays when it is lined up, and when all five stay, turn the plug 90°. Try pulling a wafer in too far and pushing it back, turning the pick tip over, and how the turning direction and the layout change the order of pinching |
+| Open with tools | Apply tension with a double-sided tension wrench and move the wafers with four picks: the hook one at a time, the ball and the diamond by raking, and the half diamond either way. A pinched wafer is set when it is lined up, and when all five are set, turn the plug 90°. Try pulling a wafer in too far and pushing it back, turning the pick tip over, the force of the tension, and how the turning direction and the variation of the lock change the order of pinching. "Show wrench" hides the wrench in the front view |
 | Compare keys | Change just one wafer of the lock (put it in upside down, or raise or lower its step) and compare, in two front views and the status text, whether the key for the original lock still opens it. See that the result of an upside-down wafer depends on the kind of key |
 | Count key differs | Choose single- or double-sided, how the side each wafer sticks out is set, the kind of key, the number of steps, and the number of wafers, and count the key differs with a picture of the wafers and a multiplication |
-| Learn | Coming soon |
-| Quiz | Coming soon |
+| Learn | Read 30 cards with drawings and tables on how the lock is built, how it opens with tools (the order of pinching, setting, pulling in too far, and the shapes of the picks and the tension wrenches), key differs and the strength of the key, and the names and crime prevention in Japan. The last card leads to the tools of Day 133 and Day 134 |
+| Quiz | Check the cards with 26 questions in four groups. After a wrong answer, “Read card” opens the card with the answer, and the button on the card brings you back to the question |
 
-- Direct controls in the diagram: drag the key left and right; drag the pick up and down; select numbered circles 1 to 5 (on "Open with a key," to see that wafer from the front; on "Open with tools," to put the tip of the pick into that wafer's window)
+- Direct controls in the diagram: drag the key left and right; drag the pick up and down (the ball and the like: in to the back, pressed, and drawn out); select numbered circles 1 to 5 (on "Open with a key," to see that wafer from the front; on "Open with tools," to put the tip of the pick into that wafer's window)
 - Few buttons: on "Open with a key," "Insert key / Pull key out" and "Turn the plug / Turn back". While something is moving, the button you pressed becomes "Stop"
 - Status text: shows how many wafers are lined up, what has just happened, and which wafer and groove stop the plug, right below the diagram, with a one-sentence "Aha" note on why
 - Front view shows: a switch above the diagram chooses between Wafer (the chosen wafer, its window, its spring, and the key's cross-section) and Keyway (the face of the lock with the ends of the wafers seen inside). Both views are drawn at the same scale, and the keyway view has a 2× close-up
@@ -79,7 +91,7 @@ For local use, open [index.html](index.html) in a browser and select EN.
 
 ### Insert the matching key and turn it
 
-1. Open the Open with a key tab. Key B is selected at first.
+1. Open the Open with a key tab. No key is selected at first, and the key cannot go in yet. Choose key B.
 2. Drag the key in the diagram to the right, or press "Insert key."
 3. The key stops when it is all the way in, and the status text reads "Wafers lined up: 5/5."
 4. Press "Turn the plug." The plug, key, wafers, and springs turn to 90°, and "Unlocked" appears.
@@ -101,6 +113,8 @@ Key A has a low cut at position 3, and key C a high one.
 All the way in, key A cannot pull wafer 3 in far enough and leaves it in the upper groove; key C pulls it in too far and pushes it into the lower groove.
 Either way, the plug cannot turn, even with the other four wafers lined up.
 A wafer stopping the plug is marked with a red-brown ×.
+With keys A and C, the cut that differs from the matching key is marked "Low" or "High" under it.
+On narrow screens, a small drawing of the whole key appears in the lower left of the diagram.
 The second line of each key button reads "Not tried yet" until you try that key.
 All the way in, it changes to a result such as "Fits," "Low at 3," or "High at 3."
 For a key cut on one edge per wafer inserted upside down, it reads "Not upside down."
@@ -131,58 +145,75 @@ A key in the lock is drawn as its cross-section at the keyway, in pale gold.
 
 ### Open with tools
 
-The Open with tools tab opens the lock without a key: a tension wrench and a hook pick line up the wafers one at a time.
+The Open with tools tab opens the lock without a key, with a tension wrench and a pick.
 The lock is the same double-sided lock with five wafers as in Open with a key.
+The tension wrench is a double-sided one, its end split in two.
+"Tool" above the diagram chooses one of four picks.
 
-1. Turn on "Apply tension." The two short legs of the purple tension wrench rest on the upper and lower ends of the keyway, the plug turns a little, and one wafer gets pinched against the side of its groove.
+| Pick | How it moves the wafers |
+|---|---|
+| Hook | Select a numbered circle and move one wafer at a time (the steps below) |
+| Half diamond | One at a time as the hook, or, drawn in from outside the lock and out again, it rakes the edges on the side of its peak; turn the tip over to rake the other edges. Pressed toward the other edges, the status text says to turn the tip over |
+| Ball, diamond | Rake: ① put it in to the back, ② press it up or down, ③ draw it out. How hard it is pressed (past the red line: firm) and "Tension" by the wrench (Light, Heavy) change the result. On a narrow screen, a small scale of how hard also shows by the pick while it is pressed |
+
+If a stroke does not reach the far wafers and moves none, the status text says "The pick did not reach wafer N."
+
+With the hook, the steps are:
+
+1. Turn on "Apply tension." The two short legs of the magenta tension wrench rest on the upper and lower ends of the keyway, the plug turns a little, and one wafer gets pinched against the side of its groove.
 2. Select a numbered circle in the diagram. The tip of the pick goes into the window of that wafer.
 3. Drag the pick up or down to push an edge of the window and move the wafer. Wafers 1, 3, and 5 line up when moved down, and 2 and 4 when moved up.
-4. Line up both ends of the pinched wafer exactly on the purple dashed shear lines, and that wafer stays. The next wafer gets pinched.
-5. When all five stay, "Turn the plug" turns the plug to 90°, and "Unlocked" appears.
+4. Line up both ends of the pinched wafer exactly on the purple dashed shear lines, and that wafer is set. The next wafer gets pinched.
+5. When all five are set, "Turn the plug" turns the plug to 90°, and "Unlocked" appears.
 
-When the pinched wafer is lined up, both its ends rest on the inner surface of the housing, and it stays.
-A wafer that stays does not go back when the pick lets go, and the pick cannot move it.
+When the pinched wafer is lined up, both its ends rest on the ledges of the housing (its inner surface), and it is set.
+A wafer that is set does not go back when the pick lets go, and the pick cannot move it.
 A wafer that is not pinched follows the pick, and its spring pushes it back when you let go.
 The same happens when no tension is applied.
-A wafer is one piece, so there is no false set (getting caught partway and looking as if it stayed).
+A wafer tried and found not pinched gets a gray check on its numbered circle.
+The checks go when a wafer is set, when the tension comes off, when the tool, the direction, or the variation changes, or with "Start over."
+The wafers of this model are single pieces with no saw teeth, so there is no false set (getting caught partway and looking as if it were set); serrated wafers are covered on a card in Learn.
 
 Moving the pinched wafer past the middle pulls it in too far.
 Its other end goes into the groove on the opposite side, is pinched against the side of that groove, and is marked with a red-brown ×.
 Pushing on with the pick right after a wafer lines up also pulls it in too far.
-Push it back with the other edge of the window, and it stays at the middle.
-Taking the tension off sends every wafer, whether it stayed or was pulled in too far, back into its groove.
+Push it back with the other edge of the window, and it is set at the middle.
+Taking the tension off sends every wafer, whether it was set or pulled in too far, back into its groove.
 
-"Pick tip" (Up | Down) turns the tip of the hook up or down (down at first).
+"Tip: Up | Down" by the pick turns the tip of the hook up or down (down at first).
 Moved the way the tip points, the tip pushes the edge of the window; moved the other way, the back of the pick does.
 Either way, the wafer moves the same.
-Turning the pick over makes it stop pushing; wafers that stay or are pulled in too far stay as they are.
+Turning the pick over makes it stop pushing; wafers that are set or pulled in too far remain as they are.
 
-Open "Order of pinching (direction and layout)" to choose the turning direction (clockwise or counterclockwise, seen from the keyway) and the layout (A or B).
-The slots of the five wafers are each a little off, and with tension, the wafer not yet staying whose slot is off furthest in the turning direction gets pinched first.
-Changing the direction or the layout sends every wafer that stayed back.
+Open "Order of pinching (direction and variation)" to choose the turning direction (clockwise or counterclockwise, seen from the keyway) and the variation of the lock (Example 1 or 2).
+The room around each wafer differs slightly from wafer to wafer, as no part is made perfectly, and with tension the wafer with the least room in the turning direction is pinched first.
+Another example is another lock with different variation, so the order of pinching changes too.
+Changing the direction or the example of variation sends every wafer that was set back.
 
-| Layout | Clockwise (at first) | Counterclockwise |
+| Variation | Clockwise (at first) | Counterclockwise |
 |---|---|---|
-| Layout A (at first) | Wafers 3 → 1 → 4 → 2 → 5 | Wafers 5 → 2 → 4 → 1 → 3 |
-| Layout B | Wafers 4 → 2 → 3 → 5 → 1 | Wafers 1 → 5 → 3 → 2 → 4 |
+| Example 1 (at first) | Wafers 3 → 1 → 4 → 2 → 5 | Wafers 5 → 2 → 4 → 1 → 3 |
+| Example 2 | Wafers 4 → 2 → 3 → 5 → 1 | Wafers 1 → 5 → 3 → 2 → 4 |
 
 This order comes from teaching values (the slot offsets), not from measuring a real lock.
-Few sources describe in detail how the wafers of a wafer lock get pinched, so this model includes what is inferred from pin tumbler locks.
+The values of the order are a rule of this teaching model, simplified so that turning the other way reverses the order exactly (in a real lock it may not).
 
 Turn on the "Hint" switch (off at first) to mark the pinched wafer with a red-brown arrow.
 The status text then names the wafer to move next and whether the tip or the back of the pick pushes it, as the pick points now.
 With the hint off, the status text does not say which wafer is pinched.
 
-"Turn the plug" cannot be used until all five wafers stay, and "All five wafers must stay to turn the plug." appears below it.
+"Turn the plug" cannot be used until all five wafers are set, and "All five wafers must be set to turn the plug." appears below it.
 While the plug moves, the button becomes "Stop."
 When "Turn back" brings the plug back where it started, the tension comes off too, and all five wafers go back into their grooves.
 "Start over" takes the pick out of the lock and takes the tension off.
-It also sets the pick tip (down), the turning direction (clockwise), and the layout (A) back to how they were at first.
+It also sets the pick tip (down), the turning direction (clockwise), and the variation (Example 1) back to how they were at first.
 
 On a wide screen, the side view and the front view are shown side by side.
 On a narrow screen, choose between them with "Side | Front" above the diagram.
 The front view shows the wafer chosen with a numbered circle (wafer 3 at first).
 It draws the slot offsets and the small turn of the plug much larger than they really are, and the "Zoom" box at the lower right enlarges the end of the wafer and its groove.
+In the front view, the two legs of the tension wrench meet in one point outside the keyway, like “>” (“<” for counterclockwise), and the handle goes out sideways from that point.
+Switch off "Show wrench" at the upper right to hide the wrench in the front view.
 With a keyboard, select a numbered circle and press the up and down arrow keys to move the wafer half a step at a time.
 
 ### Change one wafer of the lock and compare
@@ -193,7 +224,7 @@ The lock is the same double-sided lock with five wafers and five steps as in Ope
 1. Under "Kind of key," choose the reversible key or the key cut on one edge per wafer.
 2. Under "Wafer to change," choose a wafer from 1 to 5.
 3. Press "Put it in upside down," "Lower the step," or "Raise the step."
-4. Compare the chosen wafer from the front in the two diagrams, "Original lock" and "Changed lock." Above each diagram, the side that wafer sticks out on and its step are shown (for example, "up, step 2").
+4. Compare the chosen wafer from the front in the two diagrams, "Original lock" and "Changed lock." Above each diagram, the side that wafer sticks out on and its step are shown (for example, "up, height 2").
 5. The status text below shows how many wafers line up with the original key, and why. "Back to the original lock" undoes the change.
 
 | Change | Reversible key | Key cut on one edge per wafer |
@@ -203,6 +234,8 @@ The lock is the same double-sided lock with five wafers and five steps as in Ope
 
 Only one wafer can be changed at a time.
 Choosing another number puts the earlier wafer back as it was, and the status text says so.
+Choosing the other kind of key keeps the wafer upside down, so both kinds can be compared on the same lock; the status text then starts with "The kind of key is changed; wafer N is still upside down."
+From 360 to 599 px wide, the two diagrams side by side are cut to the housing and drawn larger, without the names of the parts.
 If one wafer differs, the lock opens only with another key: it is a key differ.
 
 ### Count the key differs
@@ -213,7 +246,8 @@ The box at the top of the Count key differs tab defines the terms.
 - Number of key differs: how many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key
 
 Choose how the lock and the key are made with the buttons for "Lock," "Side the wafers stick out," and "Kind of key," and the boxes for "Steps" (2 to 5) and "Wafers" (3 to 6).
-The three choices affect the number of key differs as follows.
+Open "The three choices and key differs" below the buttons to read about the three choices.
+They affect the number of key differs as follows.
 
 | Choice | Options | Effect on the number of key differs |
 |---|---|---|
@@ -247,7 +281,9 @@ Press Tab to move to the next control, and press buttons with Enter or Space.
 | Key in the diagram | Left and right arrows move it 5% at a time; Home and End move it to either end |
 | Numbered circles (Open with a key) | Enter or Space shows that wafer from the front |
 | Numbered circles (Open with tools) | Enter or Space puts the tip of the pick into that wafer's window; up and down arrows move the wafer half a step |
-| Keys A, B, C; "Side \| Front"; kind of key; "Pick tip"; the choices in "Compare keys" and "Count key differs" | Left and right arrows move to the next choice |
+| The pick in the diagram (ball, diamond, half diamond) | Up and down arrows rake once, lightly; with Shift, firmly (the half diamond only on the side of its peak) |
+| "Show wrench" | Space or Enter switches it |
+| Keys A, B, C; "Side \| Front"; kind of key; "Tip: Up | Down"; the choices in "Compare keys" and "Count key differs" | Left and right arrows move to the next choice |
 | "Front view shows," "Insert it upside down," "Apply tension," and "Hint" switches | Space switches them |
 | Help | Esc closes it |
 
@@ -273,7 +309,7 @@ This is a fictional lock with five wafers.
 Values have no units and do not match the dimensions or cut numbers of any product.
 "Count key differs" also changes the number of steps (2 to 5) and wafers (3 to 6), and counts with the same rules.
 The display ends when the plug turns; it does not show a door or drawer opening.
-The only tools in "Open with tools" are a hook pick and a tension wrench that rests on the upper and lower ends of the keyway.
+The only tools in "Open with tools" are four picks (hook, half diamond, ball, diamond) and a double-sided tension wrench that rests on the upper and lower ends of the keyway.
 It does not cover how hard to push, what the tools feel like, or added security parts such as sidebars.
 
 ### Wafers and cut heights
@@ -314,12 +350,12 @@ Spring forces and friction are not calculated.
 | Item | Value |
 |---|---|
 | How far the end of a wafer can move sideways in its groove | `1.2` (measured at the rim of the plug) |
-| Slot offsets (1 to 5, clockwise is positive) | Layout A: `[0.5, -0.5, 1.0, 0, -1.0]`; Layout B: `[-1.0, 0.5, 0, 1.0, -0.5]` |
-| How much more the plug turns after all five stay | `0.5` |
+| Slot offsets (1 to 5, clockwise is positive) | Example 1: `[0.5, -0.5, 1.0, 0, -1.0]`; Example 2: `[-1.0, 0.5, 0, 1.0, -0.5]` |
+| How much more the plug turns after all five are set | `0.5` |
 | How far the pick can move a wafer (how far it sticks out) | `-3` to `2` |
 
-With tension, the wafer not yet staying whose offset is largest in the turning direction gets pinched.
-At the rim, the plug turns by "gap − offset of the pinched wafer," and with all five staying, by "gap − smallest offset + 0.5."
+With tension, the wafer not yet set whose offset is largest in the turning direction gets pinched.
+At the rim, the plug turns by "gap − offset of the pinched wafer," and with all five set, by "gap − smallest offset + 0.5."
 The order of pinching and these offsets are teaching values, not measurements of a real lock.
 
 ## 📚 Reference books
@@ -349,7 +385,7 @@ Interaction and calculation happen in the browser; the tool uses no input-sendin
 Opening the page loads static files from the hosting origin, and external links open only when you follow them.
 
 - Saved settings: only the language and the theme, in localStorage.
-- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, which sections are open, the tension, hint, pick tip, turning direction, layout, and staying wafers in "Open with tools," the wafer changed in "Compare keys," and the choices in "Count key differs." Reloading starts over.
+- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, which sections are open, the tension, hint, pick tip, turning direction, variation, and the wafers set in "Open with tools," the wafer changed in "Compare keys," and the choices in "Count key differs." Reloading starts over.
 - Display: control values are validated, and changing text uses textContent. HTML strings are built from a fixed page structure and validated values.
 - Delivery: a meta CSP limits scripts and styles to the same origin and blocks connections. Referrer-Policy is no-referrer.
 - External links: links that open in a new tab use noopener and noreferrer.
@@ -388,7 +424,7 @@ With Node.js 22 or later, run the tests without installing any packages:
 npm test
 ```
 
-The tests check how far each wafer sticks out and the reference cases (keys A, B, and C, the two kinds of key and upside down, and partway in), how the wafers move when opening with tools (tension, the order of pinching, wafers that stay, pulling in too far and pushing back, and when the plug can turn), a lock with one wafer changed and how key differs are counted, that the two front views use the same frame and scale, the key differ picture, the controls and status texts, the CSP, saved values and external links, and the published files.
+The tests check how far each wafer sticks out and the reference cases (keys A, B, and C, the two kinds of key and upside down, and partway in), how the wafers move when opening with tools (tension, the order of pinching, wafers that are set, pulling in too far and pushing back, and when the plug can turn), a lock with one wafer changed and how key differs are counted, that the two front views use the same frame and scale, the key differ picture, the controls and status texts, the CSP, saved values and external links, and the published files.
 GitHub Actions runs the same tests.
 Unit tests do not guarantee that the model matches real physics or that every browser displays it correctly.
 
@@ -414,7 +450,7 @@ wafer-tumbler-explorer/          # Project root
 ├── app.js                       # Screen state, controls, animation
 ├── core.js                      # Key edges, how far each wafer sticks out, opening with tools, key differs
 ├── diagrams.js                  # SVG drawing of the key, side view, front views, tools, key differs
-├── content.js                   # Japanese and English help, text for tabs coming soon
+├── content.js                   # Japanese and English help, the cards of Learn, and the quiz
 ├── style.css                    # Styles for screen widths and themes
 ├── favicon.svg                  # Browser icon
 ├── package.json                 # Node.js test settings
@@ -430,9 +466,10 @@ wafer-tumbler-explorer/          # Project root
 │       └── test.yml             # GitHub Actions tests
 ├── tests/                       # Node.js built-in tests
 │   ├── core.test.cjs            # Key edges, wafer positions, key differs
-│   ├── tool.test.cjs            # Opening with tools: order of pinching, staying, pulled in too far
+│   ├── tool.test.cjs            # Opening with tools: order of pinching, setting, pulled in too far
 │   ├── diagrams.test.cjs        # Diagram shapes, matching front views, key differ picture
 │   ├── ui.test.cjs              # Controls, interaction, text
+│   ├── learn.test.cjs           # Cards of Learn, questions and the cards that answer them, links, writing rules
 │   ├── security.test.cjs        # CSP, saved values, external links
 │   └── publication.test.cjs     # Published files and help
 ├── scripts/                     # Maintenance scripts
@@ -443,14 +480,20 @@ wafer-tumbler-explorer/          # Project root
     ├── screenshot3.png          # Front view showing the keyway
     ├── screenshot4.png          # Compare keys: wafer 3 upside down
     ├── screenshot5.png          # Count key differs: 100,000
-    ├── screenshot6.png          # Open with tools: two wafers staying, wafer 4 pinched
+    ├── screenshot6.png          # Open with tools: two wafers set, wafer 4 pinched
+    ├── screenshot7.png          # Open with tools: raking with the diamond, the wrench in the front view
+    ├── screenshot8.png          # Learn: the cards on the picks and the wrenches
+    ├── screenshot9.png          # Quiz: question 1 answered
     └── en/                      # English screenshots
         ├── screenshot1.png      # Key B all the way in
         ├── screenshot2.png      # The plug turned 90°
         ├── screenshot3.png      # Front view showing the keyway
         ├── screenshot4.png      # Compare keys: wafer 3 upside down
         ├── screenshot5.png      # Count key differs: 100,000
-        └── screenshot6.png      # Open with tools: two wafers staying, wafer 4 pinched
+        ├── screenshot6.png      # Open with tools: two wafers set, wafer 4 pinched
+        ├── screenshot7.png      # Open with tools: raking with the diamond, the wrench in the front view
+        ├── screenshot8.png      # Learn: the cards on the picks and the wrenches
+        └── screenshot9.png      # Quiz: question 1 answered
 ```
 
 ## 💻 Requirements

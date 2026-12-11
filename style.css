@@ -63,12 +63,16 @@ input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)
 .legend .aligned-mark::before{background:#087767;border-color:#087767;border-radius:50%}
 .legend .blocked-mark::before{content:"\00d7";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:11px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .pick::before{background:#5d6b7e;border-color:#38434f;height:6px;border-radius:2px;vertical-align:middle}
-.legend .wrench::before{background:#7753a3;border-color:#7753a3;height:6px;border-radius:2px;vertical-align:middle}
+.legend .press-mark::before{content:"\25B2";border:0;color:#38434f;font-size:11px;line-height:12px;text-align:center;vertical-align:text-bottom}
+.legend .press-gauge::before{width:8px;height:16px;border-color:#38434f;border-radius:2px;background:linear-gradient(to bottom,#a94025 0 25%,#fff 25% 50%,#5d6b7e 50% 75%,#fff 75%);vertical-align:middle}
+.legend .wrench::before{background:#c2185b;border-color:#c2185b;height:7px;border-radius:2px;vertical-align:middle}
+.legend .tried-mark::before{content:"\2713";background:#5d6b7e;border-color:#5d6b7e;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .binding-mark::before{content:"\2191";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 :root[data-theme="dark"] .legend span::before{box-shadow:0 0 0 2px #fff;margin-left:2px}
-:root[data-theme="dark"] .legend .shear::before{background:#fff}
+:root[data-theme="dark"] .legend .shear::before{background:#fff}:root[data-theme="dark"] .legend .press-mark::before{background:#fff}
 details{border-top:1px solid var(--border);padding-top:.6rem}
 summary{cursor:pointer;min-height:44px;padding:.5rem 0;font-weight:700}
+#tool-order summary{word-break:keep-all}
 .edit-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
 .edit-grid label{display:grid;align-content:end;text-align:center;font-size:.875rem;gap:.1rem;min-width:0}
 .edit-grid .edge-name{font-size:.75rem;line-height:1.25;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
@@ -176,6 +180,13 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .switch-track::after{background:ButtonText}
 .toggle-switch input:checked+.switch-track{forced-color-adjust:none;background:Highlight;border-color:Highlight}
 .toggle-switch input:checked+.switch-track::after{background:HighlightText}
+.wrench-toggle{forced-color-adjust:none}
+.wrench-toggle [data-part=wrench-toggle-label]{fill:CanvasText}
+.wrench-toggle [data-part=wrench-toggle-track]{fill:Canvas;stroke:ButtonText}
+.wrench-toggle [data-part=wrench-toggle-knob]{fill:ButtonText}
+.wrench-toggle[aria-checked=true] [data-part=wrench-toggle-track]{fill:Highlight;stroke:Highlight}
+.wrench-toggle[aria-checked=true] [data-part=wrench-toggle-knob]{fill:HighlightText}
+.wrench-toggle:focus-visible{outline:3px solid Highlight}
 }
 @media print{
 :root,:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--surface:#fff;--soft:#e3efec;--text:#172e36;--muted:#4b6169;--border:#74898f;--accent:#096963;--on-accent:#fff;--warn:#9b3e18;--shadow:none}
@@ -206,7 +217,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .compare-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem .75rem}
 .compare-grid>*{min-width:0}
 .compare-grid svg{width:100%;height:auto}
-@media(min-width:700px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column}}
+@media(min-width:360px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column;gap:.2rem .4rem}}
 .compare-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 .5rem;font-size:.875rem;line-height:1.35;margin-top:.3rem}
 .compare-value{font-size:.8125rem;font-weight:400;color:var(--muted)}
 .front-wrap{background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
@@ -220,20 +231,64 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 @media(min-width:390px){#count-status{--lines:9}#change-status:lang(ja){--lines:6}}
 @media(min-width:430px){#count-status:lang(ja){--lines:7}#change-status{--lines:7}}
 @media(min-width:600px){#count-status{--lines:7}#count-status:lang(ja){--lines:7}#change-status{--lines:6}#change-status:lang(ja){--lines:5}}
-@media(min-width:1024px){#count-status,#count-status:lang(ja){--lines:4}#change-status{--lines:4}#change-status:lang(ja){--lines:3}}
+@media(min-width:1024px){#count-status{--lines:5}#count-status:lang(ja){--lines:4}#change-status{--lines:4}#change-status:lang(ja){--lines:4}}
+/* The narrowest part of the blade, under the count. Its value text keeps
+   one height for both kinds of key (--lines, measured at each width). */
+.narrow{display:grid;gap:.6rem;margin-top:.4rem;padding-top:.9rem;border-top:1px solid var(--border);min-width:0}
+.narrow h3{font-size:1rem}
+.narrow-chart{width:100%;max-width:520px;justify-self:center;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.narrow-chart svg{width:100%;height:auto;display:block}
+.narrow-value{--lines:5;min-height:calc(var(--lines)*1.5em);margin:0;font-size:.875rem;line-height:1.5;font-weight:700}
+.narrow-value:lang(ja){--lines:4}
+.realistic-title{font-size:.9375rem;margin:.2rem 0 0}
+.narrow-count{--lines:3;min-height:calc(var(--lines)*1.5em);margin:0;font-size:.875rem;line-height:1.5}
+@media(min-width:360px){.narrow-value{--lines:4}}
+@media(min-width:390px){.narrow-value:lang(ja){--lines:3}.narrow-count:lang(ja){--lines:2}}
+@media(min-width:600px){.narrow-value,.narrow-value:lang(ja){--lines:3}.narrow-count,.narrow-count:lang(ja){--lines:2}}
+@media(min-width:1024px){.narrow-value,.narrow-value:lang(ja){--lines:2}.narrow-count,.narrow-count:lang(ja){--lines:1}}
 .count-chart,.compare-grid{width:100%;max-width:640px;justify-self:center}
 @media(min-width:600px){.count-chart{max-width:820px}}
 @media(min-width:700px){.compare-grid{max-width:760px}}
-/* "Open with tools": the two switches, the way the tip of the pick points,
-   and the view switch in one row (the view switch goes right, and is gone
-   from 1024px; the switch for the tip stays). */
+/* "Open with tools": the tool, the two switches, and the view switch in one
+   row (the view switch goes right, and is gone from 1024px). */
 .tool-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.1rem}
 .tool-head .view-switch{margin-left:auto}
 .tool-head .facing-row{display:flex;align-items:center;gap:.45rem;min-height:44px}
 .facing-label{font-size:.875rem;font-weight:700;white-space:nowrap}
 .tool-head .facing-switch{margin-left:0}
 .view-switch button:disabled{opacity:.45;cursor:default}
+#tool-kind{display:grid;grid-template-columns:repeat(2,auto);height:auto;gap:2px;border-radius:12px}#tool-kind button{height:30px;border-radius:10px}#tool-kind button::after{inset:-1px 0}
 @media(min-width:1024px){.view-switch.facing-switch{display:flex}}
+/* By the tools, over or under the drawings (colors as in the drawings,
+   white in both themes): by the wrench, the force of the tension (ball pick
+   only; its switch while tension is applied); by the pick, the tip of the
+   hook ("Tip: Up | Down") or how hard the ball is pressed (an upright meter).
+   Under 1024px: a band at the bottom of the frame of the drawings, the
+   wrench side left and the pick side right, the same for either view. The
+   drawings keep their size: the band adds its own height. From 1024px: the
+   force of the tension over the empty lower left of the side view, under
+   the name of the wrench; the tip or the meter over the left end of the
+   side view, on the line of the pick, left of where the handle of the pick
+   can ever be (it is there when the pick is outside the lock). */
+#tool-stage{--band:48px}
+.tool-band{--surface:#fff;--soft:#e3efec;--text:#172e36;--muted:#4b6169;--border:#74898f;--accent:#096963;--on-accent:#fff;--focus:#005eae;color:var(--text);display:flex;align-items:center;gap:.6rem;height:var(--band);padding:0 .6rem;border-top:1px solid var(--border);background:#fff}
+.tool-band .facing-row{display:flex;align-items:center;gap:.45rem}
+.tool-band-note{margin:0;font-size:.75rem;line-height:1.3;color:var(--muted)}
+.band-wrench{min-width:0}
+.band-pick{margin-left:auto;display:flex;align-items:center}
+.press-meter{display:flex;align-items:center;gap:.35rem}
+.press-meter-text{display:grid;justify-items:end;font-size:.6875rem;line-height:1.25;white-space:nowrap}
+.press-meter-name{font-weight:700}
+.press-meter-key{color:#a94025;font-weight:700}
+.stage .press-meter-svg{position:static;display:block;width:12px;height:44px;overflow:visible}
+/* The drawing keeps the size it has without the band: the ratio of the
+   stage counts its 1px borders, the ratio of the spacer does not. */
+@media(max-width:1023px){#tool-stage[data-band=true]{aspect-ratio:auto}#tool-stage[data-band=true]::before{content:"";display:block;aspect-ratio:562/396;margin-bottom:calc(2px * 396 / 562 - 2px)}#tool-stage[data-band=true] svg:not(.press-meter-svg){height:calc(100% - var(--band))}}
+@media(max-width:359px){#tool-stage[data-band=true]::before{aspect-ratio:562/416;margin-bottom:calc(2px * 416 / 562 - 2px)}.band-wrench .facing-row{flex-direction:column;align-items:flex-start;gap:0}.band-wrench .facing-label{font-size:.75rem;line-height:1.2}}
+@media(min-width:1024px){.tool-band{display:contents}.band-wrench{position:absolute;right:63%;top:71%}.tool-band-note{white-space:nowrap}
+  .band-pick{position:absolute;left:3.9%;top:42.4%;transform:translate(-50%,-50%);margin:0}
+  .tip-row{flex-direction:column;gap:.2rem}.tip-switch{flex-direction:column;height:auto}.tip-switch button{height:32px}.tip-switch button::after{inset:0 -8px}
+  .press-meter{flex-direction:column;gap:.15rem}.press-meter-text{display:contents}.press-meter-name,.press-meter-key{white-space:normal;max-width:5em;text-align:center;word-break:keep-all;line-height:1.15}.press-meter-name{order:0}.stage .press-meter-svg{order:1;width:20px;height:50px}.press-meter-key{order:2}}
 .tool-settings{display:grid;gap:.5rem}
 .tool-settings label{display:grid;gap:.2rem;font-size:.875rem;font-weight:700;color:var(--muted)}
 .tool-settings select{color:var(--text);font-weight:400;justify-self:start;max-width:100%}
@@ -252,3 +307,56 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 @media(min-width:430px){#tool-status:lang(ja){--lines:6}}
 @media(min-width:600px){#tool-status{--lines:7}#tool-status:lang(ja){--lines:5}}
 @media(min-width:1024px){#tool-status{--lines:5}#tool-status:lang(ja){--lines:4}}
+/* "Learn" and "Quiz" (as in Day133): cards in groups, one to three columns;
+   a drawing or a table on each card; the questions with three choices. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.theory-group{display:grid;gap:.6rem}
+.cards-grid{display:grid;gap:1rem}
+@media(min-width:700px){.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1050px){.cards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.theory-card{box-shadow:none;align-content:start;align-self:start;gap:.7rem;scroll-margin-top:4.5rem}
+.theory-card h3{word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+.kicker{font-size:.875rem;letter-spacing:.08em;color:var(--muted)}
+.theory-card svg{width:100%;height:auto;max-width:420px;justify-self:center;background:#fff;border:1px solid var(--border);border-radius:8px}
+.theory-card p{line-height:1.65}
+.theory-card p a,.quiz-review{display:inline-block;padding:.75rem .2rem;margin:-.75rem -.2rem}
+.table-wrap{min-width:0;overflow-x:auto}
+.card-table{width:100%;border-collapse:collapse;font-size:.8125rem;line-height:1.45}
+.card-table caption{text-align:left;font-weight:700;color:var(--muted);padding-bottom:.2rem}
+.card-table th,.card-table td{border:1px solid var(--border);padding:.3rem .4rem;text-align:left;vertical-align:top}
+.card-table thead th{background:var(--soft)}
+.card-table tbody th{font-weight:700}
+.other-tools{display:grid;gap:.2rem;margin:0;padding-left:1.2rem}
+.other-tools a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.reference-links{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.reference-links a,.reference-links .reference-book{min-height:44px;display:inline-flex;align-items:center}
+.stage svg.key-mini{inset:auto;left:6px;bottom:4px;width:96px;height:34px;pointer-events:none;background:#fff;border:1px solid #74898f;border-radius:4px}
+.stage[data-view=front] svg.key-mini{display:none}
+@media(min-width:1024px){.stage svg.key-mini{display:none}}
+.legend-key{display:block;width:150px;height:44px;margin-top:.2rem;background:#fff;border-radius:4px}
+.quiz{display:grid;gap:1rem}
+.quiz fieldset{border:1px solid var(--border);border-radius:8px;padding:.8rem;min-width:0;margin:0;scroll-margin-top:4.5rem}
+.quiz legend{padding:0 .3rem;font-weight:700}
+.quiz-item legend{word-break:keep-all;overflow-wrap:anywhere}
+.quiz-back{display:inline-flex;align-items:center;justify-self:start;min-height:44px;padding:0 .8rem;border:1px solid var(--accent);border-radius:9px;font-weight:700;text-decoration:none}
+.quiz-options{display:grid;gap:.4rem;margin:.4rem 0}
+.quiz-option{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left}
+.quiz-choice{word-break:keep-all;overflow-wrap:anywhere}
+.quiz-mark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 1.5em;height:1.5em;border:1px solid currentColor;border-radius:50%;font-weight:700;line-height:1}
+.quiz-option[aria-disabled=true]{cursor:default}
+.quiz-option[data-mark=wrong]{border-color:var(--warn);color:var(--warn);border-style:dashed}
+.quiz-option[data-mark=none][aria-disabled=true]{opacity:.55}
+.quiz-result{display:grid;font-size:.875rem}
+.quiz-result>*{grid-area:1/1;visibility:hidden}
+.quiz-wait{color:var(--muted)}
+.quiz-item[data-result=none] .quiz-wait,.quiz-item[data-result=right] .quiz-right,.quiz-item[data-result=wrong] .quiz-wrong{visibility:visible}
+.quiz-review{font-weight:700}
+.quiz-end{display:grid;justify-items:start;gap:.5rem}
+.quiz-end p{font-weight:700}
+.guide a,.quiz-jump{display:inline-block;padding:.75rem .2rem;margin:-.75rem -.2rem;font-weight:700}
+#quiz-title:focus,.theory-card:focus,.quiz-item:focus{outline:none}
+#quiz-title:focus-visible,.theory-card:focus-visible,.quiz-item:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(min-width:600px){.quiz-end{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+@media(min-width:700px){.quiz-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(hover:hover){button.quiz-option[aria-disabled=true]:not(:disabled):not([aria-pressed=true]):not([aria-selected=true]):not(.primary):hover{background:var(--surface)}}
+@media(forced-colors:active){.quiz-option[data-mark=wrong]{border-style:dashed}}

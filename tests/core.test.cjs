@@ -305,6 +305,75 @@ test('a lock with one wafer changed', () => {
   assert.equal(core.sample(B, 1, single, { sides: single.sides }).canTurn, true);
 });
 
+test('with k steps, the count uses the shallow heights 6 - k to 5', () => {
+  assert.deepEqual([2, 3, 4, 5].map(k => core.countHeights(k)), [[4, 5], [3, 4, 5], [2, 3, 4, 5], [1, 2, 3, 4, 5]]);
+});
+
+test('keys at risk of breaking (what is left is half the blade, 5.5, or less) and the realistic count', () => {
+  assert.equal(core.RISKY_WIDTH, 5.5);
+  assert.equal(core.RISKY_WIDTH * 2, core.narrowestBlade().blade);
+  // Reversible, 5 wafers: total - risky = realistic for each number of steps.
+  const table = { 2: [32, 0, 32], 3: [243, 0, 243], 4: [1024, 781, 243], 5: [3125, 2882, 243] };
+  for (const [steps, want] of Object.entries(table)) {
+    const r = core.riskyKeys({ keyType: 'reversible', steps: Number(steps), wafers: 5 });
+    assert.deepEqual([r.total, r.risky, r.realistic], want, steps + ' steps');
+  }
+  // 5 steps: heights 1 and 2 leave 2 and 4 (at risk); 3, 4, 5 leave 6, 8, 10.
+  let r = core.riskyKeys({ keyType: 'reversible', steps: 5, wafers: 5 });
+  assert.deepEqual([r.riskyHeights, r.safeHeights, r.perPlace, r.example, r.narrowest], [[1, 2], [3, 4, 5], 3, 1, 2]);
+  // 4 steps: 2 to 5; height 2 is at risk. 3 steps: 3 to 5, none.
+  r = core.riskyKeys({ keyType: 'reversible', steps: 4, wafers: 5 });
+  assert.deepEqual([r.riskyHeights, r.safeHeights, r.example, r.narrowest], [[2], [3, 4, 5], 2, 4]);
+  r = core.riskyKeys({ keyType: 'reversible', steps: 3, wafers: 5 });
+  assert.deepEqual([r.riskyHeights, r.safeHeights, r.example, r.narrowest], [[], [3, 4, 5], null, 6]);
+  // Every count of steps and wafers, either way the lock is built.
+  for (const faces of ['single', 'double']) for (const orientation of ['fixed', 'free']) for (let steps = 2; steps <= 5; steps += 1) for (let wafers = 3; wafers <= 6; wafers += 1) {
+    r = core.riskyKeys({ faces, orientation, keyType: 'reversible', steps, wafers });
+    // More steps only add risky deep ones: the safe keys stop at 3^wafers.
+    assert.equal(r.realistic, Math.min(steps, 3) ** wafers);
+    assert.equal(r.total, steps ** wafers);
+    assert.equal(r.total - r.risky, r.realistic);
+    // Counting the keys one by one gives the same.
+    let safe = 0;
+    const heights = core.countHeights(steps);
+    const walk = (i, ok) => { if (i === wafers) { if (ok) safe += 1; return; } for (const h of heights) walk(i + 1, ok && 2 * h > 5.5); };
+    if (steps ** wafers <= 4096) { walk(0, true); assert.equal(safe, r.realistic); }
+    // Cut on one edge per wafer: never at risk; the realistic count is the whole count (sides included).
+    const s = core.riskyKeys({ faces, orientation, keyType: 'split', steps, wafers });
+    assert.deepEqual([s.risky, s.realistic, s.total, s.riskyHeights.length, s.example, s.narrowest], [0, s.total, core.countKeyDiffers({ faces, orientation, keyType: 'split', steps, wafers }).total, 0, null, heights[0] + 5.5]);
+  }
+  assert.throws(() => core.riskyKeys({ steps: 6 }), RangeError);
+});
+
+test('the narrowest part of the blade: the deepest step of the steps chosen (height 6 - steps)', () => {
+  // The blank is 5.5 each side of the middle: 11 wide.
+  assert.equal(core.BLADE * 2, 11);
+  // steps: [deepest, reversible width, split width, reversible at risk]
+  const table = { 2: [4, 8, 9.5, false], 3: [3, 6, 8.5, false], 4: [2, 4, 7.5, true], 5: [1, 2, 6.5, true] };
+  for (const [steps, want] of Object.entries(table)) for (const faces of core.FACES) for (const orientation of core.ORIENTATIONS) {
+    const reversible = core.narrowestBlade({ faces, orientation, keyType: 'reversible', steps: Number(steps) });
+    const split = core.narrowestBlade({ faces, orientation, keyType: 'split', steps: Number(steps) });
+    assert.deepEqual([reversible.deepest, reversible.width, split.width, reversible.risky, split.risky, reversible.blade], [want[0], want[1], want[2], want[3], false, 11]);
+  }
+  // 3 steps: 6 is left, about 55%, above the limit.
+  const three = core.narrowestBlade({ keyType: 'reversible', steps: 3 });
+  assert.equal(Math.round(three.ratio * 100), 55);
+  assert.deepEqual([Math.round(core.narrowestBlade().ratio * 100), Math.round(core.narrowestBlade({ keyType: 'split' }).ratio * 100)], [18, 59]);
+  // The same from the blade itself: a key cut to the deepest step everywhere.
+  for (let steps = 2; steps <= 5; steps += 1) {
+    const d = core.countHeights(steps)[0], deepest = [d, d, d, d, d];
+    for (const type of core.KEY_TYPES) {
+      const want = core.narrowestBlade({ keyType: type, steps }).width;
+      for (const x of core.POSITIONS) { const r = core.keySection(deepest, x, { type }); assert.equal(r.top - r.bottom, want); }
+      // Nowhere along the blade is it narrower than that.
+      for (let x = 0; x <= core.TIP - core.TIP_TAPER; x += 0.5) { const section = core.keySection(deepest, x, { type }); assert.ok(section.top - section.bottom >= want - 1e-9, type + ' at ' + x); }
+    }
+  }
+  // The count does not change.
+  assert.equal(core.countKeyDiffers().total, 3125);
+  assert.throws(() => core.narrowestBlade({ keyType: 'thin' }), RangeError);
+});
+
 test('bad counting input is refused', () => {
   assert.throws(() => core.countKeyDiffers({ faces: 'triple' }), RangeError);
   assert.throws(() => core.countKeyDiffers({ orientation: 'any' }), RangeError);

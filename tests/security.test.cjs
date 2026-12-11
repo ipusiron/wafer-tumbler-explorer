@@ -49,6 +49,6 @@ test('external links open safely', () => {
 test('help text is escaped before it goes into the template', () => {
   const content = read('content.js');
   assert.match(content, /function escape\(value\)/);
-  assert.match(content, /'<li>' \+ escape\(item\)/);
-  assert.match(content, /'<p>' \+ escape\(part\)/);
+  assert.match(content, /'<li>' \+ pieces\(item\)\.map\(escape\)/);
+  assert.match(content, /'<p>' \+ escape\(piece\)/);
 });

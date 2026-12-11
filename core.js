@@ -270,8 +270,10 @@
   // faces: 'single' (every wafer sticks out upward) or 'double'.
   // orientation (double only): 'fixed' (the wafers take turns, up first, as
   // in this model) or 'free' (each wafer may be put in either way up).
-  // keyType: as in validateCut. steps: the cut heights are 1 to steps (there
-  // is no uncut step 0). wafers: how many wafers.
+  // keyType: as in validateCut. steps: how many cut heights there are; they
+  // are the shallow ones, from 6 - steps to 5 (countHeights: with few steps
+  // there is no need to cut deep). There is no uncut step 0. wafers: how
+  // many wafers. The other tabs keep heights 1 to 5.
   // The counts are products worked out from these rules, not figures for
   // any real product.
   const FACES = Object.freeze(['single', 'double']);
@@ -321,6 +323,60 @@
       sides: fixedSides(o.faces, o.wafers)
     };
   }
+  // At risk of breaking where what is left of the blade is this or less
+  // (half the blade; see riskyKeys).
+  const RISKY_WIDTH = BLADE;
+  // The cut heights used in "Count key differs" with this many steps: the
+  // shallow ones, from 6 - steps to 5 (2 steps: 4 and 5; 5 steps: 1 to 5).
+  function countHeights(steps) {
+    const top = STEP_RANGE[1], out = [];
+    for (let h = top + 1 - steps; h <= top; h += 1) out.push(h);
+    return out;
+  }
+  // The narrowest part of the blade, where the deepest step is cut, for the
+  // kind of key and the steps in options (as in validateCount). The deepest
+  // cut is height 6 - steps. A reversible key is cut at the same place on
+  // both edges to the same depth, so h + h is left; a key cut on one edge
+  // per wafer keeps the other edge whole, so h + BLADE is left. Model units,
+  // not a real size. Strength is judged by this width only (no material,
+  // thickness, or turning force).
+  function narrowestBlade(options) {
+    const o = validateCount(options);
+    const blade = 2 * BLADE, deepest = countHeights(o.steps)[0];
+    const width = o.keyType === 'reversible' ? 2 * deepest : deepest + BLADE;
+    return { keyType: o.keyType, steps: o.steps, deepest: deepest, blade: blade, width: width, ratio: width / blade, risky: width <= RISKY_WIDTH };
+  }
+  // Keys at risk of breaking, and the realistic number of key differs. The
+  // model cannot say which width is strong enough, so it takes one rule from
+  // the example of patent US5265455A (a key about 8 mm wide keeps the cuts
+  // on its two edges more than 4 mm apart, half its width): a key is at
+  // risk where what is left of the blade is RISKY_WIDTH (half the blade,
+  // BLADE = 5.5) or less. Not a real standard; a rule of the model fitted to
+  // that example. Where height h is cut, a reversible key keeps h + h (cut
+  // from both edges); a key cut on one edge per wafer keeps h + BLADE.
+  //  reversible: heights 1 and 2 leave 2 and 4: a key with either at any
+  //              place is at risk. The heights are 6 - steps to 5, so with
+  //              2 or 3 steps none is at risk, and from 3 steps on the safe
+  //              keys stay 3^wafers (heights 3 to 5): more steps only add
+  //              risky deep ones.
+  //  split:      at least 1 + 5.5 = 6.5 is left: none at risk.
+  // The choices of up or down (countKeyDiffers' sideChoices) count as they
+  // do in the total.
+  function riskyKeys(options) {
+    const o = validateCount(options), count = countKeyDiffers(o);
+    const left = function (h) { return o.keyType === 'reversible' ? 2 * h : h + BLADE; };
+    const safeHeights = [], riskyHeights = [];
+    countHeights(o.steps).forEach(function (h) { (left(h) > RISKY_WIDTH ? safeHeights : riskyHeights).push(h); });
+    let safe = 1;
+    for (let i = 0; i < o.wafers; i += 1) safe *= count.sideChoices * safeHeights.length;
+    return {
+      options: o, limit: RISKY_WIDTH, blade: 2 * BLADE,
+      safeHeights: safeHeights, riskyHeights: riskyHeights,
+      perPlace: count.sideChoices * safeHeights.length,
+      total: count.total, risky: count.total - safe, realistic: safe,
+      narrowest: left(countHeights(o.steps)[0]), example: riskyHeights.length ? riskyHeights[0] : null
+    };
+  }
   // A lock like this model's, with one wafer changed: flip puts it in the
   // other way up; window moves the window edge to another cut height.
   // faces: 'single' locks have every wafer sticking out upward.
@@ -361,11 +417,77 @@
   // How far the pick can move a wafer: from three steps past the middle
   // (its other end in the other groove) to where its spring holds it.
   const PICK_RANGE = Object.freeze([-(GROOVE - 1), REST]);
-  // The tools that move one wafer at a time. Only the hook pick for now.
-  const TOOL_KINDS = Object.freeze(['hook']);
+  // The tools: the hook pick (moves one wafer at a time), the ball pick and
+  // the diamond (rake along the wafers), and the half diamond, which does
+  // both. The diamond moves as the ball does (TOOL_LIKE). The half diamond
+  // goes into one window and turns over as the hook does, and rakes as the
+  // ball does, with one rule of its own: its peak is on one side only, so a
+  // stroke touches only the edges on the side the peak points to (its
+  // facing). No other new rule.
+  const TOOL_KINDS = Object.freeze(['hook', 'half-diamond', 'ball', 'diamond']);
+  const TOOL_LIKE = Object.freeze({ hook: 'hook', 'half-diamond': 'hook', ball: 'ball', diamond: 'ball' });
+  // Whether a tool is ball-like: it only rakes, is the same above and below
+  // (no tip to turn over), and does not go into one window.
+  function toolRakes(kind) {
+    if (TOOL_KINDS.indexOf(kind) < 0) throw new RangeError('Unknown tool.');
+    return TOOL_LIKE[kind] === 'ball';
+  }
+  // Whether a tool can rake at all: the ball-like ones and the half diamond.
+  function toolCanRake(kind) {
+    if (TOOL_KINDS.indexOf(kind) < 0) throw new RangeError('Unknown tool.');
+    return TOOL_LIKE[kind] === 'ball' || kind === 'half-diamond';
+  }
   const EDGES = Object.freeze(['align', 'back']);
   // Which way the tip of the hook points. It is turned over by hand only.
   const FACINGS = Object.freeze(['down', 'up']);
+  // The ball pick. Its ball is round and the same above and below, so it is
+  // never turned over. It is thinner than the window (radius BALL_R, the
+  // window is WINDOW_HEIGHT high), so at one time it touches either the
+  // upper edges of the windows or the lower edges, not both.
+  //  BALL_RANGE  where the middle of the ball can be along the keyway: from
+  //              outside the lock (where it starts) to behind the last wafer
+  //              (the back).
+  //  BALL_REACH  the ball touches a wafer while it is this close to it.
+  //  BALL_PAST   a firm stroke takes a wafer this far past the middle.
+  //  BALL_REST   the height of the ball while it presses on nothing: it
+  //              passes through every window, as the wafers rest.
+  const BALL_R = 1;
+  const BALL_RANGE = Object.freeze([-12, 128]);
+  const BALL_REACH = 5;
+  const BALL_PAST = 1;
+  const BALL_REST = 1;
+  // Half the thickness of a wafer along the keyway (as drawn from the side).
+  const WAFER_SIDE = 3;
+  // press: which edges the ball presses on ('up': the upper edges, pushed
+  // up; 'down': the lower edges, pushed down), or null.
+  const PRESSES = Object.freeze(['up', 'down']);
+  // The force of the tension (the ball pick only; the hook moves the same
+  // with either) and the force of a stroke of the ball.
+  const STRENGTHS = Object.freeze(['light', 'heavy']);
+  const FORCES = Object.freeze(['light', 'firm']);
+  // What the last stroke did: set (the pinched wafer lined up and stays),
+  // overset (it went past the middle), back (a wafer pulled in too far was
+  // pushed back and stays), stiff (heavy tension, light stroke: the pinched
+  // wafer did not move), wrong (the stroke pressed the edge that pushes the
+  // pinched wafer away from the middle: nothing moved).
+  const RAKE_RESULTS = Object.freeze(['set', 'overset', 'back', 'stiff', 'wrong']);
+  // How hard the ball is pressed against the edges comes from how far it is
+  // pushed up or down before it is drawn out, in steps of the drag (one step
+  // is how far it must go to press at all). BALL_PRESS.light: it presses
+  // (lightly) from this many steps; BALL_PRESS.firm: firmly from this many.
+  // Going back, it lets go below half a step and turns light again half a
+  // step under firm. Never the speed: that depends on the device.
+  const BALL_PRESS = Object.freeze({ light: 1, firm: 3 });
+  function ballForce(amount, was) {
+    if (!Number.isFinite(amount) || amount < 0) throw new RangeError('How far the ball is pressed is a number from 0.');
+    const before = was === undefined ? null : was;
+    if (before !== null && FORCES.indexOf(before) < 0) throw new RangeError('A stroke is light or firm.');
+    if (amount < (before === null ? BALL_PRESS.light : BALL_PRESS.light / 2)) return null;
+    return amount >= (before === 'firm' ? BALL_PRESS.firm - .5 : BALL_PRESS.firm) ? 'firm' : 'light';
+  }
+  // Which edge moves wafer i toward the middle: down for a wafer that sticks
+  // out upward, up for one that sticks out downward.
+  function middleWay(index) { return SIDES[index] === 'up' ? 'down' : 'up'; }
 
   function requireObject(value, name) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(name + ' must be an object.');
@@ -375,7 +497,28 @@
     if (settings.direction !== 'cw' && settings.direction !== 'ccw') throw new RangeError('The direction must be cw or ccw.');
     if (settings.layout !== 'a' && settings.layout !== 'b') throw new RangeError('The layout must be a or b.');
     if (TOOL_KINDS.indexOf(settings.tool) < 0) throw new RangeError('Unknown tool.');
+    if (STRENGTHS.indexOf(settings.strength) < 0) throw new RangeError('The tension is light or heavy.');
+    if (FORCES.indexOf(settings.force) < 0) throw new RangeError('A stroke is light or firm.');
   }
+  // The ball: where its middle is (at), which edges it presses (press), and
+  // for the stroke going on or last made, whether it has already changed a
+  // wafer (spent) and what it did (result: { index, kind } or null).
+  function validateBall(ball) {
+    requireObject(ball, 'Ball');
+    if (!Number.isFinite(ball.at) || ball.at < BALL_RANGE[0] || ball.at > BALL_RANGE[1]) throw new RangeError('The ball goes from -12 to 128.');
+    const press = ball.press === undefined ? null : ball.press;
+    if (press !== null && PRESSES.indexOf(press) < 0) throw new RangeError('The ball presses up or down.');
+    const spent = ball.spent === undefined ? false : ball.spent;
+    if (typeof spent !== 'boolean') throw new TypeError('Spent must be true or false.');
+    const result = ball.result === undefined ? null : ball.result;
+    if (result !== null) {
+      requireObject(result, 'Result');
+      if (!Number.isInteger(result.index) || result.index < 0 || result.index >= POSITIONS.length || RAKE_RESULTS.indexOf(result.kind) < 0) throw new RangeError('Unknown result of a stroke.');
+    }
+    return { at: ball.at, press: press, spent: spent, result: result === null ? null : { index: result.index, kind: result.kind } };
+  }
+  // The ball starts outside the lock, as the hook does.
+  function restingBall() { return { at: BALL_RANGE[0], press: null, spent: false, result: null }; }
   // contact: where the pick is and what it does.
   //  selected  the wafer the tip is at (0 to 4)
   //  inserted  0 (outside the lock) to 1 (the tip at that wafer)
@@ -418,12 +561,16 @@
     if (state.justSet !== null && (!Number.isInteger(state.justSet) || !state.set[state.justSet])) throw new RangeError('The wafer just lined up must be one that stays.');
     return {
       tension: state.tension, direction: state.direction, layout: state.layout, tool: state.tool,
+      strength: state.strength, force: state.force,
       set: state.set.slice(), overset: state.overset.slice(), justSet: state.justSet,
-      contact: validateToolContact(state.contact)
+      contact: validateToolContact(state.contact),
+      ball: validateBall(state.ball)
     };
   }
   function freezeToolState(state) {
     Object.freeze(state.set); Object.freeze(state.overset); Object.freeze(state.contact);
+    if (state.ball.result) Object.freeze(state.ball.result);
+    Object.freeze(state.ball);
     return Object.freeze(state);
   }
   function clearToolRetention(state) {
@@ -439,7 +586,10 @@
       direction: Object.hasOwn(o, 'direction') ? o.direction : 'cw',
       layout: Object.hasOwn(o, 'layout') ? o.layout : 'a',
       tool: Object.hasOwn(o, 'tool') ? o.tool : 'hook',
-      contact: { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' }
+      strength: Object.hasOwn(o, 'strength') ? o.strength : 'light',
+      force: Object.hasOwn(o, 'force') ? o.force : 'light',
+      contact: { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' },
+      ball: restingBall()
     };
     validateToolSettings(state);
     clearToolRetention(state);
@@ -448,7 +598,7 @@
   // The order in which the wafers bind: the largest offset in the direction
   // of turning first.
   function bindingOrder(direction, layout) {
-    validateToolSettings({ tension: false, direction: direction, layout: layout, tool: 'hook' });
+    validateToolSettings({ tension: false, direction: direction, layout: layout, tool: 'hook', strength: 'light', force: 'light' });
     const sign = direction === 'cw' ? 1 : -1, offsets = TOOL_OFFSETS[layout];
     return POSITIONS.map(function (x, i) { return i; }).sort(function (a, b) { return sign * offsets[b] - sign * offsets[a]; });
   }
@@ -496,29 +646,79 @@
   //  - a wafer that stays rests on the inner surface of the housing at both
   //    ends and does not move;
   //  - any other wafer follows the pick and goes back when the pick lets go.
+  //  ball:      moves the ball pick (tool 'ball' only): at, press (which
+  //             edges it presses; null: none), and force (how hard it is
+  //             pressed: light or firm; left out, as before). See rakeWafer.
+  // The tool and the force of the tension (strength) can change without
+  // letting any wafer go: changing the tool takes the pick out of the lock
+  // while the tension holds what stays. The force of a stroke (force) comes
+  // from the ball itself: how hard it is pressed.
   function updateTool(state, action) {
     const next = copyToolState(state);
     requireObject(action, 'Tool action');
     if (action.type === 'configure') {
       let changed = false;
-      for (const property of ['tension', 'direction', 'layout', 'tool']) {
+      for (const property of ['tension', 'direction', 'layout']) {
         if (Object.hasOwn(action, property)) {
           if (next[property] !== action[property]) changed = true;
           next[property] = action[property];
         }
       }
+      const tool = Object.hasOwn(action, 'tool') && action.tool !== next.tool;
+      for (const property of ['tool', 'strength']) if (Object.hasOwn(action, property)) next[property] = action[property];
       validateToolSettings(next);
       if (changed) clearToolRetention(next);
+      if (tool) {
+        next.contact = { selected: next.contact.selected, inserted: 0, out: null, edge: 'align', facing: next.contact.facing };
+        next.ball = restingBall();
+        next.justSet = null;
+      }
     } else if (action.type === 'reset') {
       clearToolRetention(next);
       next.contact = { selected: 2, inserted: 0, out: null, edge: 'align', facing: 'down' };
+      next.ball = restingBall();
+      next.force = 'light';
+    } else if (action.type === 'ball') {
+      if (!toolCanRake(next.tool)) throw new RangeError('Only the ball pick, the diamond, and the half diamond rake.');
+      const was = next.ball;
+      if (Object.hasOwn(action, 'force')) {
+        if (FORCES.indexOf(action.force) < 0) throw new RangeError('A stroke is light or firm.');
+        next.force = action.force;
+      }
+      const b = validateBall({ at: action.at, press: Object.hasOwn(action, 'press') ? action.press : was.press, spent: was.spent, result: was.result });
+      if (next.tool === 'half-diamond') {
+        // Raking, the half diamond is not in one window.
+        if (next.contact.inserted > 0) next.contact = { selected: next.contact.selected, inserted: 0, out: null, edge: 'align', facing: next.contact.facing };
+        // Its peak touches only the edges on its side: pressed the other
+        // way, its flat back slides past and presses nothing.
+        if (b.press !== null && b.press !== next.contact.facing) b.press = null;
+      }
+      // A new stroke starts when the ball is pressed (or pressed the other way).
+      const fresh = b.press !== null && b.press !== was.press;
+      if (fresh) { b.spent = false; b.result = null; }
+      next.justSet = null;
+      if (b.press !== null) {
+        // The wafers the ball reaches on its way, in the order it reaches them.
+        const from = fresh ? b.at : was.at, to = b.at;
+        const low = Math.min(from, to) - BALL_REACH, high = Math.max(from, to) + BALL_REACH;
+        const reached = POSITIONS.map(function (x, i) { return i; }).filter(function (i) { return POSITIONS[i] >= low && POSITIONS[i] <= high; });
+        if (to < from) reached.reverse();
+        reached.forEach(function (i) { rakeWafer(next, b, i); });
+      }
+      next.ball = b;
+    } else if ((action.type === 'face' || action.type === 'contact') && toolRakes(next.tool)) {
+      throw new RangeError('Only the hook pick and the half diamond are put into one window or turned over.');
     } else if (action.type === 'face') {
       const was = next.contact;
       next.contact = validateToolContact({ selected: was.selected, inserted: was.inserted, out: null, edge: 'align', facing: action.facing });
       next.justSet = null;
+      // Turned over while raking, the half diamond stops pressing where it is.
+      if (next.tool === 'half-diamond') next.ball = { at: next.ball.at, press: null, spent: false, result: null };
     } else if (action.type === 'contact') {
       const c = validateToolContact(Object.assign({}, action, { facing: action.facing === undefined ? next.contact.facing : action.facing }));
       next.contact = c;
+      // Put into one window, the half diamond stops raking.
+      if (next.tool === 'half-diamond') next.ball = restingBall();
       const i = c.selected, d = c.out;
       const holding = next.tension && c.inserted === 1 && d !== null;
       if (next.justSet !== null && !(holding && c.selected === next.justSet && c.edge === 'align')) next.justSet = null;
@@ -546,25 +746,128 @@
     return freezeToolState(next);
   }
 
+  // The ball, pressed toward press, reaches wafer i. With tension, at most
+  // one wafer changes in one stroke:
+  //  - the pinched wafer, pressed toward the middle: a light stroke under
+  //    light tension lines it up and it stays; a firm stroke takes it past
+  //    the middle, pulled in too far (whatever the tension); a light stroke
+  //    under heavy tension does not move it (stiff: an inference of this
+  //    model, not from a source);
+  //  - the pinched wafer pressed away from the middle does not move (wrong);
+  //  - a wafer pulled in too far, pressed back from the other side, goes
+  //    back to the middle and stays (heavy tension with a light stroke: stiff);
+  //  - a wafer that stays does not move; any other wafer follows the ball
+  //    and goes back after it (see sampleTool).
+  function rakeStiff(state) { return state.strength === 'heavy' && state.force === 'light'; }
+  function rakeWafer(state, ball, i) {
+    if (!state.tension || ball.spent || state.set[i]) return;
+    const toMiddle = ball.press === middleWay(i);
+    const note = function (kind) { if (ball.result === null || ball.result.kind === 'wrong') ball.result = { index: i, kind: kind }; };
+    if (state.overset[i] !== null) {
+      if (toMiddle) { note('wrong'); return; }
+      if (rakeStiff(state)) { note('stiff'); return; }
+      state.overset[i] = null; state.set[i] = true;
+      ball.spent = true; ball.result = { index: i, kind: 'back' };
+      return;
+    }
+    if (toolBinding(state).index !== i) return;
+    if (!toMiddle) { note('wrong'); return; }
+    if (state.force === 'firm') {
+      state.overset[i] = -BALL_PAST;
+      ball.spent = true; ball.result = { index: i, kind: 'overset' };
+    } else if (rakeStiff(state)) note('stiff');
+    else {
+      state.set[i] = true;
+      ball.spent = true; ball.result = { index: i, kind: 'set' };
+    }
+  }
+  // Where wafer i is while the pressed ball is at it (current: a checked
+  // tool state). Not pinched, it follows the ball: to the middle with a
+  // light stroke, BALL_PAST past it with a firm one. Pushed the other way it
+  // is already at its stop.
+  function ballOut(current, i, binding) {
+    const b = current.ball;
+    if (current.set[i]) return 0;
+    if (current.overset[i] !== null) return current.overset[i];
+    if (b.press !== middleWay(i)) return REST;
+    // The pinched wafer moves only as rakeWafer says; it is there already.
+    if (binding === i && current.tension) return REST;
+    return current.force === 'firm' ? -BALL_PAST : 0;
+  }
+  // The edges of the window of wafer i at out (heights from the middle).
+  function windowEdges(index, out) {
+    const e = WINDOWS[index];
+    const low = SIDES[index] === 'up' ? out - e : e - out - WINDOW_HEIGHT;
+    return { low: low, high: low + WINDOW_HEIGHT };
+  }
+  // The height of the middle of the ball at at. Pressed, it touches the edge
+  // it presses on each wafer it moves (or would move there), and goes
+  // straight from one such wafer to the next; resting, it is at BALL_REST.
+  function ballHeight(current, outs, at) {
+    const b = current.ball;
+    if (b.press === null) return BALL_REST;
+    const anchors = [];
+    const binding = toolBinding(current).index;
+    for (let i = 0; i < POSITIONS.length; i += 1) {
+      const pushes = current.overset[i] !== null ? b.press !== middleWay(i) : b.press === middleWay(i);
+      if (!pushes) continue;
+      const under = Math.abs(at - POSITIONS[i]) <= BALL_REACH;
+      // Away from the ball: where it would be when the ball gets there.
+      let out = outs[i];
+      if (!under) {
+        if (current.set[i]) out = 0;
+        else if (current.overset[i] !== null) out = current.tension && !rakeStiff(current) && !b.spent ? 0 : current.overset[i];
+        else if (current.tension && binding === i) out = b.spent || rakeStiff(current) ? REST : current.force === 'firm' ? -BALL_PAST : 0;
+        else out = current.force === 'firm' ? -BALL_PAST : 0;
+      }
+      const edges = windowEdges(i, out);
+      anchors.push({ x: POSITIONS[i], y: b.press === 'up' ? edges.high - BALL_R : edges.low + BALL_R });
+    }
+    if (!anchors.length) return BALL_REST;
+    // Level over the thickness of each wafer (WAFER_SIDE each side of it).
+    let height = anchors[anchors.length - 1].y;
+    if (at <= anchors[0].x + WAFER_SIDE) height = anchors[0].y;
+    else for (let k = 1; k < anchors.length; k += 1) {
+      const a = anchors[k - 1], c = anchors[k];
+      if (at <= c.x - WAFER_SIDE) { height = a.y + (c.y - a.y) * (at - a.x - WAFER_SIDE) / (c.x - a.x - 2 * WAFER_SIDE); break; }
+      if (at <= c.x + WAFER_SIDE) { height = c.y; break; }
+    }
+    // Never into a wafer it overlaps (one that does not move, such as a
+    // wafer pulled in too far and pressed further).
+    for (let i = 0; i < POSITIONS.length; i += 1) {
+      if (Math.abs(at - POSITIONS[i]) > WAFER_SIDE + BALL_R) continue;
+      const edges = windowEdges(i, outs[i]);
+      height = Math.min(Math.max(height, edges.low + BALL_R), edges.high - BALL_R);
+    }
+    return height;
+  }
+
   function sampleTool(state) {
     const current = copyToolState(state);
     const pose = current.contact;
     const binding = toolBinding(current);
     const sign = current.direction === 'cw' ? 1 : -1;
+    // Raking: the ball-like tools always; the half diamond while it is not in
+    // one window and has been moved from where it waits, presses, or has
+    // just made a stroke.
+    const rake = toolRakes(current.tool) || (current.tool === 'half-diamond' && pose.inserted === 0 && (current.ball.at > BALL_RANGE[0] || current.ball.press !== null || current.ball.result !== null)), ball = current.ball;
     const wafers = POSITIONS.map(function (x, i) {
       const side = SIDES[i];
-      const held = pose.inserted === 1 && pose.selected === i && pose.out !== null;
+      const held = !rake && pose.inserted === 1 && pose.selected === i && pose.out !== null;
+      // The pressed ball is at this wafer.
+      const raked = rake && ball.press !== null && Math.abs(ball.at - x) <= BALL_REACH;
       let out;
       if (current.set[i]) out = 0;
       else if (current.overset[i] !== null) out = current.overset[i];
       else if (held && pose.edge === 'align') out = Math.min(REST, pose.out);
+      else if (raked) out = ballOut(current, i, binding.index);
       else out = REST;
       const aligned = Math.abs(out) <= ALIGNMENT_EPSILON;
       return {
         index: i + 1, x: x, side: side, edge: edgeOf(i), window: WINDOWS[i],
         out: out, center: side === 'up' ? out : -out,
         aligned: aligned, set: current.set[i], overset: current.overset[i] !== null,
-        binding: binding.index === i, held: held,
+        binding: binding.index === i, held: held, raked: raked,
         groove: aligned ? null : (side === 'up') === (out > 0) ? 'up' : 'down',
         blocker: aligned ? null : out > 0 ? 'spring' : 'opposite',
         springLength: SPRING_BASE + out,
@@ -598,9 +901,39 @@
       turn: sign * binding.travel / R * 180 / Math.PI,
       order: bindingOrder(current.direction, current.layout),
       direction: current.direction, tension: current.tension, layout: current.layout, tool: current.tool,
+      strength: current.strength, force: current.force,
       justSet: current.justSet,
-      contact: { selected: pose.selected, inserted: pose.inserted, out: pose.out, edge: edge, facing: pose.facing, at: at, windowEdge: windowEdge, part: part }
+      contact: { selected: pose.selected, inserted: pose.inserted, out: pose.out, edge: edge, facing: pose.facing, at: at, windowEdge: windowEdge, part: part },
+      // Whether the pick rakes now (the ball, the diamond; the half diamond
+      // when it is drawn along the wafers).
+      raking: rake,
+      // The ball pick (tools that can rake): where it is, what it presses,
+      // the wafer nearest to it and whether it is at that wafer, the height
+      // of its middle, and what the stroke did.
+      ball: toolCanRake(current.tool) ? {
+        at: ball.at, press: ball.press, spent: ball.spent, result: ball.result,
+        nearest: nearestWafer(ball.at), under: Math.abs(ball.at - POSITIONS[nearestWafer(ball.at)]) <= BALL_REACH,
+        height: ballHeight(current, wafers.map(function (w) { return w.out; }), ball.at)
+      } : null
     };
+  }
+  // One whole stroke of the ball pick (the arrow keys): put in to the back
+  // without pressing (nothing moves), pressed toward press with force
+  // (light when left out), drawn out past every wafer to outside the lock,
+  // and let go there.
+  function rakeStroke(state, press, force) {
+    if (PRESSES.indexOf(press) < 0) throw new RangeError('The ball presses up or down.');
+    const how = force === undefined ? 'light' : force;
+    if (FORCES.indexOf(how) < 0) throw new RangeError('A stroke is light or firm.');
+    let next = updateTool(state, { type: 'ball', at: BALL_RANGE[1], press: null });
+    next = updateTool(next, { type: 'ball', at: BALL_RANGE[1], press: press, force: how });
+    next = updateTool(next, { type: 'ball', at: BALL_RANGE[0], press: press });
+    return updateTool(next, { type: 'ball', at: BALL_RANGE[0], press: null });
+  }
+  function nearestWafer(x) {
+    let nearest = 0;
+    for (let i = 1; i < POSITIONS.length; i += 1) if (Math.abs(POSITIONS[i] - x) < Math.abs(POSITIONS[nearest] - x)) nearest = i;
+    return nearest;
   }
 
   return Object.freeze({
@@ -609,7 +942,24 @@
     TOOL_STEP: TOOL_STEP,
     PICK_RANGE: PICK_RANGE,
     TOOL_KINDS: TOOL_KINDS,
+    TOOL_LIKE: TOOL_LIKE,
+    toolRakes: toolRakes,
+    toolCanRake: toolCanRake,
     FACINGS: FACINGS,
+    BALL_R: BALL_R,
+    BALL_RANGE: BALL_RANGE,
+    BALL_REACH: BALL_REACH,
+    BALL_PAST: BALL_PAST,
+    BALL_REST: BALL_REST,
+    BALL_PRESS: BALL_PRESS,
+    ballForce: ballForce,
+    PRESSES: PRESSES,
+    STRENGTHS: STRENGTHS,
+    FORCES: FORCES,
+    RAKE_RESULTS: RAKE_RESULTS,
+    middleWay: middleWay,
+    windowEdges: windowEdges,
+    rakeStroke: rakeStroke,
     createToolState: createToolState,
     updateTool: updateTool,
     sampleTool: sampleTool,
@@ -622,6 +972,10 @@
     validateCount: validateCount,
     fixedSides: fixedSides,
     countKeyDiffers: countKeyDiffers,
+    countHeights: countHeights,
+    narrowestBlade: narrowestBlade,
+    RISKY_WIDTH: RISKY_WIDTH,
+    riskyKeys: riskyKeys,
     changedLock: changedLock,
     validateLock: validateLock,
     CORRECT: CORRECT,

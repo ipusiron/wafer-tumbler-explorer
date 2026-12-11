@@ -6,6 +6,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+// How many cards and questions content.js has (checked in learn.test.cjs).
+const N = (() => { const c = {}; c.globalThis = c; vm.createContext(c); vm.runInContext(read('content.js'), c); return c.WaferContent; })();
+const N_CARDS = N.cardCount, N_QUESTIONS = N.questionCount;
 
 // app.js reads elements by id without null checks, so an id that is missing
 // from the template stops the whole page. This runs the real script against
@@ -146,11 +149,11 @@ for (const lang of ['ja', 'en']) {
     const markup = boot(lang).markup();
     assert.doesNotMatch(markup, /class="pending"|準備中|coming soon/);
     const learn = learnPanel(markup), quiz = quizPanel(markup);
-    assert.equal((learn.match(/<article class="card theory-card"/g) || []).length, 25);
-    assert.equal((quiz.match(/<fieldset class="quiz-item"/g) || []).length, 22);
+    assert.equal((learn.match(/<article class="card theory-card"/g) || []).length, N_CARDS);
+    assert.equal((quiz.match(/<fieldset class="quiz-item"/g) || []).length, N_QUESTIONS);
     // Learn has no control but its links; Quiz has three choices for each question and one button to start over.
     assert.doesNotMatch(learn, /<(button|input|select)\b/);
-    assert.equal((quiz.match(/<button\b/g) || []).length, 22 * 3 + 1);
+    assert.equal((quiz.match(/<button\b/g) || []).length, N_QUESTIONS * 3 + 1);
     assert.equal((markup.match(/role="tab"/g) || []).length, 6);
   });
 }
@@ -179,17 +182,17 @@ test('Quiz: a wrong answer leads to its card, the card leads back, and the score
     page.listeners.get('quiz-opt-0-0:click')(ev);
     assert.equal(page.elements.get('quiz-q-0').dataset.result, 'right');
     assert.equal(text(page, 'quiz-mark-0-0'), lang === 'ja' ? '○' : '✓');
-    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '正解した問題：1/22問' : 'Solved: 1 of 22');
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? `正解した問題：1/${N_QUESTIONS}問` : `Solved: 1 of ${N_QUESTIONS}`);
     // Every other question right on the first try.
     const answers = page.markup().match(/<fieldset class="quiz-item"/g).length;
     const g = {}; g.globalThis = g;
     vm.runInNewContext(read('content.js'), g);
     const correct = Array.from(g.WaferContent.quiz(lang), a => a.correct);
     for (let q = 1; q < answers; q++) page.listeners.get(`quiz-opt-${q}-${correct[q]}:click`)(ev);
-    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '1回目の答えで正解：22問中21問' : 'Right on the first try: 21 of 22');
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? `1回目の答えで正解：${N_QUESTIONS}問中${N_QUESTIONS - 1}問` : `Right on the first try: ${N_QUESTIONS - 1} of ${N_QUESTIONS}`);
     // Start over.
     page.listeners.get('quiz-reset:click')(ev);
-    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? '正解した問題：0/22問' : 'Solved: 0 of 22');
+    assert.equal(text(page, 'quiz-score'), lang === 'ja' ? `正解した問題：0/${N_QUESTIONS}問` : `Solved: 0 of ${N_QUESTIONS}`);
     // The guide on Learn goes to the quiz.
     click(page, 'tab-learn');
     page.listeners.get('panel-learn:click')({ preventDefault() {}, target: { closest: () => link('quiz-jump', '#panel-quiz') } });

@@ -1069,11 +1069,14 @@
     // the handle are left out of this view (the side view keeps them).
     const showWrench = m.tension && state.showWrench !== false;
     svg.setAttribute('data-wrench', showWrench ? 'shown' : m.tension ? 'hidden' : '');
+    // The handle goes out on the side that a finger pushes down to turn the
+    // plug: to the right for clockwise, to the left for counterclockwise.
+    const hand = m.direction === 'ccw' ? -1 : 1;
     if (showWrench) {
-      const behind = el(moving, 'g', { 'data-part': 'tension-wrench-front' });
+      const behind = el(moving, 'g', { 'data-part': 'tension-wrench-front', 'data-handle': hand > 0 ? 'right' : 'left' });
       [1, -1].forEach(function (k) { el(behind, 'rect', Object.assign({ fill: C.wrench, 'data-part': 'wrench-leg' }, legRect(k))); });
       [[C.wrenchCase, 11, 'wrench-handle-case'], [C.wrench, 6, 'wrench-handle-front']].forEach(function (p) {
-        line(behind, FX(side), FY(WRENCH_ARM_Y), FX(WRENCH_ARM_TO), FY(WRENCH_ARM_Y), { stroke: p[0], 'stroke-width': p[1], 'stroke-linecap': 'round', 'data-part': p[2] });
+        line(behind, FX(hand * side), FY(WRENCH_ARM_Y), FX(hand * WRENCH_ARM_TO), FY(WRENCH_ARM_Y), { stroke: p[0], 'stroke-width': p[1], 'stroke-linecap': 'round', 'data-part': p[2] });
       });
     }
     const drawn = waferFront(moving, wafer, FX, FY, s, tilt);
@@ -1087,7 +1090,7 @@
       const over = el(moving, 'g', { 'data-part': 'tension-wrench-front-over' });
       [1, -1].forEach(function (k) { el(over, 'rect', Object.assign({ fill: 'none', stroke: C.wrench, 'stroke-width': 1.6, 'stroke-dasharray': '3 2', 'data-part': 'wrench-leg-outline' }, legRect(k))); });
       [[C.wrenchCase, 6.6], [C.wrench, 2.6]].forEach(function (p) {
-        line(over, FX(side), FY(kw.halfHeight - leg), FX(side), FY(-kw.halfHeight + leg), { stroke: p[0], 'stroke-width': p[1], 'data-part': 'wrench-joint-front' });
+        line(over, FX(hand * side), FY(kw.halfHeight - leg), FX(hand * side), FY(-kw.halfHeight + leg), { stroke: p[0], 'stroke-width': p[1], 'data-part': 'wrench-joint-front' });
       });
     }
     // The pick at this wafer: its hook stands in the window, from the shaft

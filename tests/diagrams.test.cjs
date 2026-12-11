@@ -376,6 +376,23 @@ test('the front view of the tools: the switch "Show wrench" hides the wrench the
   assert.ok(Number(hit.x) >= 300 && Number(hit.x) + Number(hit.width) <= 500 && Number(hit.y) + Number(hit.height) <= 100 - 23);
 });
 
+test('the front view of the tools: the handle of the wrench goes out right for clockwise, left for counterclockwise', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  for (const [direction, side] of [['cw', 'right'], ['ccw', 'left']]) {
+    const model = core.sampleTool(core.createToolState({ tension: true, direction }));
+    const svg = node('svg');
+    D.renderToolFront(svg, { model, lang: 'ja', angle: 0, turn: model.turn });
+    assert.equal(svg.querySelector('[data-part="tension-wrench-front"]').attrs['data-handle'], side);
+    const h = svg.querySelector('[data-part="wrench-handle-front"]').attrs;
+    const far = Number(h.x2) - 250;
+    assert.ok(side === 'right' ? far > 60 : far < -60, String(far));
+    // The joint of the legs is on the same side.
+    const j = svg.querySelector('[data-part="wrench-joint-front"]').attrs;
+    assert.ok(side === 'right' ? Number(j.x1) > 250 : Number(j.x1) < 250);
+  }
+});
+
 test('the half diamond and the diamond have the shapes of the real picks', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;

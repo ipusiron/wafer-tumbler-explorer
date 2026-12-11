@@ -21,11 +21,11 @@ const cardsOf = html => [...html.matchAll(/<article class="card theory-card" id=
 const textOf = html => html.replace(/<wbr>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
 
 for (const lang of ['ja', 'en']) {
-  test('Learn: twenty to twenty-five cards in four groups, each with a drawing or a table, in ' + lang, () => {
+  test('Learn: twenty to thirty-two cards in four groups, each with a drawing or a table, in ' + lang, () => {
     const html = T.learning(lang);
     const cards = cardsOf(html);
     assert.equal(cards.length, T.cardCount);
-    assert.ok(T.cardCount >= 20 && T.cardCount <= 25, String(T.cardCount));
+    assert.ok(T.cardCount >= 20 && T.cardCount <= 32, String(T.cardCount));
     cards.forEach((m, i) => {
       assert.equal(m[1], pad(i + 1));
       assert.match(m[0], /<svg class="theory-svg" data-example="[a-z]+" role="img" aria-label="[^"]+"><\/svg>|<table class="card-table">/, m[1]);
@@ -82,7 +82,7 @@ for (const lang of ['ja', 'en']) {
   test('Quiz: about twenty questions in four groups, each with the card that answers it, in ' + lang, () => {
     const answers = T.quiz(lang), html = T.quizPage(lang);
     assert.equal(answers.length, T.questionCount);
-    assert.ok(answers.length >= 18 && answers.length <= 24, String(answers.length));
+    assert.ok(answers.length >= 18 && answers.length <= 30, String(answers.length));
     assert.equal((html.match(/<fieldset class="quiz-item"/g) || []).length, answers.length);
     assert.equal((html.match(/<section class="theory-group" aria-labelledby="quiz-group-\d"/g) || []).length, 4);
     const cards = new Set(cardsOf(T.learning(lang)).map(m => m[1]));

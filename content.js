@@ -69,7 +69,14 @@
       ['ピンテンションと|ダブルサイド|テンション', 'wrenches',
         ['ピンテンション（先がL字の1本のテンションレンチ）は、先が長く、鍵穴の奥まで入ります。両面ディスクタンブラー錠では、ピンテンションの長い先が中の板に当たり、板の動きを邪魔します。', 'そこで、先が二股で、短い2本の脚を鍵穴の上の端と下の端に引っかけるダブルサイドテンション（二股テンション）を使います。片面の錠前なら、板が出ない側にピンテンションを入れてもかまいません。'],
         '上は、ピンテンションの長い先が鍵穴の奥で板に当たる図。下は、ダブルサイドテンションの短い脚が鍵穴の入口の上と下にかかる図', null,
-        '柄は鍵穴の軸と直角に、横へ伸びます（「道具で開ける」の正面からの図では右へ）。'],
+        '柄は鍵穴の軸と直角に、横へ伸びます（「道具で開ける」の正面からの図では、時計回りなら右へ、反時計回りなら左へ）。'],
+      ['持ち手を|左右|どちらに|出すか', '',
+        ['内筒を時計回りに回したいときは、テンションレンチの持ち手を右に出し、上から指で軽く押し下げます。反時計回りなら、持ち手を左に出して押し下げます。', '指1本の重さくらいの軽い力で押せる向きが基本で、持ち手を反対側に出して押し上げる持ち方もあります。'],
+        '', ['', ['回したい向き', '持ち手', '押す向き'], [['時計回り', '右に出す', '上から押し下げる'], ['反時計回り', '左に出す', '上から押し下げる']]],
+        '「道具で開ける」の正面からの図でも、回す方向に合わせて持ち手を右か左に出しています。'],
+      ['どちらへ|回すか（解錠|方向と|施錠方向）', '',
+        ['テンションは、内筒を回したい向きにかけます。開けるなら解錠方向、閉めるなら施錠方向なので、閉まった錠前を開けるときと、開いた錠前を閉めるときでは、回す向きが逆になります。', '解錠方向は錠前ごとに決まっていて、扉の勝手（右開きか左開きか）や、デッドボルトと鍵穴の位置で変わります。「道具で開ける」の「回す方向」は、この向きを選ぶものです。'],
+        '', ['', ['したいこと', '回す向き'], [['閉まった錠前を開ける', '解錠方向'], ['開いた錠前を閉める', '施錠方向（解錠方向の逆）']]], ''],
       ['テンションの強さと|押し当てる強さ', '',
         ['この模型のボールピックでは、テンションの強さと押し当てる強さの組み合わせで結果が変わります。資料では、テンションは軽くかけて少しずつ強くする、と書くものが多い一方、ディスクタンブラー錠では中くらいから強めと書く資料もあり、食い違います。テンションが強いと板が固くて動かない、というのは資料ではなくこの模型の推論です。'],
         '', ['', ['テンション', '弱く押し当てる', '強く押し当てる'], [['弱', '挟まれた板がそろう', '引き込みすぎる'], ['強', '固くて動かない（推論）', '引き込みすぎる']]], ''],
@@ -150,7 +157,14 @@
       ['L-shaped and double-sided tension wrenches', 'wrenches',
         ['An L-shaped tension wrench (one piece bent into an L) has a long tip that goes deep into the keyway. In a double-sided wafer tumbler lock, the long tip of the L-shaped wrench hits the wafers inside and gets in their way.', 'So a double-sided tension wrench is used: its end splits in two, and two short legs hook on the upper and lower ends of the keyway. On a single-sided lock, an L-shaped wrench can go in on the side with no wafers.'],
         'Above, the long tip of an L-shaped wrench hits the wafers deep in the keyway. Below, the short legs of a double-sided tension wrench rest on the upper and lower ends of the keyway entrance', null,
-        'The handle goes sideways, at right angles to the keyway (to the right in the front view of “Open with tools”).'],
+        'The handle goes sideways, at right angles to the keyway (in the front view of “Open with tools,” to the right for clockwise and to the left for counterclockwise).'],
+      ['Which side the handle goes out', '',
+        ['To turn the plug clockwise, let the handle of the tension wrench stick out to the right and press it down lightly with a finger from above. To turn it counterclockwise, let the handle stick out to the left and press it down.', 'The usual way is the side where the weight of one finger is enough, and some people hold the handle on the other side and push it up instead.'],
+        '', ['', ['Turning way', 'Handle', 'Push'], [['Clockwise', 'Out to the right', 'Down from above'], ['Counterclockwise', 'Out to the left', 'Down from above']]],
+        'The front view of “Open with tools” also puts the handle on the right or the left to match the turning direction.'],
+      ['Which way to turn (to unlock or to lock)', '',
+        ['Apply tension in the way you want the plug to turn. To open, that is the unlocking direction, and to lock, the locking direction, so opening a locked lock and locking an open lock turn the plug opposite ways.', 'The unlocking direction is set for each lock, and it changes with the hand of the door and with where the deadbolt and the keyway are. “Turning direction” in “Open with tools” chooses this way.'],
+        '', ['', ['What you want', 'Which way to turn'], [['Open a locked lock', 'The unlocking direction'], ['Lock an open lock', 'The locking direction (the opposite)']]], ''],
       ['Force of the tension and how hard the ball presses', '',
         ['With the ball pick of this model, the result depends on both the force of the tension and how hard the ball presses. Many sources say to apply light tension and raise it little by little, but for wafer locks some sources say moderate to heavy, so they do not agree. That heavy tension leaves the wafer too stiff to move is not from a source but an inference of this model.'],
         '', ['', ['Tension', 'Pressed lightly', 'Pressed firmly'], [['Light', 'The pinched wafer lines up', 'Pulled in too far'], ['Heavy', 'Too stiff to move (inference)', 'Pulled in too far']]], ''],
@@ -189,13 +203,13 @@
   const groups = {
     ja: [
       ['作りと鍵で開く理由', '錠前の中の部品と、合う鍵で内筒が回る理由です。', 7],
-      ['道具で開ける', '鍵を使わずに、テンションレンチとピックで内筒を回す仕組みです。板の挟まれ方や段差への乗り方には、この模型の考え方や推論を含み、カードごとにそう書きます。', 10],
+      ['道具で開ける', '鍵を使わずに、テンションレンチとピックで内筒を回す仕組みです。板の挟まれ方や段差への乗り方には、この模型の考え方や推論を含み、カードごとにそう書きます。', 12],
       ['鍵違いと鍵の強さ', '錠前を何通りに作り分けられるかと、リバーシブルの鍵の細い所の話です。', 5],
       ['名前と経緯', '呼び方の違い、防犯の経緯、ほかの錠前との比べ方です。', 3]
     ],
     en: [
       ['How it is built and why the key opens it', 'The parts inside the lock, and why the right key lets the plug turn.', 7],
-      ['Open with tools', 'How a tension wrench and a pick can turn the plug without a key. How the wafers get pinched and set includes the ideas and inferences of this model; each card says which.', 10],
+      ['Open with tools', 'How a tension wrench and a pick can turn the plug without a key. How the wafers get pinched and set includes the ideas and inferences of this model; each card says which.', 12],
       ['Key differs and the strength of the key', 'How many ways the lock can be made, and the narrow part of a reversible key.', 5],
       ['Names and history', 'The names of the lock, crime prevention in Japan, and how other locks compare.', 3]
     ]
@@ -222,7 +236,8 @@
     ['https://compx.com/resources/compxnational_sept2020.pdf', 'CompX National: Stock Locks, 2020 (PDF, pp. 12, 22)'],
     ['https://www.npa.go.jp/hakusyo/h13/h130300.html', '警察庁：平成13年版 警察白書 第3章', 'National Police Agency: White Paper on Police 2001, chapter 3 (in Japanese)'],
     ['https://laws.e-gov.go.jp/law/415AC0000000065', 'e-Gov法令検索：特殊開錠用具の所持の禁止等に関する法律', 'e-Gov Law Search: Act No. 65 of 2003, on special unlocking tools (in Japanese)'],
-    ['https://www.npa.go.jp/safetylife/seianki26/theme_b/b_c_1_main.html', '警察庁：防犯性能の高い建物部品', 'National Police Agency: building parts that resist break-ins (in Japanese)']
+    ['https://www.npa.go.jp/safetylife/seianki26/theme_b/b_c_1_main.html', '警察庁：防犯性能の高い建物部品', 'National Police Agency: building parts that resist break-ins (in Japanese)'],
+    ['', 'IPUSIRON『ハッカーの学校 鍵開けの教科書』データハウス、2016年', 'IPUSIRON: Hacker no Gakko: Kagiake no Kyokasho (a book on lock picking, Data House, 2016, in Japanese)']
   ];
 
   // Each question: text, three choices, index of the right one, the reason
@@ -260,22 +275,26 @@
         'ボールの先は上下に同じ形なので、上へも下へも押せます。', 15, ''],
       ['両面ディスク|タンブラー錠で、|ピン|テンション（先が|L字の|テンション|レンチ）を|使わないのは|なぜですか。', ['柄が|短いから', '長い先が|中の板に|当たるから', '鍵穴に|入らないから'], 1,
         'ピンテンションの長い先は鍵穴の奥まで入り、中の板に当たって動きを邪魔します。ダブルサイドテンションは、短い脚を鍵穴の上と下の端にかけます。', 16, ''],
+      ['内筒を|時計回りに|回したいとき、|テンションレンチの|持ち手は|どちらに|出して、|どう|押しますか。', ['右に|出して、|上から|押し下げる', '左に|出して、|下から|押し上げる', '真ん中で|奥へ|押し込む'], 0,
+        '時計回りなら持ち手を右に出し、指1本の重さくらいで上から押し下げます。反時計回りなら左に出します。', 17, ''],
+      ['閉まった|錠前を|開けるときと、|開いた|錠前を|閉めるときでは、|内筒を|回す向きは|どうなりますか。', ['同じ向き', '逆の向き', 'どちらも|いつも|時計回り'], 1,
+        '開けるときは解錠方向、閉めるときは施錠方向に回すので、向きが逆になります。解錠方向は錠前ごとに決まっています。', 18, ''],
       ['この模型で、|テンションを|強くして|ボールを|弱く|押し当てると、|挟まれた|板は|どうなりますか。', ['そろって|段差に|乗る', '引き込み|すぎる', '固くて|動かない'], 2,
-        'この模型では、テンションが強いと、弱く押し当てたかきでは挟まれた板が動きません。資料ではなく、この模型の推論です。', 17, ''],
+        'この模型では、テンションが強いと、弱く押し当てたかきでは挟まれた板が動きません。資料ではなく、この模型の推論です。', 19, ''],
       ['1か所5段で|板が|5枚なら、|鍵違い数は|何通りですか。', ['25通り', '125通り', '3,125通り'], 2,
-        '5×5×5×5×5＝3,125通りです。', 18, '板が2枚なら、5×5＝25通りです。'],
+        '5×5×5×5×5＝3,125通りです。', 20, '板が2枚なら、5×5＝25通りです。'],
       ['板を|上下|どちらの|向きにも|入れられ、|片側ずつ|刻んだ鍵を|使うと、|1か所の|選び方は|何通りですか（5段）。', ['5通り', '10通り', '25通り'], 1,
-        '出る側の2通り×5段で10通りです。5枚なら100,000通りになります。', 19, ''],
+        '出る側の2通り×5段で10通りです。5枚なら100,000通りになります。', 21, ''],
       ['リバーシブルの鍵の|いちばん深い|段が|細くなるのは|なぜですか。', ['材質が|柔らかいから', '鍵が|短いから', '上下の|同じ位置を|同じ深さで|刻むから'], 2,
-        '上下の縁の同じ位置を同じ深さで刻むので、両側から削られて細くなります。', 21, ''],
+        '上下の縁の同じ位置を同じ深さで刻むので、両側から削られて細くなります。', 23, ''],
       ['この模型で、|リバーシブルの鍵（5枚）を|4段から|5段にすると、|現実的な|鍵違い数は|どうなりますか。', ['増える', '変わらない', '0になる'], 1,
-        '増えるのは危険な深い段だけなので、現実的な数は243通りのままです。', 22, ''],
+        '増えるのは危険な深い段だけなので、現実的な数は243通りのままです。', 24, ''],
       ['カタログにある|鍵違いの数は、|模型の|3,125通りと|比べて|どうですか。', ['ずっと|少ない', 'ほぼ|同じ', 'ずっと|多い'], 0,
-        'カタログの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。', 20, ''],
+        'カタログの数は100〜700通りほどで、模型の3,125通りよりずっと少なくなっています。', 22, ''],
       ['英語の|disc tumblerが|指すことの|多い|錠は、|どれですか。', ['板が|上下に|動く錠', 'ピンタンブラー錠', '回る|円盤を|使う錠'], 2,
-        '英語のdisc tumblerは、回る円盤を使う錠を指すことが多い語です。板が上下に動く錠は、英語ではwafer tumblerと呼びます。', 23, ''],
+        '英語のdisc tumblerは、回る円盤を使う錠を指すことが多い語です。板が上下に動く錠は、英語ではwafer tumblerと呼びます。', 25, ''],
       ['2003年に|できた|法律が|禁じたのは、|どれですか。', ['正当な|理由の|ない|特殊開錠用具の|所持', '錠前の|販売', '鍵の|複製'], 0,
-        '特殊開錠用具の所持の禁止等に関する法律は、業務などの正当な理由のない特殊開錠用具の所持を禁じています。', 24, '']
+        '特殊開錠用具の所持の禁止等に関する法律は、業務などの正当な理由のない特殊開錠用具の所持を禁じています。', 26, '']
     ],
     en: [
       ['Where does the end of a wafer go to stop the plug?', ['A groove in the housing', 'The window of the key', 'The middle of the plug'], 0,
@@ -306,28 +325,32 @@
         'The ball is the same shape above and below, so it can push both up and down.', 15, ''],
       ['Why is an L-shaped tension wrench not used on a double-sided wafer tumbler lock?', ['Its handle is short', 'Its long tip hits the wafers inside', 'It does not fit in the keyway'], 1,
         'The long tip of an L-shaped wrench goes deep into the keyway and gets in the way of the wafers. A double-sided tension wrench rests its short legs on the upper and lower ends of the keyway.', 16, ''],
+      ['To turn the plug clockwise, which side does the handle of the tension wrench go out, and how is it pushed?', ['Out to the right, pressed down from above', 'Out to the left, pushed up from below', 'In the middle, pushed in deeper'], 0,
+        'For clockwise, the handle goes out to the right and is pressed down from above with about the weight of one finger. For counterclockwise, it goes out to the left.', 17, ''],
+      ['How do the turning ways compare when you open a locked lock and when you lock an open lock?', ['The same way', 'Opposite ways', 'Always clockwise for both'], 1,
+        'Opening turns the plug in the unlocking direction and locking in the locking direction, so the ways are opposite. The unlocking direction is set for each lock.', 18, ''],
       ['In this model, with heavy tension and the ball pressed lightly, what happens to the pinched wafer?', ['It lines up and is set', 'It is pulled in too far', 'It is too stiff to move'], 2,
-        'In this model, under heavy tension a light stroke does not move the pinched wafer. This is an inference of the model, not from a source.', 17, ''],
+        'In this model, under heavy tension a light stroke does not move the pinched wafer. This is an inference of the model, not from a source.', 19, ''],
       ['With 5 steps at each place and 5 wafers, how many key differs are there?', ['25', '125', '3,125'], 2,
-        '5 × 5 × 5 × 5 × 5 = 3,125.', 18, 'With two wafers, there would be 5 × 5 = 25.'],
+        '5 × 5 × 5 × 5 × 5 = 3,125.', 20, 'With two wafers, there would be 5 × 5 = 25.'],
       ['If wafers can go in either way up and the key is cut on one edge per wafer, how many ways are there for one place (5 steps)?', ['5', '10', '25'], 1,
-        '2 sides × 5 steps = 10. With 5 wafers, that makes 100,000.', 19, ''],
+        '2 sides × 5 steps = 10. With 5 wafers, that makes 100,000.', 21, ''],
       ['Why is the deepest step of a reversible key thin?', ['The metal is soft', 'The key is short', 'Both edges are cut at the same place to the same depth'], 2,
-        'Both edges are cut at the same place to the same depth, so it is cut from both sides and gets thin.', 21, ''],
+        'Both edges are cut at the same place to the same depth, so it is cut from both sides and gets thin.', 23, ''],
       ['In this model, if a reversible key (5 wafers) goes from 4 steps to 5, what happens to the realistic count?', ['It grows', 'It stays the same', 'It becomes 0'], 1,
-        'More steps only add risky deep ones, so the realistic count stays at 243.', 22, ''],
+        'More steps only add risky deep ones, so the realistic count stays at 243.', 24, ''],
       ['How do the key differs in catalogs compare with the 3,125 of this model?', ['Far fewer', 'About the same', 'Far more'], 0,
-        'Catalogs list about 100 to 700, far fewer than the 3,125 of this model.', 20, ''],
+        'Catalogs list about 100 to 700, far fewer than the 3,125 of this model.', 22, ''],
       ['Which lock does “disc tumbler” often mean in English?', ['A lock with wafers that move up and down', 'A pin tumbler lock', 'A lock with rotating discs'], 2,
-        '“Disc tumbler” often means a lock with rotating discs. A lock with wafers that move up and down is called a wafer tumbler lock in English.', 23, ''],
+        '“Disc tumbler” often means a lock with rotating discs. A lock with wafers that move up and down is called a wafer tumbler lock in English.', 25, ''],
       ['What did the law made in Japan in 2003 ban?', ['Possessing special unlocking tools without a legitimate reason', 'Selling locks', 'Copying keys'], 0,
-        'The law bans possessing special unlocking tools without a legitimate reason such as work.', 24, '']
+        'The law bans possessing special unlocking tools without a legitimate reason such as work.', 26, '']
     ]
   };
   // The questions are read in four groups: [heading, number of questions].
   const quizGroups = {
-    ja: [['作りと鍵で開く理由', 5], ['道具とレンチ', 10], ['鍵違いと鍵の強さ', 5], ['名前と経緯', 2]],
-    en: [['How it is built and why the key opens it', 5], ['Tools and wrenches', 10], ['Key differs and the strength of the key', 5], ['Names and history', 2]]
+    ja: [['作りと鍵で開く理由', 5], ['道具とレンチ', 12], ['鍵違いと鍵の強さ', 5], ['名前と経緯', 2]],
+    en: [['How it is built and why the key opens it', 5], ['Tools and wrenches', 12], ['Key differs and the strength of the key', 5], ['Names and history', 2]]
   };
 
   function quiz(lang) {
@@ -430,6 +453,8 @@
       '<p>' + (en ? 'This model is a fictional lock with five wafers. Its dimensions are teaching values, not those of any real product. The drawings were made for this tool.' : 'この模型は、5枚の板を持つ架空の錠前です。寸法は教材上の値で、実在の製品のものではありません。図は、この教材のために描いたものです。') + '</p>' +
       '<p class="small">' + (en ? 'The cards keep apart the rules of this model, what the sources say, and what is inferred. Few sources describe how a wafer tumbler lock opens with tools, so the cards on tools include what is inferred from sources on pin tumbler locks.' : 'カードでは、この模型の決まり、資料で確かめたこと、推論を分けて書いています。ディスクタンブラー錠が道具で開く仕組みを書いた資料は少ないので、道具のカードには、ピンタンブラー錠の資料からの類推を含みます。') + '</p>' +
       '<div class="reference-links">' + sources.map(function (source) {
+        // A book has no page to link to: its name only.
+        if (!source[0]) return '<span class="reference-book">' + escape(en && source[2] ? source[2] : source[1]) + '</span>';
         return '<a href="' + source[0] + '" target="_blank" rel="noopener noreferrer">' + escape(en && source[2] ? source[2] : source[1]) + '</a>';
       }).join('') + '</div></section>';
   }
@@ -444,8 +469,8 @@
           'Open with tools: apply tension with a tension wrench, line up the wafers one at a time with a hook pick or rake them with a ball pick, and turn the plug',
           'Compare keys: change one wafer of the lock (upside down, or another step) and see whether the original key still opens it',
           'Count key differs: change how the lock and the key are made, and count the key differs',
-          'Learn: twenty-five cards with drawings and tables, on how the lock is built, opening it with tools, key differs, and names and history',
-          'Quiz: twenty-two questions on the cards. After a wrong answer, “Read card” opens the card that has the answer, and the button on the card brings you back to the question']],
+          'Learn: ' + cards.en.length + ' cards with drawings and tables, on how the lock is built, opening it with tools, key differs, and names and history',
+          'Quiz: ' + quizzes.en.length + ' questions on the cards. After a wrong answer, “Read card” opens the card that has the answer, and the button on the card brings you back to the question']],
       ['Moving the key and the tools',
         ['Key: drag the key in the diagram left or right. The “Insert key” button moves it too',
           'Plug: when the key is all the way in and all five wafers are lined up, “Turn the plug” turns it. Press “Turn back” before pulling the key out',
@@ -483,7 +508,7 @@
           'Gray spring: the spring that pushes a wafer (drawn only in the front view)',
           'Green circle: a wafer that fits inside the plug',
           'Red-brown ×: a wafer stopping the plug (with the tools, a wafer pulled in too far)',
-          'Gray rod: the pick (the hook has a bent tip; the ball pick, a round one). A small triangle on the shaft shows which way the ball presses (red-brown when pressed firmly); The upright “Pressed” meter by the pick shows how hard. Thick magenta line with a white edge: the tension wrench (a double-sided tension wrench, its end split in two). Its handle goes sideways, at right angles to the keyway: in the front view it goes to the right and is not drawn over the wafer, and where a leg is over the wafer only its dotted outline shows; in the side view it comes toward you, so only a round mark at the joint shows it. Its two short legs rest on the upper and lower ends of the keyway and do not reach the wafers. An L-shaped tension wrench has a long tip that would hit the wafers of a double-sided wafer lock, so the double-sided one is used',
+          'Gray rod: the pick (the hook has a bent tip; the ball pick, a round one). A small triangle on the shaft shows which way the ball presses (red-brown when pressed firmly); The upright “Pressed” meter by the pick shows how hard. Thick magenta line with a white edge: the tension wrench (a double-sided tension wrench, its end split in two). Its handle goes sideways, at right angles to the keyway: in the front view it goes to the right for clockwise or to the left for counterclockwise, and is not drawn over the wafer, and where a leg is over the wafer only its dotted outline shows; in the side view it comes toward you, so only a round mark at the joint shows it. Its two short legs rest on the upper and lower ends of the keyway and do not reach the wafers. An L-shaped tension wrench has a long tip that would hit the wafers of a double-sided wafer lock, so the double-sided one is used',
           'Red-brown arrow: the wafer pinched now (with the hint); it points the way that wafer lines up',
           'Tension: a force that turns the plug a little, applied with a tension wrench',
           'Pinched: with tension, the end of a wafer pressed against the side of its groove. Only one wafer is pinched at a time',
@@ -520,8 +545,8 @@
           '道具で開ける：テンションレンチでテンションをかけ、フックピックで板を1枚ずつそろえるか、ボールピックで板をかいて、内筒を回す',
           '鍵を比べる：錠前の板を1か所変えて（逆さに入れる・段を変える）、もとの鍵で開くかを比べる',
           '鍵違いを数える：錠前と鍵の作り方を変えて、鍵違い数を数える',
-          '座学：錠前の作り、道具で開ける仕組み、鍵違い、名前と経緯を、図や表のある25枚のカードで説明する',
-          '確認問題：カードの内容を22問で確かめる。まちがえたときは「カードを読む」で答えのあるカードへ移り、カードのボタンで問題に戻る']],
+          '座学：錠前の作り、道具で開ける仕組み、鍵違い、名前と経緯を、図や表のある' + cards.ja.length + '枚のカードで説明する',
+          '確認問題：カードの内容を' + quizzes.ja.length + '問で確かめる。まちがえたときは「カードを読む」で答えのあるカードへ移り、カードのボタンで問題に戻る']],
       ['鍵と道具の動かし方',
         ['鍵：図の鍵を左右にドラッグする。「鍵を入れる」のボタンでも動く',
           '内筒：鍵を奥まで入れて板が5枚そろうと、「内筒を回す」で回せる。鍵を抜く前に「元に戻す」を押す',
@@ -559,7 +584,7 @@
           '灰色のばね：板を押すばね（正面の図だけに描く）',
           '緑の丸：内筒の中に収まった板',
           '赤茶の×：内筒を止めている板（道具で開けるときは、引き込みすぎた板）',
-          '灰色の棒：ピック（フックは先が曲がった形、ボールは先が丸い形）。ピックの軸の小さな三角は、ボールが押している向き（強く押し当てると赤茶）。ピックのそばの縦のメーター「押し当てる量」は、押し当てている量。マゼンタの太い線（白い縁取り）：テンションレンチ（先が二股のダブルサイドテンション）。2本の短い脚を鍵穴の上の端と下の端にかけ、先は板に届かない。柄は鍵穴の軸に直角に、横へ出る。正面の図では右へ伸び、板に重なる所は描かず、板に重なる脚は点線の輪郭だけを描く。横から見た図では柄は手前へ出るので、分かれ目の丸だけで示す。ピンテンション（先がL字の1本のもの）は先が長く、両面ディスクタンブラー錠では中の板に当たるので、ダブルサイドテンションにしている',
+          '灰色の棒：ピック（フックは先が曲がった形、ボールは先が丸い形）。ピックの軸の小さな三角は、ボールが押している向き（強く押し当てると赤茶）。ピックのそばの縦のメーター「押し当てる量」は、押し当てている量。マゼンタの太い線（白い縁取り）：テンションレンチ（先が二股のダブルサイドテンション）。2本の短い脚を鍵穴の上の端と下の端にかけ、先は板に届かない。柄は鍵穴の軸に直角に、横へ出る。正面の図では、時計回りなら右へ、反時計回りなら左へ伸び、板に重なる所は描かず、板に重なる脚は点線の輪郭だけを描く。横から見た図では柄は手前へ出るので、分かれ目の丸だけで示す。ピンテンション（先がL字の1本のもの）は先が長く、両面ディスクタンブラー錠では中の板に当たるので、ダブルサイドテンションにしている',
           '赤茶の矢印：いま挟まれている板（ヒントのとき）。矢印は、その板がそろう方向',
           'テンション：テンションレンチでかける、内筒を少し回そうとする力',
           '挟まれる：テンションをかけたとき、板の端が溝の側面に押し付けられること。挟まれるのは一度に1枚だけ',

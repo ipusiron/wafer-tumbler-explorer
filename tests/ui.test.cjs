@@ -1133,6 +1133,14 @@ test('the first lines of "Open with tools" say what "set" (段差に乗る) mean
   }
 });
 
+test('the legend shows a small piece of key with its dark and pale edges', () => {
+  for (const lang of ['ja', 'en']) {
+    const panel = keyPanel(boot(lang).markup());
+    assert.match(panel, /<span class="key">[^<]*<svg class="legend-key" viewBox="0 0 150 44" role="img" aria-label="[^"]+"><rect [^>]*fill="#e6be5b"\/><line [^>]*stroke="#6f5010"[^>]*\/><line [^>]*stroke="#e9d8a6"[^>]*\/>/);
+    assert.match(panel, lang === 'ja' ? />濃い縁<\/text>[\s\S]*>淡い縁<\/text>/ : />dark edge<\/text>[\s\S]*>pale edge<\/text>/);
+  }
+});
+
 test('open with a key: no key is chosen at first; "Insert key" says to choose one, and the three keys are there to try', () => {
   for (const lang of ['ja', 'en']) {
     const page = boot(lang, { reduce: true });

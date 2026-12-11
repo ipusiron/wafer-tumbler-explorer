@@ -329,6 +329,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .other-tools a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
 .reference-links{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
 .reference-links a,.reference-links .reference-book{min-height:44px;display:inline-flex;align-items:center}
+.legend-key{display:block;width:150px;height:44px;margin-top:.2rem;background:#fff;border-radius:4px}
 .quiz{display:grid;gap:1rem}
 .quiz fieldset{border:1px solid var(--border);border-radius:8px;padding:.8rem;min-width:0;margin:0;scroll-margin-top:4.5rem}
 .quiz legend{padding:0 .3rem;font-weight:700}

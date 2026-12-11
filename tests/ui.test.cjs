@@ -386,7 +386,7 @@ test('the count and compare texts in English', () => {
   assert.equal(text(page, 'count-title'), 'Key differs: 3,125');
   assert.equal(text(page, 'count-body'), 'This lock is double-sided, but the side each wafer sticks out on is fixed: up, down, up, down, up, taking turns. Each wafer can be made in 5 ways, one for each step, so there are 5 × 5 × 5 × 5 × 5 = 5⁵ = 3,125.');
   click(page, 'count-orientation-free'); click(page, 'count-keyType-split');
-  assert.equal(text(page, 'count-body'), 'Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in 2 × 5 = 10 ways, so there are 10 × 10 × 10 × 10 × 10 = 10⁵ = 100,000.');
+  assert.equal(text(page, 'count-body'), 'Each wafer can stick out into the upper or the lower groove, and a key cut on one edge per wafer tells the sides apart. Each wafer can be made in 2 × 5 = 10 ways, so there are 10 × 10 × 10 × 10 × 10 = 10⁵ = 100,000.');
   click(page, 'tab-compare');
   click(page, 'change-kind-split'); click(page, 'change-flip');
   assert.equal(text(page, 'change-body'), 'Wafer 3 is now in upside down. The key cut on one edge per wafer has cut 3 only on its lower edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.');

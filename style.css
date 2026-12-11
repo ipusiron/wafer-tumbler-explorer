@@ -231,7 +231,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 @media(min-width:390px){#count-status{--lines:9}#change-status:lang(ja){--lines:6}}
 @media(min-width:430px){#count-status:lang(ja){--lines:7}#change-status{--lines:7}}
 @media(min-width:600px){#count-status{--lines:7}#count-status:lang(ja){--lines:7}#change-status{--lines:6}#change-status:lang(ja){--lines:5}}
-@media(min-width:1024px){#count-status{--lines:5}#count-status:lang(ja){--lines:4}#change-status{--lines:4}#change-status:lang(ja){--lines:3}}
+@media(min-width:1024px){#count-status{--lines:5}#count-status:lang(ja){--lines:4}#change-status{--lines:4}#change-status:lang(ja){--lines:4}}
 /* The narrowest part of the blade, under the count. Its value text keeps
    one height for both kinds of key (--lines, measured at each width). */
 .narrow{display:grid;gap:.6rem;margin-top:.4rem;padding-top:.9rem;border-top:1px solid var(--border);min-width:0}

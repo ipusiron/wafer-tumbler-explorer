@@ -257,7 +257,8 @@
             <h3 id="narrow-title">${U('いちばん細い所の幅','The narrowest part of the blade')}</h3>
             <div class="narrow-chart">${svg('narrow-chart')}</div>
             <p id="narrow-value" class="narrow-value"></p>
-            <p class="small">${U('特許US5265455Aの例に合わせ、残る幅が刃の幅の半分（5.5）以下の鍵を危険とする模型の基準です。','A rule of this model, fitted to the example of patent US5265455A: a key that leaves half the blade width (5.5) or less is risky.')}</p>
+            <p id="narrow-why" class="small"></p>
+            <p class="small">${U('残る幅が刃の幅の半分（5.5目盛り）以下の鍵を危険とする、この模型の基準です（実物の特許の例：US5265455A）。','A rule of this model: a key that leaves half the blade width (5.5 marks) or less is risky (fitted to a real patent, US5265455A).')}</p>
             <h4 class="realistic-title">${U('現実的な鍵違い数','Realistic key differs')}</h4>
             <p id="narrow-count" class="narrow-count"></p>
           </div>
@@ -946,8 +947,13 @@
     const thin=C.narrowestBlade(state.count),percent=Math.round(thin.ratio*100);
     D.renderBlade($('narrow-chart'),{result:thin,lang:state.lang});
     setRich('narrow-value',thin.keyType==='reversible'
-      ?U(`リバーシブルの鍵：残る刃の幅は${nw(`${thin.deepest}＋${thin.deepest}＝${thin.width}`)}（刃の幅${thin.blade}の約${percent}%）で、${thin.risky?`基準の${C.RISKY_WIDTH}以下なので危険です。`:`基準の${C.RISKY_WIDTH}より太いので危険ではありません。`}`,`Reversible key: what is left of the blade is ${nw(`${thin.deepest} + ${thin.deepest} = ${thin.width}`)} (about ${percent}% of its width of ${thin.blade}), ${thin.risky?`no more than the limit of ${C.RISKY_WIDTH}, so it is risky.`:`more than the limit of ${C.RISKY_WIDTH}, so it is not at risk.`}`)
-      :U(`片側ずつ刻んだ鍵：残る刃の幅は${nw(`${thin.deepest}＋${C.BLADE}＝${thin.width}`)}（刃の幅${thin.blade}の約${percent}%）で、基準の${C.RISKY_WIDTH}より太いので危険ではありません。`,`Key cut on one edge per wafer: what is left of the blade is ${nw(`${thin.deepest} + ${C.BLADE} = ${thin.width}`)} (about ${percent}% of its width of ${thin.blade}), more than the limit of ${C.RISKY_WIDTH}, so it is not at risk.`));
+      ?U(`リバーシブルの鍵：残る刃の幅は${nw(`${thin.deepest}＋${thin.deepest}＝${thin.width}目盛り`)}（刃の幅${thin.blade}目盛りの約${percent}%）で、${thin.risky?`基準の${C.RISKY_WIDTH}以下なので危険です。`:`基準の${C.RISKY_WIDTH}より太いので危険ではありません。`}`,`Reversible key: what is left of the blade is ${nw(`${thin.deepest} + ${thin.deepest} = ${thin.width}`)} marks (about ${percent}% of its width of ${thin.blade} marks), ${thin.risky?`no more than the limit of ${C.RISKY_WIDTH}, so it is risky.`:`more than the limit of ${C.RISKY_WIDTH}, so it is not at risk.`}`)
+      :U(`片側ずつ刻んだ鍵：残る刃の幅は${nw(`${thin.deepest}＋${C.BLADE}＝${thin.width}目盛り`)}（刃の幅${thin.blade}目盛りの約${percent}%）で、基準の${C.RISKY_WIDTH}より太いので危険ではありません。`,`Key cut on one edge per wafer: what is left of the blade is ${nw(`${thin.deepest} + ${C.BLADE} = ${thin.width}`)} marks (about ${percent}% of its width of ${thin.blade} marks), more than the limit of ${C.RISKY_WIDTH}, so it is not at risk.`));
+    // Where the numbers come from: the height of the deepest cut is what is
+    // left on a cut edge; an edge that is not cut keeps 5.5.
+    setText('narrow-why',thin.keyType==='reversible'
+      ?U(`${thin.deepest}は、いちばん深い段（高さ${thin.deepest}）を刻んだあと、上と下の縁にそれぞれ残る幅です。目盛りはこの模型のもので、実寸ではありません。`,`${thin.deepest} is what is left on each of the upper and lower edges after the deepest cut (height ${thin.deepest}). The marks are those of this model, not real sizes.`)
+      :U(`${thin.deepest}は、刻んだ縁に残る幅（いちばん深い段の高さ）、${C.BLADE}は刻んでいない反対の縁の幅（刃の幅${thin.blade}の半分）です。目盛りはこの模型のもので、実寸ではありません。`,`${thin.deepest} is what is left on the cut edge (the height of the deepest cut), and ${C.BLADE} is the edge that is not cut (half the blade width of ${thin.blade}). The marks are those of this model, not real sizes.`));
     // Keys at risk of breaking (what is left is half the blade or less), and
     // what is left of the count: the whole − the risky = the realistic.
     const risk=C.riskyKeys(state.count);

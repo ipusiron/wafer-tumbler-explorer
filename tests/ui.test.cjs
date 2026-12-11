@@ -681,12 +681,19 @@ test('the screenshot script only uses ids and attributes that the page still has
   }
 });
 
-test('the help has five sections', () => {
+test('the help has seven sections: words first, the keyboard and screen details last', () => {
   for (const lang of ['ja', 'en']) {
     const markup = boot(lang).markup();
     const help = markup.slice(markup.indexOf('<dialog id="help"'));
     const titles = [...help.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
-    assert.deepEqual(titles, lang === 'ja' ? ['このツールでわかること', '鍵と道具の動かし方', '色と言葉', 'タブごとのくわしい説明', '扱わないこと'] : ['What this tool shows', 'Moving the key and the tools', 'Colors and words', 'More about each tab', 'What this tool leaves out']);
+    assert.deepEqual(titles, lang === 'ja' ? ['言葉の説明', 'このツールでわかること', '鍵と道具の動かし方', '色', 'タブごとのくわしい説明', '扱わないこと', 'くわしい操作（キーボード）'] : ['Words', 'What this tool shows', 'Moving the key and the tools', 'Colors', 'More about each tab', 'What this tool leaves out', 'More about the controls (keyboard)']);
+    // The words come first: the shear line, the cut, the step, pinched, set, pulled in too far.
+    const words = help.slice(0, help.indexOf('<h3>', help.indexOf('<h3>') + 1));
+    for (const w of lang === 'ja' ? ['シアライン：', '鍵山：', '段：', '挟まれる：', '段差に乗る：', '引き込みすぎ：'] : ['Shear line:', 'Cut:', 'Step:', 'Pinched:', 'Set:', 'Pulled in too far:']) assert.ok(words.includes(w), w);
+    // Screen widths and keyboard only in the last section.
+    const last = help.slice(help.lastIndexOf('<h3>'));
+    assert.doesNotMatch(help.slice(0, help.lastIndexOf('<h3>')), /1024|Tabキー|press Tab/);
+    assert.match(last, lang === 'ja' ? /幅1024px以上では、横から見た図と正面から見た図を並べて出す/ : /From 1024 pixels wide, the side view and the front view are shown side by side/);
     assert.match(help, lang === 'ja' ? /ディスクタンブラー錠（英語ではwafer tumbler lock）は、ロッカーや机などに使われている錠前です。/ : /wafer tumbler lock/);
     assert.match(help, lang === 'ja' ? /英語のdisc tumblerは、回る円盤を使う別の錠/ : /“disc tumbler” often means a lock with rotating discs/);
   }

@@ -1195,6 +1195,10 @@
     if(state.tab==='compare')renderCompare();
     if(state.tab==='tool')renderTool();
   }
+  // A note left by a stroke (the half diamond pressed toward its back, a
+  // stroke that did not reach): said even when the half diamond, drawn out
+  // of the lock, no longer counts as raking.
+  const rakeNote=()=>['backside','short','notout'].includes(state.tool.note);
   // Title, body, and an optional "aha" note for "Open with tools".
   function toolStatus(model) {
     const t=state.tool,hint=t.hint,c=model.contact;
@@ -1220,7 +1224,7 @@
         aha:U('回す方向や錠前のばらつきの例を変えると、挟まれる順が変わります。下の「挟まれる順」の欄で試せます。','A different turning direction or another example of variation changes the order of pinching. Try it under “Order of pinching” below.')};
       if(t.note==='released')return {tone:'',title,
         body:U('テンションを抜いたので、段差に乗っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。','The tension is off, so springs have pushed every wafer that was set back into its groove. Apply tension again and start over.'),aha:none};
-      if(model.raking)return ballLoose(model,none);
+      if(model.raking||rakeNote())return ballLoose(model,none);
       if(t.note==='dropped')return {tone:'',title,
         body:U('ピックを離すと、板はばねに押されて元の溝に戻りました。上のスイッチでテンションをかけてから、もう一度動かしてください。','When the pick let go, the spring pushed the wafer back into its groove. Apply tension with the switch above, then move it again.'),aha:none};
       if(held&&w.out!==C.REST)return {tone:'',title,
@@ -1232,7 +1236,7 @@
         aha:none||U('1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。','Wafers 1, 3, and 5 stick out into the upper groove, so they line up when moved down; 2 and 4 stick out into the lower groove, so they line up when moved up.')};
     }
     const b=model.bindingIndex;
-    if(model.raking)return ballStatus(model);
+    if(model.raking||rakeNote())return ballStatus(model);
     if(t.note==='notpinched'&&under&&!held&&model.oversetIndex===null)return {tone:'',title,
       body:U(`${num(chosen)}の板は挟まれていませんでした。ほかの板を試してください。`,`${Num(chosen)} was not pinched. Try another wafer.`)+(hint&&b!==null?U(`いま挟まれているのは${num(b)}です。`,` The pinched one now is ${num(b)}.`):''),aha:''};
     if(model.oversetIndex!==null){

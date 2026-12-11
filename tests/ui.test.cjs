@@ -1213,6 +1213,20 @@ test('tools: the order of pinching is chosen by the turning direction and the va
   }
 });
 
+test('tools, half diamond: pressed toward its back as the first stroke, with or without tension, the status says to turn the tip over', () => {
+  for (const lang of ['ja', 'en']) {
+    for (const on of [true, false]) {
+      const page = boot(lang, { reduce: true });
+      click(page, 'tab-tool');
+      click(page, 'tool-kind-half-diamond');
+      if (on) tension(page, true);
+      // The whole stroke ends outside the lock, where the half diamond no longer rakes.
+      rakeKey(page, 'ArrowUp');
+      assert.equal(text(page, 'tool-body'), lang === 'ja' ? '先（山）が下を向いているので、上の縁はかけません。「先：上｜下」で上に切り替えてください。' : 'The tip (the peak) points down, so it cannot rake the upper edges. Switch “Tip” to Up.');
+    }
+  }
+});
+
 test('tools, half diamond: one wafer at a time as the hook, and raking on the side of its peak', () => {
   const page = boot('ja', { reduce: true });
   click(page, 'tab-tool');

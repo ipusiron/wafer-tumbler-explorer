@@ -1097,6 +1097,12 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
 });
 
+test('the first lines of "Open with tools" say what "set" (段差に乗る) means', () => {
+  for (const lang of ['ja', 'en']) {
+    assert.match(toolPanel(boot(lang).markup()), lang === 'ja' ? /<p class="guide">[^<]*板をちょうど真ん中にそろえると、板の端が溝の横の段差に乗り、ばねに押されても戻らなくなります（段差に乗る）。<\/p>/ : /<p class="guide">[^<]*so the spring cannot push it back \(the wafer is set\)\.<\/p>/);
+  }
+});
+
 test('the first lines say what the purple shear lines are, on the first tab and on card 01', () => {
   for (const lang of ['ja', 'en']) {
     const markup = boot(lang).markup();

@@ -447,8 +447,12 @@
     if(raking()){restBall();return;}
     const c=toolContact(),m=toolModel(),w=c.inserted===1?m.wafers[c.selected]:null;
     const moved=w&&c.out!==null&&w.out!==C.REST;
+    // A wafer that was not pinched goes back when the pick lets go; the
+    // status keeps saying so until the pick moves again.
+    const loose=moved&&state.tool.mech.tension&&!w.binding&&!w.set&&!w.overset;
     movePick(c.selected,c.inserted,null,'align');
     if(moved&&!state.tool.mech.tension)state.tool.note='dropped';
+    else if(loose)state.tool.note='notpinched';
   }
   function finishToolDrag(rest) {
     if(!toolDrag)return;
@@ -462,7 +466,12 @@
   // A numbered circle: the tip of the pick goes into the window of that wafer.
   function selectToolWafer(index) {
     if(toolLocked()||balled()||!Number.isInteger(index)||index<0||index>=C.POSITIONS.length)return;
-    pause();movePick(index,1,null,'align');render();
+    pause();
+    // At the wafer it is pushing, the pick lets go (as at the end of a drag).
+    const c=toolContact();
+    if(c.inserted===1&&c.selected===index&&c.out!==null)restPick();
+    else movePick(index,1,null,'align');
+    render();
   }
   // Which edge the pick takes to move wafer i toward more out (to its
   // spring) or less out (to the middle and past it). A wafer pulled in too
@@ -1155,6 +1164,8 @@
     }
     const b=model.bindingIndex;
     if(model.raking)return ballStatus(model);
+    if(t.note==='notpinched'&&under&&!held&&model.oversetIndex===null)return {tone:'',title,
+      body:U(`${num(chosen)}の板は挟まれていませんでした。ほかの板を試してください。`,`${Num(chosen)} was not pinched. Try another wafer.`)+(hint&&b!==null?U(`いま挟まれているのは${num(b)}です。`,` The pinched one now is ${num(b)}.`):''),aha:''};
     if(model.oversetIndex!==null){
       const o=model.oversetIndex,ow=model.wafers[o];
       if(held&&chosen===o&&c.edge==='back'&&c.out>ow.out-1e-9)return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),

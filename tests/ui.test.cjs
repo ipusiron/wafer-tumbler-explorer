@@ -927,8 +927,9 @@ test('tools: the tip of the pick is turned by hand, with a click or the arrow ke
   keyWafer(page, 1, 'ArrowUp');
   assert.deepEqual([panel.dataset.out, panel.dataset.push], [1.5, 'tip']);
   // The hint names the part that will push the pinched wafer (3 goes down: the back, with the tip up).
+  // Let go (Enter): wafer 2 was not pinched, and the status keeps saying so (with the hint, which one is).
   keyWafer(page, 1, 'Enter');
-  assert.equal(text(page, 'tool-body'), '3番の板が、端を溝の側面に押し付けられて、挟まれています。図の③を押すと、ピックの先が3番の板の窓に入ります。');
+  assert.equal(text(page, 'tool-body'), '2番の板は挟まれていませんでした。ほかの板を試してください。いま挟まれているのは3番です。');
   pressWafer(page, 2);
   assert.equal(text(page, 'tool-body'), '3番の板が、端を溝の側面に押し付けられて、挟まれています。まず3番を下へ動かします。いまの向きでは、ピックの背で押します。');
   keyWafer(page, 2, 'ArrowDown', 2);
@@ -1100,6 +1101,19 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.deepEqual([panel.dataset.tool, page.elements.get('tool-facing-row').hidden, page.elements.get('tool-meter').hidden], ['half-diamond', false, true]);
   // Still ten controls at most: the tool switch is one radio group.
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
+});
+
+test('tools: a wafer that was not pinched goes back, and the status keeps saying so after the pick lets go', () => {
+  const page = boot('ja', { reduce: true });
+  click(page, 'tab-tool');
+  tension(page, true);
+  // Wafer 2 (index 1) is not pinched at first (wafer 3 is). Move it up a step with the keys, then let go (Enter).
+  keyWafer(page, 1, 'ArrowUp', 2);
+  page.listeners.get('tool-side:keydown')({ key: 'Enter', target: waferTarget(1), preventDefault() {} });
+  assert.equal(text(page, 'tool-body'), '2番の板は挟まれていませんでした。ほかの板を試してください。');
+  // Moving the pick again clears it.
+  pressWafer(page, 2);
+  assert.notEqual(text(page, 'tool-body'), '2番の板は挟まれていませんでした。ほかの板を試してください。');
 });
 
 test('the first lines of "Open with tools" say what "set" (段差に乗る) means', () => {

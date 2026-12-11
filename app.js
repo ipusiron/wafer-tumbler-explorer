@@ -51,7 +51,7 @@
     // "Open with tools": the tension, the wafers that stay, and the pick
     // (in core), how far the plug is turned with "Turn the plug" (angle),
     // the view, the hint, and whether the front view shows the wrench. None of this is saved.
-    tool: { mech: C.createToolState(), angle: 0, moving: null, lastMove: null, view: 'side', hint: false, wrench: true, order: [], lastSet: null, note: '' },
+    tool: { mech: C.createToolState(), angle: 0, moving: null, lastMove: null, view: 'side', hint: false, wrench: true, order: [], lastSet: null, note: '', checked: [] },
     // "Count key differs": the design of the lock and the key to count.
     count: { faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 },
     // "Compare keys": the kind of key, and the lock with one wafer changed
@@ -202,7 +202,7 @@
             <p class="small">${U('板ごとのすき間は加工のばらつきで少しずつ違い、テンションをかけると、回す向きのすき間がいちばん小さい板が先に挟まれます。例を変えると、ばらつき方の違う別の錠前になり、挟まれる順も変わります。回す方向や例を変えたときは、段差に乗っていた板がすべて元に戻ります。','The room around each wafer differs slightly from wafer to wafer, as no part is made perfectly, and with tension the wafer with the least room in the turning direction is pinched first. Another example is another lock with different variation, so the order of pinching changes too. When you change the direction or the example, every wafer that was set goes back.')}</p>
           </div></details>
           <details id="tool-legend"${state.open.toolLegend?' open':''}><summary>${U('凡例（色と印）', 'Legend (colors and marks)')}</summary><div class="fold">
-            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="aligned-mark">${U('緑：段差に乗った板','Green: wafer that is set')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span><span class="pick">${U('灰色の棒：ピック（正面の図では、ボール（丸）は丸のまま、ハーフダイヤモンドとダイヤモンドは細い縦の棒）','Gray rod: pick (in the front view, the ball (round) stays round; the half diamond and the diamond are thin upright bars)')}</span><span class="wrench">${U('マゼンタ：テンションレンチ（正面の図では「＞」、反時計回りは「＜」）','Magenta: tension wrench (“>” in the front view, “<” for counterclockwise)')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（強いと赤茶）','Small triangle on the shaft: which way the ball presses (red-brown when firm)')}</span><span class="press-gauge">${U('縦のメーター「押し当てる強さ」：灰色の線から弱、赤茶の線を越えると強','Upright “How hard” meter: light from the gray line, firm past the red-brown line')}</span></div>
+            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="aligned-mark">${U('緑：段差に乗った板','Green: wafer that is set')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span><span class="tried-mark">${U('灰色のチェック：試して、挟まれていなかった板（番号の丸の左上）','Gray check: wafer tried and not pinched (upper left of its circle)')}</span><span class="pick">${U('灰色の棒：ピック（正面の図では、ボール（丸）は丸のまま、ハーフダイヤモンドとダイヤモンドは細い縦の棒）','Gray rod: pick (in the front view, the ball (round) stays round; the half diamond and the diamond are thin upright bars)')}</span><span class="wrench">${U('マゼンタ：テンションレンチ（正面の図では「＞」、反時計回りは「＜」）','Magenta: tension wrench (“>” in the front view, “<” for counterclockwise)')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（強いと赤茶）','Small triangle on the shaft: which way the ball presses (red-brown when firm)')}</span><span class="press-gauge">${U('縦のメーター「押し当てる強さ」：灰色の線から弱、赤茶の線を越えると強','Upright “How hard” meter: light from the gray line, firm past the red-brown line')}</span></div>
             <p class="small">${U('正面からの図では、テンションをかけたときだけ、板の通り道のずれ（挟まれる順を決める、加工のわずかなばらつき）と内筒の回りを大げさに描きます。テンションがなければ、板はまっすぐです。右下の「拡大」は、板の端と溝の所を大きくした図です。ピックとレンチの形のくわしい説明は、ヘルプ（?）にあります。','With tension, the front view draws the slot offset of the wafer (a slight difference in making that sets the order of pinching) and the turn of the plug much larger than they are. Without tension, each wafer is drawn straight. The “Zoom” box at the lower right shows the end of the wafer and its groove enlarged. The help (?) describes the shapes of the picks and the wrench in full.')}</p>
           </div></details>
           <p id="tool-note" class="small tool-warning">${U('挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（?）を見てください。','The order of pinching and how the ball pick works are teaching rules of this model. See the help (?) for more.')}</p>
@@ -408,6 +408,9 @@
   function setToolMech(next) {
     const t=state.tool,before=t.mech.set;
     t.mech=next;
+    // A wafer set: another one is pinched now, so the wafers tried before
+    // may be the pinched one; their marks go.
+    if(next.set.some((held,i)=>held&&!before[i]))t.checked=[];
     t.order=t.order.filter(i=>next.set[i]);
     next.set.forEach((held,i)=>{if(held&&!before[i]){t.order.push(i);t.lastSet=i;}});
     if(t.lastSet!==null&&!next.set[t.lastSet])t.lastSet=null;
@@ -462,7 +465,7 @@
     const loose=moved&&state.tool.mech.tension&&!w.binding&&!w.set&&!w.overset;
     movePick(c.selected,c.inserted,null,'align');
     if(moved&&!state.tool.mech.tension)state.tool.note='dropped';
-    else if(loose)state.tool.note='notpinched';
+    else if(loose){state.tool.note='notpinched';if(!state.tool.checked.includes(c.selected))state.tool.checked.push(c.selected);}
   }
   function finishToolDrag(rest) {
     if(!toolDrag)return;
@@ -625,6 +628,9 @@
     const before=toolModel();
     restPick();
     setToolMech(C.updateTool(state.tool.mech,{type:'configure',...settings}));
+    // Tension off, another tool, direction, or variation: the marks of the
+    // wafers tried go (the force of the tension keeps them).
+    if(['tension','tool','direction','layout'].some(k=>Object.hasOwn(settings,k)))state.tool.checked=[];
     // Taking the tension off lets every wafer go back; say so once.
     if(settings.tension===false&&before.tension&&before.wafers.some(w=>w.set||w.overset))state.tool.note='released';
     render();
@@ -641,7 +647,7 @@
     // The tool chosen stays; everything else starts over.
     const t=state.tool,selected=toolContact().selected;
     t.mech=balled()?C.createToolState({tool:t.mech.tool}):C.updateTool(C.createToolState({tool:t.mech.tool}),{type:'contact',selected,inserted:0,out:null});
-    Object.assign(t,{angle:0,view:'side',order:[],lastSet:null,note:''});autoToolFront=false;
+    Object.assign(t,{angle:0,view:'side',order:[],lastSet:null,note:'',checked:[]});autoToolFront=false;
     render();
   }
   function turnTool() {
@@ -1326,7 +1332,7 @@
     const focused=$('tool-side').contains(document.activeElement)?document.activeElement.closest('[data-tool-wafer]'):null;
     // How hard the ball is pressed, while it is dragged (steps of the drag).
     const press=toolDrag&&toolDrag.ball&&C.toolRakes(model.tool)&&model.ball.press?toolDrag.amount:null;
-    const draw={model,lang:state.lang,hint:t.hint,angle:t.angle,turn:toolTurn(model),tool:model.tool,crop:!wide.matches,tall:small.matches,tight:narrow.matches,press,showWrench:t.wrench,wrenchSwitch:true};
+    const draw={model,lang:state.lang,hint:t.hint,angle:t.angle,turn:toolTurn(model),tool:model.tool,crop:!wide.matches,tall:small.matches,tight:narrow.matches,press,showWrench:t.wrench,wrenchSwitch:true,checked:t.checked};
     // The switch "Show wrench" is drawn again: keep the focus on it.
     const wrenchFocused=$('tool-front').contains(document.activeElement)&&document.activeElement.closest('[data-part="wrench-toggle"]');
     D.renderToolSide($('tool-side'),draw);D.renderToolFront($('tool-front'),draw);

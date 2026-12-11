@@ -756,7 +756,7 @@ for (const lang of ['ja', 'en']) {
     // The legend: the colors of the wafers and the marks first, then the
     // tools, each short (the shapes in full are in the help).
     const legend = tool.slice(tool.indexOf('<div class="legend">'), tool.indexOf('</div>', tool.indexOf('<div class="legend">')));
-    assert.deepEqual([...legend.matchAll(/<span class="([a-z-]+)">/g)].map(m => m[1]), ['up', 'down', 'aligned-mark', 'shear', 'binding-mark', 'blocked-mark', 'pick', 'wrench', 'press-mark', 'press-gauge']);
+    assert.deepEqual([...legend.matchAll(/<span class="([a-z-]+)">/g)].map(m => m[1]), ['up', 'down', 'aligned-mark', 'shear', 'binding-mark', 'blocked-mark', 'tried-mark', 'pick', 'wrench', 'press-mark', 'press-gauge']);
     for (const m of legend.matchAll(/<span class="[a-z-]+">([^<]*)<\/span>/g)) assert.ok(m[1].length <= (lang === 'ja' ? 70 : 120), m[1]);
     assert.doesNotMatch(tool, /図の上の「押し当てる強さ」|above the lock|紫：テンション|Purple: tension/);
     // On the screen, one line for the rules of the model; the inference and the rest in the help.
@@ -1134,6 +1134,27 @@ test('tools: a wafer that was not pinched goes back, and the status keeps saying
   // Moving the pick again clears it.
   pressWafer(page, 2);
   assert.notEqual(text(page, 'tool-body'), '2番の板は挟まれていませんでした。ほかの板を試してください。');
+});
+
+test('tools: a wafer tried and not pinched keeps a mark on its circle until a wafer is set, the tension is off, or the tool starts over', () => {
+  const page = boot('ja', { reduce: true });
+  click(page, 'tab-tool');
+  const checked = () => Array.from(page.drawn.filter(s => !s.meter && 'wrenchSwitch' in s).at(-1).checked);
+  const tryWafer = i => { keyWafer(page, i, 'ArrowUp', 2); page.listeners.get('tool-side:keydown')({ key: 'Enter', target: waferTarget(i), preventDefault() {} }); };
+  tension(page, true);
+  assert.deepEqual(checked(), []);
+  tryWafer(1); tryWafer(3);
+  assert.deepEqual(checked(), [1, 3]);
+  // The force of the tension keeps them; taking the tension off clears them.
+  tension(page, false);
+  assert.deepEqual(checked(), []);
+  tension(page, true); tryWafer(1);
+  click(page, 'tool-reset');
+  assert.deepEqual(checked(), []);
+  // Another tool clears them too.
+  tension(page, true); tryWafer(1);
+  click(page, 'tool-kind-half-diamond');
+  assert.deepEqual(checked(), []);
 });
 
 test('the first lines of "Open with tools" say what "set" (段差に乗る) means', () => {

@@ -776,6 +776,14 @@
   // ---- Opening with tools ----
   // An arrow in a red-brown circle: the wafer that is pinched now, pointing
   // the way it lines up (down for a wafer that sticks out upward).
+  // A gray check: a wafer tried and found not pinched. A white ring keeps
+  // it apart from the circle on light and dark backgrounds.
+  function checkBadge(parent, x, y, radius, part) {
+    const badge = el(parent, 'g', { 'data-part': part, 'aria-hidden': 'true' });
+    el(badge, 'circle', { cx: n(x), cy: n(y), r: radius, fill: C.tool, stroke: '#ffffff', 'stroke-width': 1.5 });
+    el(badge, 'path', { d: 'M ' + n(x - radius * .5) + ' ' + n(y) + ' L ' + n(x - radius * .1) + ' ' + n(y + radius * .4) + ' L ' + n(x + radius * .5) + ' ' + n(y - radius * .4), fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    return badge;
+  }
   function arrowBadge(parent, x, y, radius, part, down) {
     const badge = el(parent, 'g', { 'data-part': part, 'aria-hidden': 'true' });
     const arm = radius * .55, k = down ? -1 : 1;
@@ -1006,7 +1014,9 @@
       }
       if (wafer.overset) crossBadge(group, x + 24, Y(wafer.groove === 'down' ? -c.R - 1.5 : c.R + 1.5), 10, 'overset-mark');
       const here = !ball && inserted === 1 && i === selected;
-      const note = wafer.set ? (en ? ' (set)' : '（段差に乗っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : '';
+      // Tried with the hook and found not pinched (until a wafer is set).
+      const tried = !wafer.set && !wafer.overset && !pinched && Array.isArray(state.checked) && state.checked.indexOf(i) >= 0;
+      const note = wafer.set ? (en ? ' (set)' : '（段差に乗っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : tried ? (en ? ' (tried: not pinched)' : '（試した：挟まれていない）') : '';
       // With the ball pick the circles only show the numbers and the marks.
       const target = el(svg, 'g', c.toolRakes(m.tool) ? { 'data-tool-wafer': i, 'data-number-only': 'true', 'aria-hidden': 'true', class: 'tool-wafer-number' } : {
         'data-tool-wafer': i, role: 'button', tabindex: rotated ? -1 : 0, 'aria-pressed': String(here), 'aria-disabled': String(rotated),
@@ -1019,6 +1029,7 @@
       text(target, x, NUMBER_Y + 8, String(i + 1), { 'text-anchor': 'middle', 'font-size': KEY_LABEL, 'font-weight': 700, fill: wafer.set ? '#ffffff' : marked ? C.blocked : C.text });
       if (wafer.overset) crossBadge(target, x + 15, NUMBER_Y - 15, 9, 'wafer-number-overset');
       else if (pinched) arrowBadge(target, x + 15, NUMBER_Y - 15, 9, 'wafer-number-binding', wafer.side === 'up');
+      if (tried) checkBadge(target, x - 15, NUMBER_Y - 15, 9, 'wafer-number-tried');
     });
     [c.R, -c.R].forEach(function (h, i) {
       line(svg, -110, Y(h), 1000, Y(h), { stroke: C.shear, 'stroke-width': 2, 'stroke-dasharray': '7 5', opacity: .9, 'pointer-events': 'none', 'data-part': i ? 'shear-line-lower' : 'shear-line-upper' });

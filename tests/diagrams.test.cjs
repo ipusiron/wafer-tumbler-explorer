@@ -724,3 +724,21 @@ test('the tools front view: the wrench rests on the upper and lower ends of the 
   svg = draw(core.updateTool(state, { type: 'face', facing: 'up' }));
   assert.deepEqual(all(svg, 'pick-front').map(p => [p.attrs['data-hook'], p.attrs['data-push']]), [['up', 'tip']]);
 });
+test('the tools side view: a gray check on the circle of a wafer tried and not pinched, read out with its circle', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const svg = node('svg');
+  const state = core.createToolState({ tension: true });
+  D.renderToolSide(svg, { model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true, checked: [1, 2] });
+  const marks = all(svg, 'wafer-number-tried');
+  // Without the hint both are marked; with it, wafer 3 (pinched now) shows its arrow instead.
+  assert.equal(marks.length, 2);
+  const hinted = node('svg');
+  D.renderToolSide(hinted, { model: core.sampleTool(state), lang: 'ja', angle: 0, crop: true, checked: [1, 2], hint: true });
+  assert.equal(all(hinted, 'wafer-number-tried').length, 1);
+  assert.ok(hinted.childNodes.some(c => String(c.attrs['data-tool-wafer']) === '1' && /（試した：挟まれていない）$/.test(c.attrs['aria-label'])));
+  // Without the list, no marks.
+  const plain = node('svg');
+  D.renderToolSide(plain, { model: core.sampleTool(state), lang: 'en', angle: 0, crop: true });
+  assert.equal(all(plain, 'wafer-number-tried').length, 0);
+});

@@ -66,6 +66,7 @@ input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--accent)
 .legend .press-mark::before{content:"\25B2";border:0;color:#38434f;font-size:11px;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .press-gauge::before{width:8px;height:16px;border-color:#38434f;border-radius:2px;background:linear-gradient(to bottom,#a94025 0 25%,#fff 25% 50%,#5d6b7e 50% 75%,#fff 75%);vertical-align:middle}
 .legend .wrench::before{background:#c2185b;border-color:#c2185b;height:7px;border-radius:2px;vertical-align:middle}
+.legend .tried-mark::before{content:"\2713";background:#5d6b7e;border-color:#5d6b7e;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 .legend .binding-mark::before{content:"\2191";background:#a94025;border-color:#a94025;border-radius:50%;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center;vertical-align:text-bottom}
 :root[data-theme="dark"] .legend span::before{box-shadow:0 0 0 2px #fff;margin-left:2px}
 :root[data-theme="dark"] .legend .shear::before{background:#fff}:root[data-theme="dark"] .legend .press-mark::before{background:#fff}

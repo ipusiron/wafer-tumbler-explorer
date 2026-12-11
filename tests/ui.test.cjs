@@ -274,8 +274,8 @@ test('the count: the narrowest part of the blade follows the kind of key, not th
     // The realistic count: the whole − the risky = the realistic, with the numbers now (5 steps, 5 wafers).
     assert.deepEqual([panel.dataset.risky, panel.dataset.realistic], [2882, 243]);
     assert.equal(text(page, 'narrow-count'), lang === 'ja'
-      ? '3,125（全体） − 2,882（危険） ＝ 243通り。危険でない高さ3〜5の3通りだけで組むと、3×3×3×3×3＝243です。'
-      : '3,125 (all) − 2,882 (risky) = 243. Built only from the heights that are not risky, 3 to 5 (3 ways), there are 3 × 3 × 3 × 3 × 3 = 243.');
+      ? '危険でない高さは3・4・5の3通り→3×3×3×3×3＝243通り（現実的）。危険は3,125−243＝2,882通り。'
+      : 'The heights that are not risky are 3, 4, 5 (3 ways) → 3 × 3 × 3 × 3 × 3 = 243 (realistic). Risky: 3,125 − 243 = 2,882.');
     // The formula does not break in the middle.
     assert.deepEqual(page.elements.get('narrow-value').parts.filter(p => typeof p === 'object').map(p => p.textContent), [lang === 'ja' ? '1＋1＝2' : '1 + 1 = 2']);
     click(page, 'count-keyType-split');
@@ -308,10 +308,10 @@ test('the count: the narrowest part of the blade follows the kind of key, not th
     // 4 steps: height 2 is risky.
     page.listeners.get('count-steps:change')({ target: { value: '4' } });
     assert.equal(text(page, 'narrow-count'), lang === 'ja'
-      ? '1,024（全体） − 781（危険） ＝ 243通り。危険でない高さ3〜5の3通りだけで組むと、3×3×3×3×3＝243です。'
-      : '1,024 (all) − 781 (risky) = 243. Built only from the heights that are not risky, 3 to 5 (3 ways), there are 3 × 3 × 3 × 3 × 3 = 243.');
+      ? '危険でない高さは3・4・5の3通り→3×3×3×3×3＝243通り（現実的）。危険は1,024−243＝781通り。'
+      : 'The heights that are not risky are 3, 4, 5 (3 ways) → 3 × 3 × 3 × 3 × 3 = 243 (realistic). Risky: 1,024 − 243 = 781.');
     // The formula does not break in the middle of a number.
-    assert.deepEqual(page.elements.get('narrow-count').parts.filter(p => typeof p === 'object').map(p => p.textContent).slice(0, 3), lang === 'ja' ? ['1,024（全体）', '781（危険）', '＝ 243通り'] : ['1,024 (all)', '781 (risky)', '= 243']);
+    assert.deepEqual(page.elements.get('narrow-count').parts.filter(p => typeof p === 'object').map(p => p.textContent).slice(0, 2), lang === 'ja' ? ['3×3×3×3×3＝243通り', '1,024−243＝781通り'] : ['3 × 3 × 3 × 3 × 3 = 243', '1,024 − 243 = 781']);
   }
 });
 
@@ -401,7 +401,7 @@ test('the count says its numbers are worked out, not taken from a product', () =
     // risky deep ones; the shallow heights 6 - k to 5 are a rule of the model;
     // how the width left is worked out.
     assert.doesNotMatch(panel, /頭打ち|stops at the 3 heights|6−k|6 − k|折れるおそれ|may break/);
-    assert.match(help, lang === 'ja' ? /リバーシブルの鍵では、段を増やしても増えるのは危険な深い段だけなので、現実的な数は高さ3〜5の3通りで頭打ちになります/ : /For a reversible key, more steps only add risky deep ones, so the realistic count stops at the 3 heights 3 to 5/);
+    assert.match(help, lang === 'ja' ? /リバーシブルの鍵では、段を増やしても増えるのは危険な深い段だけなので、現実的な数は高さ3〜5の3通りで頭打ち（それ以上増えないこと）になります/ : /For a reversible key, more steps only add risky deep ones, so the realistic count stops at the 3 heights 3 to 5/);
     assert.match(help, lang === 'ja' ? /残る刃の幅はh＋hです。片側ずつ刻んだ鍵は片方の縁だけを刻み、反対の縁は5\.5のまま残るので、h＋5\.5です。/ : /what is left of the blade is h \+ h\. A key cut on one edge per wafer is cut on one edge only, and the other edge stays at 5\.5, so what is left is h \+ 5\.5\./);
     assert.match(help, lang === 'ja' ? /段が少ないときに浅いほうの高さを使うのはこの模型の決まりで、実際の鍵では、段の深さの刻み方を刃の幅に合わせて決めます。/ : /Using the shallow heights when there are few steps is a rule of this model; on a real key, how deep each step is cut is set to fit the width of the blade\./);
     assert.match(help, lang === 'ja' ? /段の数がkのとき、浅いほうから高さ6−k〜5を使います/ : /With k steps, the heights used here are the shallow ones, 6 − k to 5/);

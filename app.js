@@ -924,7 +924,8 @@
     if(o.keyType==='split')return formula+U(`。いちばん細い所でも${r.narrowest}が残るので、危険な鍵はありません。`,`. Even the narrowest part keeps ${r.narrowest}, so no key is risky.`);
     const span=list=>list.length>1?U(`${list[0]}〜${list[list.length-1]}`,`${list[0]} to ${list[list.length-1]}`):String(list[0]);
     if(!r.riskyHeights.length)return formula+U(`。いちばん深い高さ${r.safeHeights[0]}でも残る幅が${2*r.safeHeights[0]}なので、危険な鍵はありません。`,`. Even the deepest height, ${r.safeHeights[0]}, leaves ${2*r.safeHeights[0]}, so no key is risky.`);
-    return formula+U(`。危険でない高さ${span(r.safeHeights)}の${r.perPlace}通りだけで組むと、${nw(`${Array(o.wafers).fill(r.perPlace).join('×')}＝${fmt(r.realistic)}`)}です。`,`. Built only from the heights that are not risky, ${span(r.safeHeights)} (${r.perPlace} ways), there are ${nw(`${Array(o.wafers).fill(r.perPlace).join(' × ')} = ${fmt(r.realistic)}`)}.`);
+    // The heights that are not risky, one by one, and the count of the risky keys as a subtraction.
+    return U(`危険でない高さは${r.safeHeights.join('・')}の${r.perPlace}通り→${nw(`${Array(o.wafers).fill(r.perPlace).join('×')}＝${fmt(r.realistic)}通り`)}（現実的）。危険は${nw(`${fmt(r.total)}−${fmt(r.realistic)}＝${fmt(r.risky)}通り`)}。`,`The heights that are not risky are ${r.safeHeights.join(', ')} (${r.perPlace} ways) → ${nw(`${Array(o.wafers).fill(r.perPlace).join(' × ')} = ${fmt(r.realistic)}`)} (realistic). Risky: ${nw(`${fmt(r.total)} − ${fmt(r.realistic)} = ${fmt(r.risky)}`)}.`);
   }
   function renderCount() {
     const count=C.countKeyDiffers(state.count);

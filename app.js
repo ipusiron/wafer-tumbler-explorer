@@ -135,7 +135,7 @@
           <div class="key-grid" role="radiogroup" aria-label="${U('試す鍵', 'Key to try')}">${Object.keys(presets).map(name=>`<button type="button" role="radio" id="key-${name}" class="key-choice" aria-checked="${state.preset===name}" tabindex="-1"><span class="key-choice-top">${svg('key-shape-'+name)}<span>${U('鍵','Key ')}${name}</span></span><small id="key-result-${name}"></small></button>`).join('')}</div>
           <div class="view-row"><label id="look-row" class="toggle-switch look-switch" for="front-look"><span class="look-name">${U('正面からの見た目','Front view shows')}</span><span class="look-side">${U('板','Wafer')}</span><input type="checkbox" role="switch" id="front-look" aria-label="${U('正面からの見た目を鍵穴にする','Show the keyway in the front view')}"><span class="switch-track" aria-hidden="true"></span><span class="look-side">${U('鍵穴','Keyway')}</span></label><div id="view-switch" class="view-switch" role="radiogroup" aria-label="${U('図の向き', 'Diagram')}">${VIEWS.map(([id,ja,en])=>`<button type="button" role="radio" id="view-${id}" data-view="${id}" aria-checked="false" tabindex="-1">${U(ja,en)}</button>`).join('')}</div></div>
           <div id="stage" class="stage" data-view="${state.view}" data-look="${state.look}">
-            ${svg('side','stage-side')}${svg('front','stage-front')}${svg('keyway','stage-keyway')}
+            ${svg('side','stage-side')}${svg('front','stage-front')}${svg('keyway','stage-keyway')}${svg('key-mini','key-mini')}
           </div>
           <p id="keyway-note" class="small keyway-note" hidden>${U('鍵穴の奥の上と下の両方に板の端が見えれば、両面のディスクタンブラー錠です。ピンタンブラー錠では、鍵穴の上に丸いピンの先だけが見えます。','If you see the ends of wafers both above and below, deep in the keyway, it is a double-sided wafer tumbler lock. In a pin tumbler lock, you see only the round tips of pins, and only above.')}</p>
           <div id="key-status" class="status status-fixed" role="status"><div class="status-head"><strong id="alignment"></strong><span id="key-custom" class="custom-key" hidden><span id="key-custom-name"></span><span id="key-custom-cuts" class="custom-key-cuts"></span></span></div><p id="reason"></p><p id="aha" class="aha"><b class="aha-label">${U('なるほど', 'Aha')}</b><span id="aha-text"></span></p></div>
@@ -1103,7 +1103,10 @@
     const badge=[state.preset==='custom'?U('作った鍵','Your key'):'',state.flipped?U('裏返し','Upside down'):''].filter(Boolean).join(U('・',' · '));
     $('key-custom').hidden=!badge;setText('key-custom-name',badge);setText('key-custom-cuts',state.preset==='custom'?state.key.join(U('・','-')):'');
     const shape=[state.key.join(),state.keyType,state.flipped].join('/');
-    if(previewKey!==shape){previewKey=shape;D.renderKey($('key-edit-shape'),state.key,U('いまの鍵の形','The shape of the key now'),false,cut());}
+    if(previewKey!==shape){previewKey=shape;D.renderKey($('key-edit-shape'),state.key,U('いまの鍵の形','The shape of the key now'),false,cut());
+      // On narrow screens the side view shows only the tip of the key: a small
+      // picture of the whole key sits in the corner of the drawing.
+      D.renderKey($('key-mini'),state.key,U('鍵の全体の形','The whole key'),false,cut());}
     const reversible=state.keyType==='reversible';
     setText('edit-edges',reversible?U('鍵山は、上と下の両方の縁に同じ高さで刻みます。',' Each cut is made on both the upper and the lower edge, at the same height.'):U('1・3・5番は鍵の下の縁、2・4番は上の縁にあります。',' Cuts 1, 3, and 5 are on the lower edge of the key, and cuts 2 and 4 on the upper edge.'));
     state.key.forEach((v,i)=>{$('cut-'+i).value=v;$('cut-'+i).disabled=!keyMovable;

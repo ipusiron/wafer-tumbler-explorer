@@ -1251,3 +1251,9 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   assert.equal(text(page, 'tool-body'), 'The ball, pressed lightly, raked the upper edges of wafer 1, but the tension is heavy, so it was too stiff to move. Set the tension to light, or press firmly as you rake.');
   assert.equal(text(page, 'tool-aha-text'), 'That heavy tension makes the pinched wafer too stiff to move is not from a source but an inference of this model.');
 });
+test('numbers of four digits or more are written with a comma, in both languages', () => {
+  for (const lang of ['ja', 'en']) {
+    const markup = boot(lang).markup().replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(markup, /(?<![\d,.#A-Za-z])\d{4,}(?=\s*(通り|possible|ways|key differs))/, lang);
+  }
+});

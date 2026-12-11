@@ -158,7 +158,7 @@
             <p class="small">${U('数字は1〜5で、数字が大きいほど鍵山が高く、板を大きく引き込みます。番号は、鍵を入れる側から順に1番〜5番です。', 'Each number is from 1 to 5. A larger number makes that cut higher, and it pulls the wafer in further. The cuts are numbered 1 to 5 from the side where the key goes in.')}<span id="edit-edges"></span>${U('数字を変えると、鍵は錠前の外に戻ります。', ' Changing a number moves the key back outside the lock.')}</p>
             <div class="edit-preview">${svg('key-edit-shape')}</div>
             <div class="edit-grid">${state.key.map((v,i)=>`<label><span>${U(`${i+1}番`,`Cut ${i+1}`)}</span><span id="edge-name-${i}" class="edge-name"></span><input id="cut-${i}" type="number" min="1" max="5" step="1" value="${v}" inputmode="numeric"></label>`).join('')}</div>
-            <p class="small">${U('この模型の鍵は、5×5×5×5×5＝3125通りあります。この錠前に合うのは、そのうち1本だけです。', 'This model has 5×5×5×5×5 = 3,125 possible keys. Only one of them fits this lock.')}</p>
+            <p class="small">${U('この模型の鍵は、5×5×5×5×5＝3,125通りあります。この錠前に合うのは、そのうち1本だけです。', 'This model has 5×5×5×5×5 = 3,125 possible keys. Only one of them fits this lock.')}</p>
           </div></details>
           <p class="small">${U('図の番号の丸を押すと、その板を正面から見た図に替わります。','Select a numbered circle in the diagram to see that wafer from the front.')}</p>
         </div>

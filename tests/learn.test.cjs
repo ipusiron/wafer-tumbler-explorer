@@ -34,7 +34,7 @@ for (const lang of ['ja', 'en']) {
     });
     assert.equal((html.match(/<section class="theory-group"/g) || []).length, 4);
     // Every drawing named on a card is one the diagrams can draw.
-    const known = ['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'count', 'blade'];
+    const known = ['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade'];
     for (const m of html.matchAll(/data-example="([a-z]+)"/g)) assert.ok(known.includes(m[1]), m[1]);
   });
 
@@ -109,9 +109,13 @@ test('Quiz: the same cards and answers in both languages', () => {
 test('Quiz: the questions that ask what will happen, and the review of pin tumbler locks', () => {
   const ja = textOf(T.quizPage('ja'));
   for (const re of [/1番の板（上の溝へ出る板）は、ピックで上と下のどちらへ動かすとそろいますか。/, /テンションを抜くと、段差に乗った板はどうなりますか。/, /4段から5段にすると、現実的な鍵違い数はどうなりますか。/,
-    /テンションをかけずに板をそろえてからピックを離すと/, /真ん中より先へ動かすと/, /偽のセットが起きないとされるのはなぜですか。/, /鍵違い数は何通りですか。/]) assert.match(ja, re);
+    /テンションをかけずに板をそろえてからピックを離すと/, /真ん中より先へ動かすと/, /フォールスセットが起きにくいとされるのはなぜですか。/, /ギザギザがあると、ピッキングのとき何が起きやすくなりますか。/, /鍵違い数は何通りですか。/]) assert.match(ja, re);
   // No pick gun, bump key, or anti-picking pin: they do not carry over to a wafer lock.
-  assert.doesNotMatch(T.learning('ja') + T.quizPage('ja') + T.learning('en') + T.quizPage('en'), /バンプ|ピックガン|アンチピッキング|bump|pick gun|anti-picking/i);
+  // Anti-picking wafers (serrated) have a card of their own.
+  assert.doesNotMatch(T.learning('ja') + T.quizPage('ja') + T.learning('en') + T.quizPage('en'), /バンプ|ピックガン|アンチピッキングピン|bump|pick gun|anti-picking pin/i);
+  // One name for a false set, as in Day133: フォールスセット (偽のセット only once, in brackets).
+  assert.equal((textOf(T.learning('ja') + T.quizPage('ja')).match(/偽のセット/g) || []).length, 1);
+  assert.match(textOf(T.learning('ja')), /「フォールスセット（偽のセット）」と呼びます。[\s\S]*ギザギザのある板（アンチピッキングディスク）では起きやすくなります。/);
 });
 
 test('Learn and Quiz: the writing rules', () => {

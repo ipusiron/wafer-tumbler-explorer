@@ -144,7 +144,7 @@ When the pinched wafer is lined up, both its ends rest on the ledges of the hous
 A wafer that is set does not go back when the pick lets go, and the pick cannot move it.
 A wafer that is not pinched follows the pick, and its spring pushes it back when you let go.
 The same happens when no tension is applied.
-A wafer is one piece, so there is no false set (getting caught partway and looking as if it were set).
+The wafers of this model are single pieces with no saw teeth, so there is no false set (getting caught partway and looking as if it were set); serrated wafers are covered on a card in Learn.
 
 Moving the pinched wafer past the middle pulls it in too far.
 Its other end goes into the groove on the opposite side, is pinched against the side of that groove, and is marked with a red-brown ×.

@@ -1309,6 +1309,83 @@
     panel(4, 'L');
     panel(168, 'two');
   }
+  // "Learn": small drawings of tips and wafer ends that the tabs do not use.
+  //  serrated: the end of an ordinary wafer and of a serrated one (small
+  //            saw teeth on its sides) in the groove of the housing; the
+  //            teeth catch on the edge of the groove.
+  //  snowman:  a double ball (snowman) tip: two balls in a row, touching the
+  //            edges of two windows at once.
+  //  snake:    a snake rake: a tip shaped in large and small waves.
+  function renderPickFigure(svg, name, lang) {
+    const en = lang === 'en';
+    if (name === 'serrated') {
+      reset(svg, 500, 300,
+        en ? 'The end of an ordinary wafer and of a serrated wafer' : 'ふつうの板の端と、ギザギザのある板の端',
+        en ? 'Left, an ordinary wafer with smooth sides in the groove. Right, a serrated wafer: small saw teeth on its sides catch on the edge of the groove.' : '左は、側面がなめらかなふつうの板の端が溝に入った図。右は、側面に細かいギザギザのある板の端で、ギザギザが溝の縁に引っかかる。');
+      [[20, false], [262, true]].forEach(function (p) {
+        const x0 = p[0], serrated = p[1], cx = x0 + 109, half = 30, gap = 8, top = 92, ledge = 150, bottom = 262;
+        text(svg, x0, 36, serrated ? (en ? 'Serrated wafer' : 'ギザギザのある板') : (en ? 'Ordinary wafer' : 'ふつうの板'), { 'font-size': 21, 'font-weight': 700 });
+        // The housing with its groove, and the plug below the ledge.
+        el(svg, 'rect', { x: x0, y: 60, width: 218, height: ledge - 60, fill: C.housing, stroke: C.stroke, 'stroke-width': 1.5 });
+        el(svg, 'rect', { x: cx - half - gap, y: 72, width: 2 * (half + gap), height: ledge - 72, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1.5, 'data-part': 'figure-groove' });
+        el(svg, 'rect', { x: x0, y: ledge, width: 218, height: bottom - ledge, fill: C.plug, stroke: C.stroke, 'stroke-width': 1.5 });
+        // The end of the wafer: smooth sides, or saw teeth on both sides.
+        let d = 'M ' + (cx - half) + ' ' + bottom + ' L ' + (cx - half) + ' ' + top + ' L ' + (cx + half) + ' ' + top;
+        if (serrated) {
+          let right = ' L ' + (cx + half) + ' ' + (top + 8), left = '';
+          for (let y = top + 8; y + 12 <= bottom - 10; y += 12) {
+            right += ' L ' + (cx + half + 7) + ' ' + (y + 6) + ' L ' + (cx + half) + ' ' + (y + 12);
+          }
+          d = 'M ' + (cx - half) + ' ' + bottom + ' L ' + (cx - half) + ' ' + (bottom - 10);
+          for (let y = bottom - 10; y - 12 >= top + 8; y -= 12) {
+            left += ' L ' + (cx - half - 7) + ' ' + (y - 6) + ' L ' + (cx - half) + ' ' + (y - 12);
+          }
+          d += left + ' L ' + (cx - half) + ' ' + top + ' L ' + (cx + half) + ' ' + top + right;
+        }
+        d += ' L ' + (cx + half) + ' ' + bottom + ' Z';
+        el(svg, 'path', { d: d, fill: C.up, stroke: C.upEdge, 'stroke-width': 2, 'stroke-linejoin': 'miter', 'data-part': serrated ? 'wafer-serrated' : 'wafer-smooth' });
+        if (serrated) {
+          // Where a tooth catches on the edge of the groove.
+          el(svg, 'circle', { cx: cx + half + gap, cy: ledge, r: 9, fill: 'none', stroke: C.blocked, 'stroke-width': 3, 'data-part': 'tooth-catch' });
+          text(svg, x0 + 218, 290, en ? 'A tooth catches' : '歯が縁に引っかかる', { 'font-size': 20, fill: C.blocked, 'text-anchor': 'end', 'font-weight': 700 });
+        } else text(svg, x0, 290, en ? 'Slides past the edge' : '縁をすっと越える', { 'font-size': 20, fill: C.muted });
+      });
+      return;
+    }
+    if (name === 'snowman') {
+      reset(svg, 500, 230,
+        en ? 'The tip of a double ball (snowman) pick' : 'ダブルボール（スノーマン）の先',
+        en ? 'Two balls in a row at the tip of the pick. Each ball touches the lower edge of the window of one wafer, so two wafers are touched at once.' : 'ピックの先にボールが2つ連なっている。ボールがそれぞれ1枚の板の窓の下の縁に当たり、2枚に一度に当たる。');
+      text(svg, 16, 34, en ? 'Double ball (snowman)' : 'ダブルボール（スノーマン）', { 'font-size': 21, 'font-weight': 700 });
+      // Two wafers, their windows above the balls.
+      [330, 412].forEach(function (x, i) {
+        el(svg, 'rect', { x: x - 14, y: 60, width: 28, height: 150, fill: i ? C.down : C.up, stroke: i ? C.downEdge : C.upEdge, 'stroke-width': 1.5, 'data-part': 'figure-wafer' });
+        el(svg, 'rect', { x: x - 8, y: 76, width: 16, height: 66, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1 });
+      });
+      el(svg, 'path', { d: 'M 20 158 L 300 158', stroke: C.tool, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' });
+      [330, 412].forEach(function (x) { el(svg, 'circle', { cx: x, cy: 158, r: 26, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 2, 'data-part': 'snowman-ball' }); });
+      el(svg, 'path', { d: 'M 356 158 L 386 158', stroke: C.tool, 'stroke-width': 12, fill: 'none' });
+      text(svg, 16, 218, en ? 'Touches two wafers at once' : '2枚の板に一度に当たる', { 'font-size': 20, fill: C.muted });
+      return;
+    }
+    // snake
+    reset(svg, 500, 230,
+      en ? 'The tip of a snake rake' : 'レークピック（スネークピック）の先',
+      en ? 'The tip of the pick is shaped in large and small waves, like a snake seen from above.' : 'ピックの先が大小の波形になっていて、上から見ると蛇のように見える。');
+    text(svg, 16, 34, en ? 'Snake rake' : 'レークピック（スネークピック）', { 'font-size': 21, 'font-weight': 700 });
+    // The wafers behind it, at their spacing (the pitch), pale.
+    [240, 300, 360, 420].forEach(function (x, i) {
+      el(svg, 'rect', { x: x - 10, y: 52, width: 20, height: 140, fill: i % 2 ? C.down : C.up, 'fill-opacity': .35, stroke: i % 2 ? C.downEdge : C.upEdge, 'stroke-width': 1, 'data-part': 'figure-wafer' });
+      el(svg, 'rect', { x: x - 6, y: 84, width: 12, height: 72, fill: C.chamber, stroke: C.stroke, 'stroke-width': 1 });
+    });
+    let wave = 'M 20 120 L 210 120';
+    [[18, 40], [34, 44], [22, 40], [34, 44], [14, 36]].forEach(function (w, i) {
+      const x = 210 + [0, 40, 84, 124, 168][i], dir = i % 2 ? 1 : -1;
+      wave += ' Q ' + (x + w[1] / 2) + ' ' + (120 + dir * w[0] * 2) + ' ' + (x + w[1]) + ' 120';
+    });
+    el(svg, 'path', { d: wave, fill: 'none', stroke: C.tool, 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-part': 'snake-tip' });
+    text(svg, 16, 214, en ? 'Large and small waves at the tip' : '先が大小の波形', { 'font-size': 20, fill: C.muted });
+  }
   // A drawing on a card of "Learn": the drawings of the other tabs, made
   // static (no control in them, one name for the whole picture), and the
   // two drawings made for this tab.
@@ -1347,11 +1424,12 @@
     else if (name === 'hook') side(tool([into(null)]));
     else if (name === 'rake') side(tool([{ type: 'ball', at: 128, press: null }, { type: 'ball', at: 128, press: 'down', force: 'light' }, { type: 'ball', at: 64 }], { tool: 'ball' }));
     else if (name === 'wrenches') renderWrenches(svg, lang);
+    else if (name === 'serrated' || name === 'snowman' || name === 'snake') renderPickFigure(svg, name, lang);
     else if (name === 'count') renderCount(svg, { count: c.countKeyDiffers({ faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 }), lang: lang, columns: 3 });
     else if (name === 'blade') renderBlade(svg, { result: c.narrowestBlade({ keyType: 'reversible', steps: 5 }), lang: lang });
     else throw new RangeError('Unknown drawing for a card: ' + name);
     staticFigure(svg, label);
   }
 
-  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
+  root.WaferDiagrams = Object.freeze({ renderSide: renderSide, renderFront: renderFront, renderKey: renderKey, renderKeyway: renderKeyway, renderCount: renderCount, renderBlade: renderBlade, renderToolSide: renderToolSide, renderToolFront: renderToolFront, renderPressMeter: renderPressMeter, renderLearning: renderLearning, LEARNING_FIGURES: Object.freeze(['parts', 'sides', 'open', 'wrong', 'keyway', 'pinched', 'offsets', 'set', 'overset', 'hook', 'rake', 'wrenches', 'serrated', 'snowman', 'snake', 'count', 'blade']), PICK_SHAPES: PICK_SHAPES, HOOK: HOOK });
 }(typeof globalThis === 'object' ? globalThis : this));

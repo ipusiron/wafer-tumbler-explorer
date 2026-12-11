@@ -157,14 +157,14 @@ Moved the way the tip points, the tip pushes the edge of the window; moved the o
 Either way, the wafer moves the same.
 Turning the pick over makes it stop pushing; wafers that are set or pulled in too far remain as they are.
 
-Open "Order of pinching (direction and layout)" to choose the turning direction (clockwise or counterclockwise, seen from the keyway) and the layout (A or B).
+Open "Order of pinching (direction and variation)" to choose the turning direction (clockwise or counterclockwise, seen from the keyway) and the variation of the lock (Example 1 or 2).
 The slots of the five wafers are each a little off, and with tension, the wafer not yet set whose slot is off furthest in the turning direction gets pinched first.
-Changing the direction or the layout sends every wafer that was set back.
+Changing the direction or the example of variation sends every wafer that was set back.
 
-| Layout | Clockwise (at first) | Counterclockwise |
+| Variation | Clockwise (at first) | Counterclockwise |
 |---|---|---|
-| Layout A (at first) | Wafers 3 → 1 → 4 → 2 → 5 | Wafers 5 → 2 → 4 → 1 → 3 |
-| Layout B | Wafers 4 → 2 → 3 → 5 → 1 | Wafers 1 → 5 → 3 → 2 → 4 |
+| Example 1 (at first) | Wafers 3 → 1 → 4 → 2 → 5 | Wafers 5 → 2 → 4 → 1 → 3 |
+| Example 2 | Wafers 4 → 2 → 3 → 5 → 1 | Wafers 1 → 5 → 3 → 2 → 4 |
 
 This order comes from teaching values (the slot offsets), not from measuring a real lock.
 The values of the order are a rule of this teaching model, simplified so that turning the other way reverses the order exactly (in a real lock it may not).
@@ -177,7 +177,7 @@ With the hint off, the status text does not say which wafer is pinched.
 While the plug moves, the button becomes "Stop."
 When "Turn back" brings the plug back where it started, the tension comes off too, and all five wafers go back into their grooves.
 "Start over" takes the pick out of the lock and takes the tension off.
-It also sets the pick tip (down), the turning direction (clockwise), and the layout (A) back to how they were at first.
+It also sets the pick tip (down), the turning direction (clockwise), and the variation (Example 1) back to how they were at first.
 
 On a wide screen, the side view and the front view are shown side by side.
 On a narrow screen, choose between them with "Side | Front" above the diagram.
@@ -314,7 +314,7 @@ Spring forces and friction are not calculated.
 | Item | Value |
 |---|---|
 | How far the end of a wafer can move sideways in its groove | `1.2` (measured at the rim of the plug) |
-| Slot offsets (1 to 5, clockwise is positive) | Layout A: `[0.5, -0.5, 1.0, 0, -1.0]`; Layout B: `[-1.0, 0.5, 0, 1.0, -0.5]` |
+| Slot offsets (1 to 5, clockwise is positive) | Example 1: `[0.5, -0.5, 1.0, 0, -1.0]`; Example 2: `[-1.0, 0.5, 0, 1.0, -0.5]` |
 | How much more the plug turns after all five are set | `0.5` |
 | How far the pick can move a wafer (how far it sticks out) | `-3` to `2` |
 
@@ -349,7 +349,7 @@ Interaction and calculation happen in the browser; the tool uses no input-sendin
 Opening the page loads static files from the hosting origin, and external links open only when you follow them.
 
 - Saved settings: only the language and the theme, in localStorage.
-- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, which sections are open, the tension, hint, pick tip, turning direction, layout, and the wafers set in "Open with tools," the wafer changed in "Compare keys," and the choices in "Count key differs." Reloading starts over.
+- Not saved: the chosen key, a key you made, the kind of key and which way up, what the front view shows, the key position, the plug angle, the speed, which sections are open, the tension, hint, pick tip, turning direction, variation, and the wafers set in "Open with tools," the wafer changed in "Compare keys," and the choices in "Count key differs." Reloading starts over.
 - Display: control values are validated, and changing text uses textContent. HTML strings are built from a fixed page structure and validated values.
 - Delivery: a meta CSP limits scripts and styles to the same origin and blocks connections. Referrer-Policy is no-referrer.
 - External links: links that open in a new tab use noopener and noreferrer.

@@ -804,7 +804,7 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   for (const [i, key] of [[0, 'ArrowDown'], [3, 'ArrowUp'], [1, 'ArrowUp'], [4, 'ArrowDown']]) { keyWafer(page, i, key, 4); keyWafer(page, i, 'Enter'); }
   assert.deepEqual([panel.dataset.setCount, panel.dataset.order], [5, '3 1 4 2 5']);
   assert.deepEqual(toolText(page), ['段差に乗った板：5/5枚', '5枚とも、板の端が溝の横の段差（外筒の内面）に乗りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。',
-    '段差に乗った順は、3番→1番→4番→2番→5番でした。この順は、配置と回す方向で決まります。']);
+    '段差に乗った順は、3番→1番→4番→2番→5番でした。この順は、錠前のばらつきと回す方向で決まります。']);
   assert.equal(turn.dataset.locked, false);
   // Turn and turn back.
   click(page, 'tool-turn');
@@ -1088,6 +1088,16 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.deepEqual([panel.dataset.tool, page.elements.get('tool-facing-row').hidden, page.elements.get('tool-meter').hidden], ['half-diamond', false, true]);
   // Still ten controls at most: the tool switch is one radio group.
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
+});
+
+test('tools: the order of pinching is chosen by the turning direction and the variation of the lock (examples 1 and 2)', () => {
+  for (const lang of ['ja', 'en']) {
+    const tool = toolPanel(boot(lang).markup());
+    assert.match(tool, lang === 'ja' ? /<summary>挟まれる順（回す方向と錠前のばらつき）<\/summary>/ : /<summary>Order of pinching \(direction and variation\)<\/summary>/);
+    assert.match(tool, lang === 'ja' ? /<span>錠前のばらつき<\/span><select id="tool-layout"><option value="a">例1<\/option><option value="b">例2<\/option>/ : /<span>Variation<\/span><select id="tool-layout"><option value="a">Example 1<\/option><option value="b">Example 2<\/option>/);
+    assert.match(tool, lang === 'ja' ? /回す向きのすき間がいちばん小さい板が先に挟まれます。例を変えると、ばらつき方の違う別の錠前になり、挟まれる順も変わります。/ : /the wafer with the least room in the turning direction is pinched first\. Another example is another lock with different variation/);
+    assert.doesNotMatch(tool, /配置|[Ll]ayout [AB]|いちばんずれている/);
+  }
 });
 
 test('tools, half diamond: one wafer at a time as the hook, and raking on the side of its peak', () => {

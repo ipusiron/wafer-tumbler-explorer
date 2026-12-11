@@ -57,7 +57,7 @@
     // "Compare keys": the kind of key, and the lock with one wafer changed
     // (flip: the other way up; window: another step). Only one of the two
     // at a time. None of this is saved.
-    change: { keyType: 'reversible', index: 2, flip: false, window: null }, changeNote: null,
+    change: { keyType: 'reversible', index: 2, flip: false, window: null }, changeNote: null, kindNote: false,
     // "Quiz": for each question, the wrong choices so far, whether it is
     // solved, and whether the first choice was right. quizBack is the
     // question or the card that a card was opened from. None of this is saved.
@@ -865,21 +865,23 @@
     for(const id of ['steps','wafers'])on('count-'+id,'change',e=>{const value=Number(e.target.value);if(Number.isInteger(value))state.count[id]=value;render();});
   }
   function bindCompare() {
-    radioKeys(COUNT_GROUPS[2][3].map(([value])=>'change-kind-'+value),id=>{state.change.keyType=id.slice(12);render();});
+    // Another kind of key keeps the wafer upside down, so that the two kinds
+    // can be compared on the same lock; the status says it is still so.
+    radioKeys(COUNT_GROUPS[2][3].map(([value])=>'change-kind-'+value),id=>{const kind=id.slice(12);if(kind!==state.change.keyType)state.kindNote=state.change.flip;state.change.keyType=kind;render();});
     radioKeys([0,1,2,3,4].map(i=>'change-number-'+i),id=>{
       const i=Number(id.slice(-1));
       if(i===state.change.index)return;
       // Only one wafer differs at a time: the earlier change goes back, and the status says so.
-      state.changeNote=changed()?state.change.index:null;
+      state.changeNote=changed()?state.change.index:null;state.kindNote=false;
       Object.assign(state.change,{index:i,flip:false,window:null});render();
     });
-    on('change-flip','click',()=>{state.change.flip=!state.change.flip;state.change.window=null;state.changeNote=null;render();});
+    on('change-flip','click',()=>{state.change.flip=!state.change.flip;state.change.window=null;state.changeNote=null;state.kindNote=false;render();});
     const step=delta=>{
       const i=state.change.index,value=clamp((state.change.window===null?C.CORRECT[i]:state.change.window)+delta,1,5);
-      state.change.flip=false;state.change.window=value===C.CORRECT[i]?null:value;state.changeNote=null;render();
+      state.change.flip=false;state.change.window=value===C.CORRECT[i]?null:value;state.changeNote=null;state.kindNote=false;render();
     };
     on('change-lower','click',()=>step(-1));on('change-higher','click',()=>step(1));
-    on('change-original','click',()=>{state.change.flip=false;state.change.window=null;state.changeNote=null;render();});
+    on('change-original','click',()=>{state.change.flip=false;state.change.window=null;state.changeNote=null;state.kindNote=false;render();});
     on('compare-legend','toggle',e=>{state.open.compareLegend=e.target.open;});
   }
   const sideName=side=>side==='up'?U('上','up'):U('下','down');
@@ -925,11 +927,13 @@
     }
     // Upside down: the wafer now rests on the other edge of the key.
     const edge=base==='up'?U('下','lower'):U('上','upper'),other=base==='up'?U('上','upper'):U('下','lower');
+    // After another kind of key was chosen: the wafer is still upside down.
+    const first=state.kindNote?U(`鍵の種類を替えました。${n}番の板は逆さのままです。`,`The kind of key is changed; wafer ${n} is still upside down. `):U(`${n}番の板を逆さに入れました。`,`Wafer ${n} is now in upside down. `);
     if(state.change.keyType==='split')return {tone:'warn',title,
-      body:U(`${n}番の板を逆さに入れました。片側ずつ刻んだ鍵は、${n}番の鍵山を${edge}の縁にだけ刻んであるので、逆さの板には刻んでいない縁が当たります。もとの鍵では開きません。`,`Wafer ${n} is now in upside down. The key cut on one edge per wafer has cut ${n} only on its ${edge} edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.`),
+      body:first+U(`片側ずつ刻んだ鍵は、${n}番の鍵山を${edge}の縁にだけ刻んであるので、逆さの板には刻んでいない縁が当たります。もとの鍵では開きません。`,`The key cut on one edge per wafer has cut ${n} only on its ${edge} edge, so the upside-down wafer rests on an uncut edge. The original key does not open it.`),
       aha:U(`この錠前には、${n}番の鍵山を${other}の縁に刻んだ別の鍵が要ります。段が同じでも、出る側が違えば鍵違いになります。`,`This lock needs another key, with cut ${n} on the ${other} edge. Even with the same step, a different side makes a key differ.`)};
     return {tone:'',title,
-      body:U(`${n}番の板を逆さに入れました。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。`,`Wafer ${n} is now in upside down. A reversible key has the same cuts on both edges, so it meets the upside-down wafer at the same height. The original key opens it.`),
+      body:first+U(`リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。`,`A reversible key has the same cuts on both edges, so it meets the upside-down wafer at the same height. The original key opens it.`),
       aha:U('この模型のリバーシブルの鍵では、板を逆さに入れても、鍵違いは増えません。','With the reversible key of this model, putting a wafer in upside down does not add a key differ.')};
   }
   // The realistic count, as "whole − risky = realistic" with the numbers of

@@ -347,10 +347,14 @@ test('compare keys: upside down needs another key only for the key cut on one ed
   assert.equal(text(page, 'change-value-after'), '上・高さ5');
   assert.equal(text(page, 'change-body'), '2番の板を逆さに入れました。片側ずつ刻んだ鍵は、2番の鍵山を上の縁にだけ刻んであるので、逆さの板には刻んでいない縁が当たります。もとの鍵では開きません。');
   assert.equal(text(page, 'change-aha-text'), 'この錠前には、2番の鍵山を下の縁に刻んだ別の鍵が要ります。段が同じでも、出る側が違えば鍵違いになります。');
-  // The same lock, a reversible key: it opens.
+  // The same lock, a reversible key: it opens. The wafer stays upside down
+  // (so the two kinds compare on one lock), and the status says so first.
   click(page, 'change-kind-reversible');
   assert.deepEqual([panel.dataset.flip, panel.dataset.aligned], [true, 5]);
-  assert.equal(text(page, 'change-body'), '2番の板を逆さに入れました。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。');
+  assert.equal(text(page, 'change-body'), '鍵の種類を替えました。2番の板は逆さのままです。リバーシブルの鍵は、上と下の縁に同じ鍵山があるので、逆さの板にも同じ高さで当たります。もとの鍵で開きます。');
+  // Pressing the same kind again changes nothing.
+  click(page, 'change-kind-reversible');
+  assert.match(text(page, 'change-body'), /^鍵の種類を替えました。/);
   assert.equal(text(page, 'change-aha-text'), 'この模型のリバーシブルの鍵では、板を逆さに入れても、鍵違いは増えません。');
   // Pressed again, the wafer goes back the right way up.
   click(page, 'change-flip');

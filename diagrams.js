@@ -983,7 +983,9 @@
     part('rect', 'tool-handle', { x: n(handleX), y: n(shaftY - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2, 'data-in-view': cropped && handleX > -445 ? 'true' : 'false' });
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
     const pressed = ball && ball.press ? (ball.press === 'up' ? -1 : 1) : 0;
-    part('polygon', 'ball-press', { points: pressed ? [[-48, shaftY + 7 * -pressed], [-32, shaftY + 7 * -pressed], [-40, shaftY + 9 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });
+    // Large enough to be seen beside the pick while it rakes, even on a
+    // narrow screen where the meter is in the band under the drawing.
+    part('polygon', 'ball-press', { points: pressed ? [[-56, shaftY + 10 * -pressed], [-28, shaftY + 10 * -pressed], [-42, shaftY + 14 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });
     // Pressed firmly, the small arrow turns red-brown.
     if (pressed && m.force === 'firm') tool.querySelector('[data-part="ball-press"]').setAttribute('fill', C.blocked);
     // One band around the shaft and the hook takes a touch, tall enough for a

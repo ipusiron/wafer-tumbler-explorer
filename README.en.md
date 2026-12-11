@@ -91,7 +91,7 @@ For local use, open [index.html](index.html) in a browser and select EN.
 
 ### Insert the matching key and turn it
 
-1. Open the Open with a key tab. Key B is selected at first.
+1. Open the Open with a key tab. No key is selected at first, and the key cannot go in yet. Choose key B.
 2. Drag the key in the diagram to the right, or press "Insert key."
 3. The key stops when it is all the way in, and the status text reads "Wafers lined up: 5/5."
 4. Press "Turn the plug." The plug, key, wafers, and springs turn to 90°, and "Unlocked" appears.
@@ -113,6 +113,8 @@ Key A has a low cut at position 3, and key C a high one.
 All the way in, key A cannot pull wafer 3 in far enough and leaves it in the upper groove; key C pulls it in too far and pushes it into the lower groove.
 Either way, the plug cannot turn, even with the other four wafers lined up.
 A wafer stopping the plug is marked with a red-brown ×.
+With keys A and C, the cut that differs from the matching key is marked "Low" or "High" under it.
+On narrow screens, a small drawing of the whole key appears in the lower left of the diagram.
 The second line of each key button reads "Not tried yet" until you try that key.
 All the way in, it changes to a result such as "Fits," "Low at 3," or "High at 3."
 For a key cut on one edge per wafer inserted upside down, it reads "Not upside down."

@@ -196,10 +196,10 @@
           <p id="tool-how" class="small">${toolHow('hook')}</p>
           <details id="tool-order"${state.open.toolOrder?' open':''}><summary>${U('挟まれる順（回す方向と配置）','Order of pinching (direction and layout)')}</summary><div class="fold">
             <div class="tool-settings"><label for="tool-direction"><span>${U('回す方向（鍵穴の側から見て）','Turning direction (seen from the keyway)')}</span><select id="tool-direction"><option value="cw">${U('時計回り','Clockwise')}</option><option value="ccw">${U('反時計回り','Counterclockwise')}</option></select></label><label for="tool-layout"><span>${U('配置','Layout')}</span><select id="tool-layout"><option value="a">${U('配置A','Layout A')}</option><option value="b">${U('配置B','Layout B')}</option></select></label></div>
-            <p class="small">${U('5枚の板の通り道は、それぞれわずかにずれています。テンションをかけると、回す方向へいちばんずれている板の端が、先に溝の側面に当たって挟まれます。回す方向や配置を変えると、挟まれる順が変わります。変えたときは、残っていた板がすべて元に戻ります。','The slots of the five wafers are each a little off. With tension, the end of the wafer that is off furthest in the turning direction touches the side of its groove first and gets pinched. A different turning direction or layout changes the order. When you change either one, every wafer that stayed goes back.')}</p>
+            <p class="small">${U('5枚の板の通り道は、それぞれわずかにずれています。テンションをかけると、回す方向へいちばんずれている板の端が、先に溝の側面に当たって挟まれます。回す方向や配置を変えると、挟まれる順が変わります。変えたときは、段差に乗っていた板がすべて元に戻ります。','The slots of the five wafers are each a little off. With tension, the end of the wafer that is off furthest in the turning direction touches the side of its groove first and gets pinched. A different turning direction or layout changes the order. When you change either one, every wafer that was set goes back.')}</p>
           </div></details>
           <details id="tool-legend"${state.open.toolLegend?' open':''}><summary>${U('凡例（色と印）', 'Legend (colors and marks)')}</summary><div class="fold">
-            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="pick">${U('灰色の棒：ピック（フックは先が曲がった形、ハーフダイヤモンドは片側だけの三角の山、ボールは丸、ダイヤモンドは上下対称のひし形）','Gray rod: pick (the hook has a bent tip; the half diamond, a triangle on one side; the ball pick, a round tip; the diamond, a rhombus the same above and below)')}</span><span class="wrench">${U('マゼンタの太い線（白い縁取り）：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。柄は横へ出る。正面の図では右へ伸び、板に重なる所は描かず、脚は点線の輪郭だけ。横から見た図では柄は手前へ出るので、分かれ目の丸で示す）','Thick magenta line (with a white edge): tension wrench (two short legs on the upper and lower ends of the keyway; the handle goes sideways: in the front view to the right, not drawn over the wafer, with only a dotted outline of a leg over it; in the side view it comes toward you, shown by the round mark at the joint)')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（上か下。強く押し当てると赤茶）','Small triangle on the shaft: which way the ball presses (up or down; red-brown when pressed firmly)')}</span><span class="press-gauge">${U('ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）','“Pressed,” the upright meter by the pick: how hard the ball is pressed (it grows from the middle the way it is pressed; light from the gray line; past the red-brown line, firm, in red-brown)')}</span><span class="aligned-mark">${U('緑：残った板（正面の図では、外筒の内面に乗った端）','Green: wafer that stays (in the front view, its ends resting on the housing)')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span></div>
+            <div class="legend"><span class="up">${U('青：上の溝に出る板（1・3・5番）','Blue: wafer in the upper groove (1, 3, 5)')}</span><span class="down">${U('橙：下の溝に出る板（2・4番）','Orange: wafer in the lower groove (2, 4)')}</span><span class="pick">${U('灰色の棒：ピック（フックは先が曲がった形、ハーフダイヤモンドは片側だけの三角の山、ボールは丸、ダイヤモンドは上下対称のひし形）','Gray rod: pick (the hook has a bent tip; the half diamond, a triangle on one side; the ball pick, a round tip; the diamond, a rhombus the same above and below)')}</span><span class="wrench">${U('マゼンタの太い線（白い縁取り）：テンションレンチ（2本の短い脚を、鍵穴の上の端と下の端にかける。柄は横へ出る。正面の図では右へ伸び、板に重なる所は描かず、脚は点線の輪郭だけ。横から見た図では柄は手前へ出るので、分かれ目の丸で示す）','Thick magenta line (with a white edge): tension wrench (two short legs on the upper and lower ends of the keyway; the handle goes sideways: in the front view to the right, not drawn over the wafer, with only a dotted outline of a leg over it; in the side view it comes toward you, shown by the round mark at the joint)')}</span><span class="shear">${U('紫の点線：シアライン','Purple dashes: shear lines')}</span><span class="press-mark">${U('ピックの軸の小さな三角：ボールが押している向き（上か下。強く押し当てると赤茶）','Small triangle on the shaft: which way the ball presses (up or down; red-brown when pressed firmly)')}</span><span class="press-gauge">${U('ピックのそばの縦のメーター「押し当てる量」：ボールを押し当てている量（真ん中から押し当てた向きへ伸びる。灰色の線から弱、赤茶の線を越えると強で、赤茶になる）','“Pressed,” the upright meter by the pick: how hard the ball is pressed (it grows from the middle the way it is pressed; light from the gray line; past the red-brown line, firm, in red-brown)')}</span><span class="aligned-mark">${U('緑：段差に乗った板（正面の図では、溝の横の段差＝外筒の内面に乗った端）','Green: wafer that is set (in the front view, its ends resting on the ledge of the housing)')}</span><span class="binding-mark">${U('赤茶の矢印：いま挟まれている板（ヒントのとき）','Red-brown arrow: wafer pinched now (with the hint)')}</span><span class="blocked-mark">${U('赤茶の×：引き込みすぎた板','Red-brown ×: wafer pulled in too far')}</span></div>
             <p class="small">${U('正面からの図では、テンションをかけたときだけ、板の通り道のずれ（挟まれる順を決める、加工のわずかなばらつき）と内筒の回りを大げさに描きます。テンションがなければ、板はまっすぐです。右下の「拡大」は、板の端と溝の所を大きくした図です。','With tension, the front view draws the slot offset of the wafer (a slight difference in making that sets the order of pinching) and the turn of the plug much larger than they are. Without tension, each wafer is drawn straight. The “Zoom” box at the lower right shows the end of the wafer and its groove enlarged.')}</p>
           </div></details>
           <p id="tool-note" class="small tool-warning">${U('挟まれる順やボールピックの動きは、この模型の教材上の決まりです。詳しくはヘルプ（?）を見てください。','The order of pinching and how the ball pick works are teaching rules of this model. See the help (?) for more.')}</p>
@@ -1106,7 +1106,7 @@
   // Title, body, and an optional "aha" note for "Open with tools".
   function toolStatus(model) {
     const t=state.tool,hint=t.hint,c=model.contact;
-    const title=U(`残った板：${model.setCount}/5枚`,`Wafers staying: ${model.setCount}/5`);
+    const title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
     const num=i=>U(`${i+1}番`,`wafer ${i+1}`),Num=i=>U(`${i+1}番`,`Wafer ${i+1}`);
     const way=i=>C.SIDES[i]==='up'?U('下へ','down'):U('上へ','up');
     const groove=g=>g==='up'?U('上の溝','the upper groove'):U('下の溝','the lower groove');
@@ -1127,14 +1127,14 @@
         body:U('元の位置に戻りました。テンションも抜いたので、板は5枚ともばねに押されて元の溝に戻りました。','The plug is back where it started. The tension is off too, so springs have pushed all five wafers back into their grooves.'),
         aha:U('回す方向や配置を変えると、挟まれる順が変わります。下の「挟まれる順」の欄で試せます。','A different turning direction or layout changes the order of pinching. Try it under “Order of pinching” below.')};
       if(t.note==='released')return {tone:'',title,
-        body:U('テンションを抜いたので、残っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。','The tension is off, so springs have pushed every wafer that stayed back into its groove. Apply tension again and start over.'),aha:none};
+        body:U('テンションを抜いたので、段差に乗っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。','The tension is off, so springs have pushed every wafer that was set back into its groove. Apply tension again and start over.'),aha:none};
       if(C.toolRakes(model.tool))return ballLoose(model,none);
       if(t.note==='dropped')return {tone:'',title,
         body:U('ピックを離すと、板はばねに押されて元の溝に戻りました。上のスイッチでテンションをかけてから、もう一度動かしてください。','When the pick let go, the spring pushed the wafer back into its groove. Apply tension with the switch above, then move it again.'),aha:none};
       if(held&&w.out!==C.REST)return {tone:'',title,
         body:U(`${num(chosen)}の板を${by}押しています。テンションをかけていないので、ピックを離すと板は元に戻ります。上のスイッチでテンションをかけてください。`,`You are pushing ${num(chosen)} ${by}. No tension is applied, so the wafer goes back when the pick lets go. Apply tension with the switch above.`),aha:none};
       if(under)return {tone:'',title,
-        body:U(`ピックの先が${num(chosen)}の板の窓に入りました。板を残すには、テンションが要ります。上のスイッチでテンションをかけてください。`,`The tip of the pick is in the window of ${num(chosen)}. A wafer stays only with tension. Apply tension with the switch above.`),aha:none};
+        body:U(`ピックの先が${num(chosen)}の板の窓に入りました。板を段差に乗せるには、テンションが要ります。上のスイッチでテンションをかけてください。`,`The tip of the pick is in the window of ${num(chosen)}. A wafer can be set only with tension. Apply tension with the switch above.`),aha:none};
       return {tone:'',title,
         body:U('まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと番号の丸を押してピックを入れ、板を動かします。','First, apply tension (a force that turns the plug) with the switch above. A magenta tension wrench rests on both ends of the keyway. Then select a numbered circle to put the pick in, and move the wafer.'),
         aha:none||U('1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。','Wafers 1, 3, and 5 stick out into the upper groove, so they line up when moved down; 2 and 4 stick out into the lower groove, so they line up when moved up.')};
@@ -1144,24 +1144,24 @@
     if(model.oversetIndex!==null){
       const o=model.oversetIndex,ow=model.wafers[o];
       if(held&&chosen===o&&c.edge==='back'&&c.out>ow.out-1e-9)return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
-        body:U(`${num(o)}の板を${by}押し戻しています。板の両端がシアラインにそろう位置まで戻すと、板が残ります。`,`You are pushing ${num(o)} back ${by}. Bring it back until both ends are on the shear lines, and it stays.`),aha:''};
+        body:U(`${num(o)}の板を${by}押し戻しています。板の両端がシアラインにそろう位置まで戻すと、板が段差に乗ります。`,`You are pushing ${num(o)} back ${by}. Bring it back until both ends are on the shear lines, and it is set.`),aha:''};
       return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
         body:U(`${num(o)}の板を引き込みすぎて、反対の端が${groove(ow.groove)}へ出ました。今度は${groove(ow.groove)}の側面に挟まれて止まっています。ピックで反対の方向へ押し戻すか、テンションを抜くと戻ります。`,`${Num(o)} is pulled in too far, and its other end is out in ${groove(ow.groove)}. Now it is pinched against the side of that groove. Push it back the other way with the pick, or take the tension off, and it goes back.`)+
           (hint?U(`いまの向きでは、${named(part(o,false))}で押し戻します。`,` As the pick points now, ${named(part(o,false))} pushes it back.`):''),
         aha:U('鍵山が高すぎる鍵と同じ止まり方です。','A key with a cut that is too high gets stopped the same way.')};
     }
     if(model.canTurn)return {tone:'',title,
-      body:U('5枚とも、板の端が外筒の内面に乗って残りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。','All five wafers stay, their ends resting on the inner surface of the housing. No wafer is in a groove, so the plug can turn without a key.'),
-      aha:U(`残った順は、${model.order.map(i=>i+1+'番').join('→')}でした。この順は、配置と回す方向で決まります。`,`The wafers stayed in the order ${model.order.map(i=>i+1).join(' → ')}. The layout and the turning direction decide that order.`)};
+      body:U('5枚とも、板の端が溝の横の段差（外筒の内面）に乗りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。','All five wafers are set, their ends resting on the ledges of the housing. No wafer is in a groove, so the plug can turn without a key.'),
+      aha:U(`段差に乗った順は、${model.order.map(i=>i+1+'番').join('→')}でした。この順は、配置と回す方向で決まります。`,`The wafers were set in the order ${model.order.map(i=>i+1).join(' → ')}. The layout and the turning direction decide that order.`)};
     if(held&&w.set&&model.justSet!==chosen&&t.lastSet!==chosen)return {tone:'',title,
-      body:U(`${num(chosen)}の板は残っています。両端が外筒の内面に乗っているので、ピックで押しても動きません。`,`${Num(chosen)} stays. Both its ends rest on the inner surface of the housing, so the pick cannot move it.`),aha:''};
-    const kind=model.setCount===1?U('ピンタンブラー錠では上ピンが内筒の上に乗って残りますが、ディスクタンブラー錠では、板そのものが外筒の内面に乗って残ります。','In a pin tumbler lock, a driver pin stays by resting on top of the plug. In a wafer lock, the wafer itself stays by resting on the inner surface of the housing.'):
-      U('板は1枚ものなので、ピンタンブラー錠のような偽のセット（途中で引っかかって、残ったように見えること）は起きません。','A wafer is one piece, so there is no false set (getting caught partway and looking as if it stayed), as there is in a pin tumbler lock.');
+      body:U(`${num(chosen)}の板は段差に乗っています。両端が外筒の内面に乗っているので、ピックで押しても動きません。`,`${Num(chosen)} is set. Both its ends rest on the inner surface of the housing, so the pick cannot move it.`),aha:''};
+    const kind=model.setCount===1?U('ピンタンブラー錠では上ピンが内筒の上の段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。','In a pin tumbler lock, a driver pin is set by resting on top of the plug. In a wafer lock, the wafer itself is set by resting on the inner surface of the housing.'):
+      U('板は1枚ものなので、ピンタンブラー錠のような偽のセット（途中で引っかかって、段差に乗ったように見えること）は起きません。','A wafer is one piece, so there is no false set (getting caught partway and looking as if it were set), as there is in a pin tumbler lock.');
     if(t.lastSet===chosen&&w&&w.set){
       if(held)return {tone:'',title,
-        body:U(`${num(chosen)}の板がそろって、残りました。ここでピックを離しても、板は戻りません。`,`${Num(chosen)} has lined up and stays. Let go of the pick now; the wafer does not go back.`),aha:kind};
+        body:U(`${num(chosen)}の板がそろって、段差に乗りました。ここでピックを離しても、板は戻りません。`,`${Num(chosen)} has lined up and is set. Let go of the pick now; the wafer does not go back.`),aha:kind};
       return {tone:'',title,
-        body:U(`${num(chosen)}の板が残りました。内筒がわずかに回り、板の両端が溝の縁からずれて、外筒の内面に乗りました。`,`${Num(chosen)} stays. The plug turned a little, and both ends of the wafer moved off the edges of the grooves onto the inner surface of the housing.`)+(hint?U(`次は${num(b)}が挟まれています。`,` Next, ${num(b)} is pinched.`):''),aha:kind};
+        body:U(`${num(chosen)}の板が段差に乗りました。内筒がわずかに回り、板の両端が溝の縁からずれて、溝の横の段差（外筒の内面）に乗りました。`,`${Num(chosen)} is set. The plug turned a little, and both ends of the wafer moved off the edges of the grooves onto the inner surface of the housing.`)+(hint?U(`次は${num(b)}が挟まれています。`,` Next, ${num(b)} is pinched.`):''),aha:kind};
     }
     if(held&&!w.binding&&!w.set)return {tone:'',title,
       body:U(`${num(chosen)}の板を${by}押しています。挟まれていないので、ピックを離すと元に戻ります。`,`You are pushing ${num(chosen)} ${by}. It is not pinched, so it goes back when the pick lets go.`)+(hint?U(`いま挟まれているのは${num(b)}です。`,` The pinched one now is ${num(b)}.`):''),aha:''};
@@ -1171,7 +1171,7 @@
     const first=model.setCount===0;
     const firstAha=U('5枚の板の通り道は、わずかにずれて並んでいます。だからテンションをかけると、5枚同時ではなく、まず1枚だけが挟まれます。','The slots of the five wafers are each a little off. So with tension, not all five but just one wafer gets pinched first.');
     if(!hint)return {tone:'',title,
-      body:U('まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。','One of the wafers that do not stay yet has its end pressed against the side of its groove: it is pinched.')+
+      body:U('まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。','One of the wafers not set yet has its end pressed against the side of its groove: it is pinched.')+
         (under?U('ピックで板を動かします。',' Move a wafer with the pick.'):U('番号の丸を押すと、ピックが入ります。',' Select a numbered circle to put the pick in.')),
       aha:first?firstAha:''};
     const pinched=U(`${num(b)}の板が、端を溝の側面に押し付けられて、挟まれています。`,`${Num(b)} has its end pressed against the side of its groove: it is pinched.`);
@@ -1193,7 +1193,7 @@
   });
   // The ball pick without tension.
   function ballLoose(model,none) {
-    const w=ballWords(),b=model.ball,title=U(`残った板：${model.setCount}/5枚`,`Wafers staying: ${model.setCount}/5`);
+    const w=ballWords(),b=model.ball,title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
     if(b.press)return {tone:'',title,
       body:w.doing(b.press,model.force)+U('テンションをかけていないので、ボールが通りすぎると板は元に戻ります。上のスイッチでテンションをかけてください。',' No tension is applied, so each wafer goes back once the ball has passed. Apply tension with the switch above.'),aha:none};
     if(state.tool.note==='loose')return {tone:'',title,
@@ -1212,7 +1212,7 @@
   // The ball pick with tension: title, body, and "aha".
   function ballStatus(model) {
     const t=state.tool,hint=t.hint,w=ballWords(),b=model.ball,r=b.result,bind=model.bindingIndex;
-    const title=U(`残った板：${model.setCount}/5枚`,`Wafers staying: ${model.setCount}/5`);
+    const title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
     // With the hint: which wafer is pinched now and which edges move it.
     const next=bind===null||!hint?'':U(`いま挟まれているのは${w.num(bind)}で、窓の${w.edges(C.middleWay(bind))}をかくと真ん中へ動きます。`,` The pinched one now is ${w.num(bind)}; raking the ${w.edges(C.middleWay(bind))} moves it toward the middle.`);
     if(model.oversetIndex!==null){
@@ -1224,13 +1224,13 @@
         aha:U('鍵山が高すぎる鍵と同じ止まり方です。','A key with a cut that is too high gets stopped the same way.')};
     }
     if(model.canTurn)return {tone:'',title,
-      body:U('5枚とも、板の端が外筒の内面に乗って残りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。','All five wafers stay, their ends resting on the inner surface of the housing. No wafer is in a groove, so the plug can turn without a key.'),
-      aha:U(`残った順は、${model.order.map(i=>i+1+'番').join('→')}でした。この順は、配置と回す方向で決まります。`,`The wafers stayed in the order ${model.order.map(i=>i+1).join(' → ')}. The layout and the turning direction decide that order.`)};
+      body:U('5枚とも、板の端が溝の横の段差（外筒の内面）に乗りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。','All five wafers are set, their ends resting on the ledges of the housing. No wafer is in a groove, so the plug can turn without a key.'),
+      aha:U(`段差に乗った順は、${model.order.map(i=>i+1+'番').join('→')}でした。この順は、配置と回す方向で決まります。`,`The wafers were set in the order ${model.order.map(i=>i+1).join(' → ')}. The layout and the turning direction decide that order.`)};
     const once=U('1回のかきでそろうのは、挟まれている1枚だけです。ほかの板は、ボールが通りすぎると戻ります。','One stroke lines up only the pinched wafer. The others go back once the ball has passed.');
     if(r&&r.kind==='set')return {tone:'',title,
-      body:U(`${w.num(r.index)}の板がそろって、残りました。内筒がわずかに回り、板の両端が外筒の内面に乗りました。`,`${w.Num(r.index)} has lined up and stays. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing.`)+(b.press?'':next),aha:once};
+      body:U(`${w.num(r.index)}の板がそろって、段差に乗りました。内筒がわずかに回り、板の両端が溝の横の段差（外筒の内面）に乗りました。`,`${w.Num(r.index)} has lined up and is set. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing.`)+(b.press?'':next),aha:once};
     if(r&&r.kind==='back')return {tone:'',title,
-      body:U(`${w.num(r.index)}の板を反対の縁から押し戻し、真ん中で残りました。`,`${w.Num(r.index)} was pushed back from the other edge and stays at the middle.`)+(b.press?'':next),aha:''};
+      body:U(`${w.num(r.index)}の板を反対の縁から押し戻し、真ん中で段差に乗りました。`,`${w.Num(r.index)} was pushed back from the other edge and is set at the middle.`)+(b.press?'':next),aha:''};
     if(r&&r.kind==='stiff')return {tone:'warn',title,
       body:U('テンションが強いので、挟まれた板が固く、弱く押し当てても動きませんでした。テンションを弱にしてかいてください。','The tension is heavy, so the pinched wafer was too stiff to move when pressed lightly. Set the tension to light and rake again.')+next,aha:w.inference};
     if(b.press)return {tone:'',title,
@@ -1243,7 +1243,7 @@
         aha:U('上の溝へ出る板と下の溝へ出る板は、かく向きが逆です。上と下を交互にかく意味は、ここにあります。','Wafers in the upper groove and in the lower groove need strokes the opposite way. That is why raking up and down in turn helps.')};
     }
     return {tone:'',title,
-      body:U('まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。','One of the wafers that do not stay yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball.')+next,
+      body:U('まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。','One of the wafers not set yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball.')+next,
       aha:model.setCount===0?U('5枚の板の通り道は、わずかにずれて並んでいます。だからテンションをかけると、5枚同時ではなく、まず1枚だけが挟まれます。','The slots of the five wafers are each a little off. So with tension, not all five but just one wafer gets pinched first.'):''};
   }
   function renderTool() {
@@ -1288,7 +1288,7 @@
     const locked=!model.canTurn&&!turning;
     $('tool-turn').setAttribute('aria-disabled',String(locked));$('tool-turn').dataset.locked=locked;
     $('tool-turn').classList.toggle('primary',model.canTurn||turning);
-    setText('tool-why',locked?U('5枚とも残ると、回せます。','All five wafers must stay to turn the plug.'):turning&&!moving&&!back?U('最後まで回してから元に戻すと、最初の位置に戻ります。','Finish turning, then turn it back.'):'');
+    setText('tool-why',locked?U('5枚とも段差に乗ると、回せます。','All five wafers must be set to turn the plug.'):turning&&!moving&&!back?U('最後まで回してから元に戻すと、最初の位置に戻ります。','Finish turning, then turn it back.'):'');
     const panel=$('panel-tool'),c=model.contact;
     Object.assign(panel.dataset,{tension:model.tension,hint:t.hint,direction:model.direction,layout:model.layout,binding:model.bindingIndex===null?'':model.bindingIndex+1,
       setCount:model.setCount,overset:model.oversetIndex===null?'':model.oversetIndex+1,angle:t.angle,playing:moving,pick:c.inserted===1?c.selected+1:'',

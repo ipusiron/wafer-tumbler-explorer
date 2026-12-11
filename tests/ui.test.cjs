@@ -751,15 +751,15 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   click(page, 'tab-tool');
   const panel = page.elements.get('panel-tool'), turn = page.elements.get('tool-turn');
   assert.deepEqual([panel.dataset.tension, panel.dataset.setCount, panel.dataset.pick, panel.dataset.hint], [false, 0, '', false]);
-  assert.deepEqual(toolText(page), ['残った板：0/5枚',
+  assert.deepEqual(toolText(page), ['段差に乗った板：0/5枚',
     'まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと番号の丸を押してピックを入れ、板を動かします。',
     '1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。']);
   assert.equal(turn.dataset.locked, true);
-  assert.equal(text(page, 'tool-why'), '5枚とも残ると、回せます。');
+  assert.equal(text(page, 'tool-why'), '5枚とも段差に乗ると、回せます。');
   // The pick goes into the window of wafer 3; without tension the wafer goes back.
   pressWafer(page, 2);
   assert.equal(panel.dataset.pick, 3);
-  assert.equal(text(page, 'tool-body'), 'ピックの先が3番の板の窓に入りました。板を残すには、テンションが要ります。上のスイッチでテンションをかけてください。');
+  assert.equal(text(page, 'tool-body'), 'ピックの先が3番の板の窓に入りました。板を段差に乗せるには、テンションが要ります。上のスイッチでテンションをかけてください。');
   keyWafer(page, 2, 'ArrowDown', 4);
   assert.equal(panel.dataset.out, 0);
   assert.equal(panel.dataset.setCount, 0);
@@ -768,7 +768,7 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   assert.equal(panel.dataset.out, 2);
   // Tension: one wafer is pinched; which one stays hidden until the hint is on.
   tension(page, true);
-  assert.deepEqual(toolText(page), ['残った板：0/5枚', 'まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ピックで板を動かします。',
+  assert.deepEqual(toolText(page), ['段差に乗った板：0/5枚', 'まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ピックで板を動かします。',
     '5枚の板の通り道は、わずかにずれて並んでいます。だからテンションをかけると、5枚同時ではなく、まず1枚だけが挟まれます。']);
   assert.equal(page.drawn[page.drawn.length - 1].hint, false);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
@@ -777,14 +777,14 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   // Moving it.
   keyWafer(page, 2, 'ArrowDown', 2);
   assert.equal(panel.dataset.out, 1);
-  assert.deepEqual(toolText(page), ['残った板：0/5枚', '3番の板をピックの先で押して動かしています。板の両端が紫の点線（シアライン）にそろうまで動かします。', '3番の板は上の溝に出ているので、下へ動かすとそろいます。']);
+  assert.deepEqual(toolText(page), ['段差に乗った板：0/5枚', '3番の板をピックの先で押して動かしています。板の両端が紫の点線（シアライン）にそろうまで動かします。', '3番の板は上の溝に出ているので、下へ動かすとそろいます。']);
   // Lined up: it stays.
   keyWafer(page, 2, 'ArrowDown', 2);
   assert.deepEqual([panel.dataset.setCount, panel.dataset.binding, panel.dataset.order], [1, 1, '3']);
-  assert.deepEqual(toolText(page), ['残った板：1/5枚', '3番の板がそろって、残りました。ここでピックを離しても、板は戻りません。',
-    'ピンタンブラー錠では上ピンが内筒の上に乗って残りますが、ディスクタンブラー錠では、板そのものが外筒の内面に乗って残ります。']);
+  assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚', '3番の板がそろって、段差に乗りました。ここでピックを離しても、板は戻りません。',
+    'ピンタンブラー錠では上ピンが内筒の上の段差に乗りますが、ディスクタンブラー錠では、板そのものが外筒の内面の段差に乗ります。']);
   keyWafer(page, 2, 'Enter');
-  assert.equal(text(page, 'tool-body'), '3番の板が残りました。内筒がわずかに回り、板の両端が溝の縁からずれて、外筒の内面に乗りました。次は1番が挟まれています。');
+  assert.equal(text(page, 'tool-body'), '3番の板が段差に乗りました。内筒がわずかに回り、板の両端が溝の縁からずれて、溝の横の段差（外筒の内面）に乗りました。次は1番が挟まれています。');
   // A wafer that is not pinched goes back.
   keyWafer(page, 4, 'ArrowDown', 2);
   assert.equal(text(page, 'tool-body'), '5番の板をピックの先で押しています。挟まれていないので、ピックを離すと元に戻ります。いま挟まれているのは1番です。');
@@ -793,12 +793,12 @@ test('tools: without tension a wafer goes back; with tension the pinched wafer s
   // A wafer that stays does not move.
   keyWafer(page, 2, 'ArrowDown');
   assert.deepEqual([panel.dataset.out, panel.dataset.setCount], [0, 1]);
-  assert.equal(text(page, 'tool-body'), '3番の板は残っています。両端が外筒の内面に乗っているので、ピックで押しても動きません。');
+  assert.equal(text(page, 'tool-body'), '3番の板は段差に乗っています。両端が外筒の内面に乗っているので、ピックで押しても動きません。');
   // The others, in the order 1, 4, 2, 5. Wafers 2 and 4 line up when moved up.
   for (const [i, key] of [[0, 'ArrowDown'], [3, 'ArrowUp'], [1, 'ArrowUp'], [4, 'ArrowDown']]) { keyWafer(page, i, key, 4); keyWafer(page, i, 'Enter'); }
   assert.deepEqual([panel.dataset.setCount, panel.dataset.order], [5, '3 1 4 2 5']);
-  assert.deepEqual(toolText(page), ['残った板：5/5枚', '5枚とも、板の端が外筒の内面に乗って残りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。',
-    '残った順は、3番→1番→4番→2番→5番でした。この順は、配置と回す方向で決まります。']);
+  assert.deepEqual(toolText(page), ['段差に乗った板：5/5枚', '5枚とも、板の端が溝の横の段差（外筒の内面）に乗りました。外筒の溝に入っている板がないので、鍵がなくても内筒を回せます。',
+    '段差に乗った順は、3番→1番→4番→2番→5番でした。この順は、配置と回す方向で決まります。']);
   assert.equal(turn.dataset.locked, false);
   // Turn and turn back.
   click(page, 'tool-turn');
@@ -829,7 +829,7 @@ test('tools: pulled in too far, then pushed back the other way or let go by taki
   assert.equal(panel.dataset.overset, 1);
   tension(page, false);
   assert.deepEqual([panel.dataset.setCount, panel.dataset.overset], [0, '']);
-  assert.equal(text(page, 'tool-body'), 'テンションを抜いたので、残っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。');
+  assert.equal(text(page, 'tool-body'), 'テンションを抜いたので、段差に乗っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。');
   // A down wafer pulled in too far shows its end in the upper groove (layout A, counterclockwise: 5, then 2).
   tension(page, true);
   page.listeners.get('tool-direction:change')({ target: { value: 'ccw' } });
@@ -866,13 +866,13 @@ test('tools: the direction and the layout change the order; "Start over" takes e
 test('tools: the English status texts read as sentences', () => {
   const page = boot('en', { reduce: true });
   click(page, 'tab-tool');
-  assert.equal(text(page, 'tool-title'), 'Wafers staying: 0/5');
+  assert.equal(text(page, 'tool-title'), 'Wafers set: 0/5');
   tension(page, true);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   pressWafer(page, 2);
   assert.equal(text(page, 'tool-body'), 'Wafer 3 has its end pressed against the side of its groove: it is pinched. Move wafer 3 down first; as the pick points now, the tip of the pick pushes it.');
   keyWafer(page, 2, 'ArrowDown', 4); keyWafer(page, 2, 'Enter');
-  assert.equal(text(page, 'tool-body'), 'Wafer 3 stays. The plug turned a little, and both ends of the wafer moved off the edges of the grooves onto the inner surface of the housing. Next, wafer 1 is pinched.');
+  assert.equal(text(page, 'tool-body'), 'Wafer 3 is set. The plug turned a little, and both ends of the wafer moved off the edges of the grooves onto the inner surface of the housing. Next, wafer 1 is pinched.');
   keyWafer(page, 0, 'ArrowDown', 5);
   assert.equal(text(page, 'tool-body'), 'Wafer 1 is pulled in too far, and its other end is out in the lower groove. Now it is pinched against the side of that groove. Push it back the other way with the pick, or take the tension off, and it goes back. As the pick points now, the back of the pick pushes it back.');
 });
@@ -955,7 +955,7 @@ test('tools: the English status texts say the tip or the back of the pick', () =
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
   assert.match(text(page, 'tool-body'), / As the pick points now, the back of the pick pushes it back\.$/);
   keyWafer(page, 2, 'ArrowUp');
-  assert.equal(text(page, 'tool-body'), 'You are pushing wafer 3 back with the back of the pick. Bring it back until both ends are on the shear lines, and it stays.');
+  assert.equal(text(page, 'tool-body'), 'You are pushing wafer 3 back with the back of the pick. Bring it back until both ends are on the shear lines, and it is set.');
 });
 // ---- The ball pick ----
 const pickTarget = { closest: selector => (selector === '[data-part="tool-assembly"]' ? {} : null) };
@@ -983,7 +983,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.ball, panel.dataset.press, panel.dataset.strength, panel.dataset.force], [-12, '', 'light', 'light']);
   // How to use it, in two sentences (the keyboard and the rest are in the help).
   assert.equal(text(page, 'tool-how'), 'ピックを奥（右）へドラッグして差し込み、上か下へ押し当ててから手前（左）へ引くと、ピックの先が窓の縁をかいて板が動きます。大きく押し当てるほど強くかきます。');
-  assert.deepEqual(toolText(page), ['残った板：0/5枚',
+  assert.deepEqual(toolText(page), ['段差に乗った板：0/5枚',
     'まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。',
     'ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。']);
   // The numbered circles do not put the ball anywhere.
@@ -996,12 +996,12 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   tension(page, true);
   assert.deepEqual(shown(), [true, false, false, true, false]);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
-  assert.equal(text(page, 'tool-body'), 'まだ残っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
+  assert.equal(text(page, 'tool-body'), 'まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。いま挟まれているのは3番で、窓の下の縁をかくと真ん中へ動きます。');
   // Light tension, pressed lightly (the arrow key alone): the pinched wafer lines up.
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result, panel.dataset.order, panel.dataset.force, panel.dataset.ball], [1, 'set 3', '3', 'light', -12]);
-  assert.deepEqual(toolText(page), ['残った板：1/5枚',
-    '3番の板がそろって、残りました。内筒がわずかに回り、板の両端が外筒の内面に乗りました。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
+  assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚',
+    '3番の板がそろって、段差に乗りました。内筒がわずかに回り、板の両端が溝の横の段差（外筒の内面）に乗りました。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     '1回のかきでそろうのは、挟まれている1枚だけです。ほかの板は、ボールが通りすぎると戻ります。']);
   // The other way: the pinched wafer (1) does not move.
   rakeKey(page, 'ArrowUp');
@@ -1013,7 +1013,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   assert.deepEqual([panel.dataset.strength, panel.dataset.setCount], ['heavy', 1]);
   rakeKey(page, 'ArrowDown');
   assert.deepEqual([panel.dataset.setCount, panel.dataset.result], [1, 'stiff 1']);
-  assert.deepEqual(toolText(page), ['残った板：1/5枚',
+  assert.deepEqual(toolText(page), ['段差に乗った板：1/5枚',
     'テンションが強いので、挟まれた板が固く、弱く押し当てても動きませんでした。テンションを弱にしてかいてください。いま挟まれているのは1番で、窓の下の縁をかくと真ん中へ動きます。',
     'テンションが強いと挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。']);
   // Pressed firmly (Shift): pulled in too far, whatever the tension.
@@ -1029,7 +1029,7 @@ test('tools, ball pick: the tool switch, no tip to turn over, the force of the t
   // Raked firmly from the other edge: back to the middle, and it stays.
   rakeKey(page, 'ArrowUp', true);
   assert.deepEqual([panel.dataset.overset, panel.dataset.setCount, panel.dataset.result], ['', 2, 'back 1']);
-  assert.equal(text(page, 'tool-body'), '1番の板を反対の縁から押し戻し、真ん中で残りました。いま挟まれているのは4番で、窓の上の縁をかくと真ん中へ動きます。');
+  assert.equal(text(page, 'tool-body'), '1番の板を反対の縁から押し戻し、真ん中で段差に乗りました。いま挟まれているのは4番で、窓の上の縁をかくと真ん中へ動きます。');
   // The rest: up, up, down, lightly under light tension.
   click(page, 'tool-strength-light');
   for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown']) rakeKey(page, key);
@@ -1113,9 +1113,9 @@ test('tools, ball pick: the English status texts read as sentences', () => {
   assert.equal(text(page, 'tool-how'), 'Drag the pick in (to the right), press it up or down, and draw it toward you (to the left): its tip rakes the edges of the windows and moves the wafers. The harder you press, the more firmly it rakes.');
   tension(page, true);
   page.listeners.get('tool-hint:change')({ target: { checked: true } });
-  assert.equal(text(page, 'tool-body'), 'One of the wafers that do not stay yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');
+  assert.equal(text(page, 'tool-body'), 'One of the wafers not set yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball. The pinched one now is wafer 3; raking the lower edges moves it toward the middle.');
   rakeKey(page, 'ArrowDown');
-  assert.equal(text(page, 'tool-body'), 'Wafer 3 has lined up and stays. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing. The pinched one now is wafer 1; raking the lower edges moves it toward the middle.');
+  assert.equal(text(page, 'tool-body'), 'Wafer 3 has lined up and is set. The plug turned a little, and both ends of the wafer now rest on the inner surface of the housing. The pinched one now is wafer 1; raking the lower edges moves it toward the middle.');
   rakeKey(page, 'ArrowUp');
   assert.equal(text(page, 'tool-body'), 'The pinched one, wafer 1, lines up when moved down, so raking the upper edges did not move it. Rake the lower edges next.');
   rakeKey(page, 'ArrowDown', true);

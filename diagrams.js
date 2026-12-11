@@ -942,7 +942,7 @@
       }
       if (wafer.overset) crossBadge(group, x + 24, Y(wafer.groove === 'down' ? -c.R - 1.5 : c.R + 1.5), 10, 'overset-mark');
       const here = !ball && inserted === 1 && i === selected;
-      const note = wafer.set ? (en ? ' (stays)' : '（残っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : '';
+      const note = wafer.set ? (en ? ' (set)' : '（段差に乗っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : '';
       // With the ball pick the circles only show the numbers and the marks.
       const target = el(svg, 'g', ball ? { 'data-tool-wafer': i, 'data-number-only': 'true', 'aria-hidden': 'true', class: 'tool-wafer-number' } : {
         'data-tool-wafer': i, role: 'button', tabindex: rotated ? -1 : 0, 'aria-pressed': String(here), 'aria-disabled': String(rotated),
@@ -1023,7 +1023,7 @@
     const FY = function (y) { return cy - y * s; };
     reset(svg, 500, 440,
       en ? 'Wafer ' + (i + 1) + ' and the tools, seen from the front' : (i + 1) + '番の板と道具を正面から見た図',
-      en ? 'With tension the plug turns a little. The end of the pinched wafer touches the side of its groove; the ends of a wafer that stays rest on the inner surface of the housing (the offset and the turn are drawn enlarged).' : 'テンションをかけると、内筒がわずかに回ります。挟まれた板の端は溝の側面に当たり、残った板の端は外筒の内面に乗ります（図では、ずれと回りを大げさに描いています）。');
+      en ? 'With tension the plug turns a little. The end of the pinched wafer touches the side of its groove; the ends of a wafer that is set rest on the ledges of the housing (the offset and the turn are drawn enlarged).' : 'テンションをかけると、内筒がわずかに回ります。挟まれた板の端は溝の側面に当たり、段差に乗った板の端は外筒の内面（溝の横の段差）に乗ります（図では、ずれと回りを大げさに描いています）。');
     const tight = Boolean(state.tight);
     const labelSize = tight ? 24 : 23;
     const labelWidth = function (content) { return content.length * labelSize * (en ? .56 : 1); };

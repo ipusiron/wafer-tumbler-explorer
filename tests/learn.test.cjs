@@ -106,7 +106,7 @@ test('Quiz: the same cards and answers in both languages', () => {
 
 test('Quiz: the questions that ask what will happen, and the review of pin tumbler locks', () => {
   const ja = textOf(T.quizPage('ja'));
-  for (const re of [/1番の板（上の溝へ出る板）は、ピックで上と下のどちらへ動かすとそろいますか。/, /テンションを抜くと、そろって残った板はどうなりますか。/, /4段から5段にすると、現実的な鍵違い数はどうなりますか。/,
+  for (const re of [/1番の板（上の溝へ出る板）は、ピックで上と下のどちらへ動かすとそろいますか。/, /テンションを抜くと、段差に乗った板はどうなりますか。/, /4段から5段にすると、現実的な鍵違い数はどうなりますか。/,
     /テンションをかけずに板をそろえてからピックを離すと/, /真ん中より先へ動かすと/, /偽のセットが起きないとされるのはなぜですか。/, /鍵違い数は何通りですか。/]) assert.match(ja, re);
   // No pick gun, bump key, or anti-picking pin: they do not carry over to a wafer lock.
   assert.doesNotMatch(T.learning('ja') + T.quizPage('ja') + T.learning('en') + T.quizPage('en'), /バンプ|ピックガン|アンチピッキング|bump|pick gun|anti-picking/i);
@@ -122,6 +122,12 @@ test('Learn and Quiz: the writing rules', () => {
       assert.doesNotMatch(m[2], /[ぁ-んァ-ヶー一-龠々（）、。] [A-Za-z0-9]|[A-Za-z0-9] [ぁ-んァ-ヶー一-龠々（）、。]/, m[2]);
     }
   }
+  // A wafer lined up under tension "is set" (段差に乗る); "stay" (残る) is not used in that sense.
+  const app = read('app.js');
+  assert.doesNotMatch(ja + app, /残った板|「残る」|5枚とも残|真ん中で残/);
+  assert.doesNotMatch(textOf(T.learning('en') + T.quizPage('en') + T.help('en')) + app, /\bstaying\b|This is called staying|Wafers staying/);
+  assert.match(ja, /これを「段差に乗る」と呼びます。/);
+  assert.match(ja, /ここでいう段差は外筒の溝の縁の横のことで、鍵の段とは別です。/);
   // English is American: no British spellings.
   const en = textOf(T.learning('en') + T.quizPage('en'));
   assert.doesNotMatch(en, /colour|centre|behaviour|organis|recognis|metre\b|grey\b/i);

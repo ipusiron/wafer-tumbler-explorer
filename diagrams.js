@@ -344,6 +344,20 @@
     [c.R, -c.R].forEach(function (h, i) {
       line(svg, -110, Y(h), 1000, Y(h), { stroke: C.shear, 'stroke-width': 2, 'stroke-dasharray': '7 5', opacity: .9, 'pointer-events': 'none', 'data-part': i ? 'shear-line-lower' : 'shear-line-upper' });
     });
+    // Keys A and C (state.markCuts): the cut that differs from the right key
+    // is marked "low" or "high" just under the key, where it is now.
+    if (state.markCuts) {
+      m.key.forEach(function (h, i) {
+        const right = c.CORRECT[i];
+        if (h === right) return;
+        const x = X(c.POSITIONS[i] + translation), low = h < right, word = low ? (en ? 'Low' : '低い') : (en ? 'High' : '高い');
+        if (x < (cropped ? 362 : -110) + 20) return;
+        const g = el(svg, 'g', { 'data-part': 'cut-mark', 'data-cut': i + 1, 'data-kind': low ? 'low' : 'high', 'pointer-events': 'none' });
+        const tipY = Y(-6.2), textY = Y(-9.6);
+        el(g, 'polygon', { points: [[x, tipY], [x - 7, tipY + 11], [x + 7, tipY + 11]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' '), fill: C.blocked });
+        text(g, x, textY, word, { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: C.blocked, stroke: '#ffffff', 'stroke-width': 5, 'stroke-linejoin': 'round', 'paint-order': 'stroke' });
+      });
+    }
     if (rotated) beforeTurnNote(svg, cropped, en);
   }
 
@@ -683,9 +697,9 @@
       }
       // What this wafer adds to the product: up or down only when both count.
       const two = count.sideChoices === 2;
-      const ways = en ? (two ? '2 × ' + steps + ' steps' : steps + ' steps') : (two ? '出る側2 × 段' + steps : '');
+      const ways = en ? (two ? '2 × ' + steps + ' steps' : steps + ' steps') : (two ? '出る側2 × ' + steps + '段' : '');
       if (ways) text(g, x0 + COUNT.block / 2, y0 + 234, ways, { 'text-anchor': 'middle', 'font-size': 20, 'data-part': 'count-ways' });
-      text(g, x0 + COUNT.block / 2, y0 + 260, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : '段' + steps + ' ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
+      text(g, x0 + COUNT.block / 2, y0 + 260, en ? '= ' + count.perPlace + (count.perPlace > 1 ? ' ways' : ' way') : (two ? '＝ ' : steps + '段 ＝ ') + count.perPlace + '通り', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, 'data-part': 'count-each' });
     }
     text(svg, mid, formulaTop + 34, count.factors.join(' × '), { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, 'data-part': 'count-product' });
     // The same number for every wafer: also written as a power (5⁵).

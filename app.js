@@ -130,7 +130,7 @@
       <nav class="tabs" role="tablist" aria-label="${U('学習内容', 'Explore')}">${TABS.map(([id,ja,en,shortJa,shortEn])=>`<button role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${state.tab===id}" tabindex="${state.tab===id?0:-1}" aria-label="${U(ja,en).replace(/<wbr>/g,'').replace(/&nbsp;/g,' ')}"><span class="tab-long" aria-hidden="true">${U(ja,en)}</span><span class="tab-short" aria-hidden="true">${U(shortJa,shortEn)}</span></button>`).join('')}</nav>
       <section id="panel-key" class="panel" role="tabpanel" aria-labelledby="tab-key">
         <div class="card flow">
-          <p class="guide">${U('合う鍵を入れると、なぜ錠前は開くのでしょうか。図の鍵を右へ動かして、板（ディスク）の動きを見てください。紫の点線はシアライン（内筒と外筒の境目）で、板がこの線をまたいでいると内筒は回りません。', 'Why does a lock open with the right key? Move the key in the diagram to the right and watch the wafers. The purple dashes are the shear lines (the boundaries between the plug and the housing); while a wafer crosses one, the plug cannot turn.')}</p>
+          <p class="guide">${U('合う鍵を入れると、なぜ錠前は開くのでしょうか。図の鍵を右へ動かして、板（ディスク）の動きを見てください。紫の点線はシアライン（内筒と外筒の境目）で、板がこの線をまたいでいると内筒は回りません。鍵の縁のでこぼこの山を鍵山、鍵山の高さの段階（1〜5）を段と呼びます。', 'Why does a lock open with the right key? Move the key in the diagram to the right and watch the wafers. The purple dashes are the shear lines (the boundaries between the plug and the housing); while a wafer crosses one, the plug cannot turn. The raised parts along the edges of the key are its cuts, and how high a cut is (1 to 5) is its step.')}</p>
           <div class="key-grid" role="radiogroup" aria-label="${U('試す鍵', 'Key to try')}">${Object.keys(presets).map(name=>`<button type="button" role="radio" id="key-${name}" class="key-choice" aria-checked="${state.preset===name}" tabindex="-1"><span class="key-choice-top">${svg('key-shape-'+name)}<span>${U('鍵','Key ')}${name}</span></span><small id="key-result-${name}"></small></button>`).join('')}</div>
           <div class="view-row"><label id="look-row" class="toggle-switch look-switch" for="front-look"><span class="look-name">${U('正面からの見た目','Front view shows')}</span><span class="look-side">${U('板','Wafer')}</span><input type="checkbox" role="switch" id="front-look" aria-label="${U('正面からの見た目を鍵穴にする','Show the keyway in the front view')}"><span class="switch-track" aria-hidden="true"></span><span class="look-side">${U('鍵穴','Keyway')}</span></label><div id="view-switch" class="view-switch" role="radiogroup" aria-label="${U('図の向き', 'Diagram')}">${VIEWS.map(([id,ja,en])=>`<button type="button" role="radio" id="view-${id}" data-view="${id}" aria-checked="false" tabindex="-1">${U(ja,en)}</button>`).join('')}</div></div>
           <div id="stage" class="stage" data-view="${state.view}" data-look="${state.look}">
@@ -212,7 +212,7 @@
   // key in both locks.
   function comparePanel() {
     return `<div class="card flow">
-          <p class="guide">${U('「鍵で開ける」では、鍵山が1か所違うだけで、錠前は開きませんでした。ここでは反対に、錠前の板を1か所だけ変えて、もとの鍵で開くかを比べます。板を逆さに入れたときは、鍵の種類で結果が変わります。','With “Open with a key,” a key that differed at just one cut did not open the lock. Here it is the other way round: change just one wafer of the lock and see whether the original key still opens it. When a wafer goes in upside down, the result depends on the kind of key.')}</p>
+          <p class="guide">${U('「鍵で開ける」では、鍵山（鍵の縁のでこぼこの山）が1か所違うだけで、錠前は開きませんでした。ここでは反対に、錠前の板を1か所だけ変えて、もとの鍵で開くかを比べます。板を逆さに入れたときは、鍵の種類で結果が変わります。','With “Open with a key,” a key that differed at just one cut did not open the lock. Here it is the other way round: change just one wafer of the lock and see whether the original key still opens it. When a wafer goes in upside down, the result depends on the kind of key.')}</p>
           <div class="count-row"><span class="count-label" id="change-label-kind">${U('鍵の種類','Kind of key')}</span><div id="change-kind" class="kind-group count-group" role="radiogroup" aria-labelledby="change-label-kind">${COUNT_GROUPS[2][3].map(([value,ja,en])=>`<button type="button" role="radio" id="change-kind-${value}" aria-checked="${state.change.keyType===value}" tabindex="-1">${U(ja,en)}</button>`).join('')}</div></div>
           <div class="count-row"><span class="count-label" id="change-label-number">${U('変える板','Wafer to change')}</span><div id="change-number" class="change-number" role="radiogroup" aria-labelledby="change-label-number">${[0,1,2,3,4].map(i=>`<button type="button" role="radio" id="change-number-${i}" aria-checked="${state.change.index===i}" tabindex="-1">${U(`${i+1}番`,`Wafer ${i+1}`)}</button>`).join('')}</div></div>
           <div class="change-actions">${button('change-flip','逆さに<wbr>入れる','Put it in upside down')}${button('change-lower','段を<wbr>下げる','Lower the step')}${button('change-higher','段を<wbr>上げる','Raise the step')}</div>
@@ -239,7 +239,8 @@
           <div class="define" role="group" aria-labelledby="define-title">
             <h3 id="define-title">${U('鍵違いとは','What a key differ is')}</h3>
             <dl>${[['鍵違い','Key differ','鍵山の並びが違うために、別の鍵でないと開かない錠前どうしの違い。違う組み方1つを「1通り」と数える。','The difference between locks that open only with different keys, because the cuts are in a different order. Each different way of building the lock counts as one.'],
-              ['鍵違い数','Number of key differs','1つの作り方の錠前で組める、鍵違いの全部の数。多いほど、たまたま同じ鍵で開く錠前に当たりにくい。','How many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key.']].map(([ja,en,dja,den])=>`<dt>${U(ja,en)}</dt><dd>${U(dja,den)}</dd>`).join('')}</dl>
+              ['鍵違い数','Number of key differs','1つの作り方の錠前で組める、鍵違いの全部の数。多いほど、たまたま同じ鍵で開く錠前に当たりにくい。','How many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key.'],
+              ['段の数','Steps','鍵山の高さを何段階で作り分けるか。5段なら、1か所の高さは1〜5の5通り。','How many heights a cut can have. With 5 steps, each cut is one of the heights 1 to 5.']].map(([ja,en,dja,den])=>`<dt>${U(ja,en)}</dt><dd>${U(dja,den)}</dd>`).join('')}</dl>
             <h3>${U('3つの選び方と鍵違い','The three choices and key differs')}</h3>
             <dl>${[['片面・両面','Single- or double-sided','板が内筒の上だけに出るか、上と下の両方に出るか。片面では、どの板も上の溝へ出る。','Whether the wafers stick out only above the plug, or both above and below. On a single-sided lock, every wafer sticks out into the upper groove.'],
               ['板が出る側','Side the wafers stick out','両面のとき、それぞれの板を上の溝と下の溝のどちらへ出すか（板を表向きに入れるか、逆さに入れるか）。交互に決めた錠前では1通り、板ごとに選べる錠前では上と下の2通りがある。','On a double-sided lock, whether each wafer sticks out into the upper or the lower groove (whether it is put in one way up or upside down). A lock where they take turns has one way; a lock where each wafer can be chosen has two, upper and lower.'],
@@ -891,7 +892,7 @@
         aha:U('板が出る側を「板ごとに選ぶ」にすると、逆さに入れた板の分も数えられます。','Choose “Either way, per wafer” to count the wafers put in upside down as well.')};
     }
     if(o.keyType==='split')return {title,
-      body:U(`板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は${nw(`出る側2通り×段${n}通り`)}${nw(`＝${2*n}通り`)}なので、${formula}です。`,`Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in ${nw(`2 × ${n}`)} ${nw(`= ${2*n}`)} ways, so there are ${formulaEn}.`),
+      body:U(`板を上の溝へ出すか下の溝へ出すかを、板ごとに選んで組めます。片側ずつ刻んだ鍵は、鍵山がどちらの縁にあるかで出る側を区別できます。1か所の選び方は${nw(`出る側2通り×${n}段`)}${nw(`＝${2*n}通り`)}なので、${formula}です。`,`Each wafer can be put in to stick out into the upper or the lower groove. A key cut on one edge per wafer tells the two sides apart by which edge the cut is on. Each wafer can be made in ${nw(`2 × ${n}`)} ${nw(`= ${2*n}`)} ways, so there are ${formulaEn}.`),
       aha:U(`段の数と枚数が同じでも、板を逆さに入れられる分だけ、鍵違い数が${nw(`${2**r}倍`)}（${nw(Array(r).fill(2).join('×'))}：板${r}枚それぞれで向きが2通り）になります。`,`With the same steps and wafers, putting wafers in either way up makes ${nw(`${2**r} times`)} as many key differs (${nw(Array(r).fill(2).join(' × '))}: two ways up for each of the ${r} wafers).`)};
     return {title,
       body:U(`板が出る側は板ごとに選べますが、リバーシブルの鍵は上と下の縁に同じ鍵山を刻むので、板が上下のどちらに出ていても同じ高さで当たります。出る側の違いを鍵で区別できないため、1か所の選び方は段の${n}通りのままで、${formula}です。`,`Each wafer may stick out on either side, but a reversible key has the same cuts on its upper and lower edges, so a wafer meets the same height either way. The key cannot tell the sides apart, so each wafer still counts as ${n} ways, and there are ${formulaEn}.`),
@@ -973,7 +974,8 @@
     const front={key:C.CORRECT,cut:keyCut,insertion:1,angle:0,selected:i,lang:state.lang,tight:narrow.matches,showBlockers:true,heading};
     D.renderFront($('change-before'),Object.assign({},front,{lock:before}));
     D.renderFront($('change-after'),Object.assign({},front,{lock:after}));
-    const value=lock=>U(`${sideName(lock.sides[i])}・段${lock.windows[i]}`,`${sideName(lock.sides[i])}, step ${lock.windows[i]}`);
+    // The height of the window (which step of the cut it needs), not a number of steps.
+    const value=lock=>U(`${sideName(lock.sides[i])}・高さ${lock.windows[i]}`,`${sideName(lock.sides[i])}, height ${lock.windows[i]}`);
     setText('change-value-before',value(before));setText('change-value-after',value(after));
     setText('change-after-name',changed()?U('変えた錠前','Changed lock'):U('変える錠前','Lock to change'));
     const compared=changeStatus(model);
@@ -1070,7 +1072,7 @@
   function render() {
     const model=C.sample(state.key,state.insertion,cut()), turning=state.angle>0, keyMovable=canMoveKey();
     const draw={key:state.key,cut:cut(),insertion:state.insertion,angle:state.angle,selected:state.selected,lang:state.lang,keyInteractive:keyMovable,
-      crop:!wide.matches,tall:small.matches,tight:narrow.matches,markSelected:wide.matches||state.frontSeen,showBlockers:state.insertion===1,hint:state.insertion===0&&keyMovable&&!state.playing};
+      crop:!wide.matches,tall:small.matches,tight:narrow.matches,markSelected:wide.matches||state.frontSeen,showBlockers:state.insertion===1,markCuts:state.preset==='A'||state.preset==='C',hint:state.insertion===0&&keyMovable&&!state.playing};
     const panel=$('panel-key');
     panel.dataset.insertion=state.insertion;panel.dataset.angle=state.angle;panel.dataset.phase=state.phase;panel.dataset.playing=state.playing;panel.dataset.aligned=model.alignedCount;
     TABS.forEach(([tab])=>{$('panel-'+tab).hidden=tab!==state.tab;$('tab-'+tab).setAttribute('aria-selected',state.tab===tab);$('tab-'+tab).tabIndex=state.tab===tab?0:-1;});

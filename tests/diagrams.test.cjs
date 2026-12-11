@@ -129,7 +129,7 @@ test('the count chart: a block for each wafer with its two ways up, the ticks fo
   assert.equal(parts(svg, 'count-block').length, 5);
   assert.deepEqual(strong(svg), Array(5).fill(['up:true', 'down:true']).flat());
   assert.equal(parts(svg, 'count-step').length, 5 * 2 * 5);
-  assert.deepEqual(texts(svg, 'count-ways'), Array(5).fill('出る側2 × 段5'));
+  assert.deepEqual(texts(svg, 'count-ways'), Array(5).fill('出る側2 × 5段'));
   assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('＝ 10通り'));
   assert.equal(parts(svg, 'count-same').length, 0);
   assert.deepEqual([...texts(svg, 'count-product'), ...texts(svg, 'count-total')], ['10 × 10 × 10 × 10 × 10', '＝ 10⁵ ＝ 100,000通り']);
@@ -144,13 +144,13 @@ test('the count chart: a block for each wafer with its two ways up, the ticks fo
   assert.deepEqual(texts(svg, 'count-same'), Array(5).fill('＝'));
   assert.deepEqual(texts(svg, 'count-same-key'), Array(5).fill('同じ鍵で開く'));
   assert.deepEqual(texts(svg, 'count-ways'), []);
-  assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('段5 ＝ 5通り'));
+  assert.deepEqual(texts(svg, 'count-each'), Array(5).fill('5段 ＝ 5通り'));
   assert.deepEqual(texts(svg, 'count-why'), ['リバーシブルの鍵では上と下が', '同じ鍵で開くので、合わせて1通りです。']);
   // Fixed: the way each wafer has, taking turns, strong; the other pale. 3 steps, 6 wafers.
   svg = draw({ steps: 3, wafers: 6 });
   assert.deepEqual(strong(svg).filter(x => x.endsWith('true')), ['up:true', 'down:true', 'up:true', 'down:true', 'up:true', 'down:true']);
   assert.equal(parts(svg, 'count-step').length, 6 * 2 * 3);
-  assert.deepEqual(texts(svg, 'count-each'), Array(6).fill('段3 ＝ 3通り'));
+  assert.deepEqual(texts(svg, 'count-each'), Array(6).fill('3段 ＝ 3通り'));
   assert.deepEqual(texts(svg, 'count-why'), ['出る側は交互に決めてあるので、', '1枚ごとに上か下の1通りだけです。']);
   assert.ok(texts(svg, 'count-ways').concat(texts(svg, 'count-each')).every(t => !/上下1|出る側1/.test(t)));
   // One size for every choice, at each number of columns; fewer wafers sit in the middle.
@@ -338,6 +338,16 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.equal(hookFront.querySelector('[data-part="pick-front"]').childNodes.filter(c => c.tag === 'circle').length, 1);
   // The hook takes no keyboard focus itself (the numbered circles do).
   assert.equal(toolOf(state).tabindex, undefined);
+});
+
+test('the side view of the key: keys A and C mark the cut that differs as low or high', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const marks = (key, markCuts) => { const svg = node('svg'); D.renderSide(svg, { key, insertion: 1, angle: 0, selected: 2, lang: 'ja', markCuts }); const out = []; const walk = l => l.forEach(x => { if (x.attrs['data-part'] === 'cut-mark') out.push([x.attrs['data-cut'], x.attrs['data-kind']]); walk(x.childNodes); }); walk(svg.childNodes); return out; };
+  assert.deepEqual(marks([3, 5, 1, 4, 3], true), [['3', 'low']]);
+  assert.deepEqual(marks([3, 5, 3, 4, 3], true), [['3', 'high']]);
+  assert.deepEqual(marks(core.CORRECT.slice(), true), []);
+  assert.deepEqual(marks([3, 5, 1, 4, 3], false), []);
 });
 
 test('the front view of the tools: the switch "Show wrench" hides the wrench there only', () => {

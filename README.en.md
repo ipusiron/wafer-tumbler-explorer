@@ -153,8 +153,10 @@ The tension wrench is a double-sided one, its end split in two.
 | Pick | How it moves the wafers |
 |---|---|
 | Hook | Select a numbered circle and move one wafer at a time (the steps below) |
-| Half diamond | One at a time as the hook, or, drawn in from outside the lock and out again, it rakes the edges on the side of its peak; turn the tip over to rake the other edges |
-| Ball, diamond | Rake: ① put it in to the back, ② press it up or down, ③ draw it out. How hard it is pressed (past the red line: firm) and "Tension" by the wrench (Light, Heavy) change the result |
+| Half diamond | One at a time as the hook, or, drawn in from outside the lock and out again, it rakes the edges on the side of its peak; turn the tip over to rake the other edges. Pressed toward the other edges, the status text says to turn the tip over |
+| Ball, diamond | Rake: ① put it in to the back, ② press it up or down, ③ draw it out. How hard it is pressed (past the red line: firm) and "Tension" by the wrench (Light, Heavy) change the result. On a narrow screen, a small scale of how hard also shows by the pick while it is pressed |
+
+If a stroke does not reach the far wafers and moves none, the status text says "The pick did not reach wafer N."
 
 With the hook, the steps are:
 
@@ -168,6 +170,8 @@ When the pinched wafer is lined up, both its ends rest on the ledges of the hous
 A wafer that is set does not go back when the pick lets go, and the pick cannot move it.
 A wafer that is not pinched follows the pick, and its spring pushes it back when you let go.
 The same happens when no tension is applied.
+A wafer tried and found not pinched gets a gray check on its numbered circle.
+The checks go when a wafer is set, when the tension comes off, when the tool, the direction, or the variation changes, or with "Start over."
 The wafers of this model are single pieces with no saw teeth, so there is no false set (getting caught partway and looking as if it were set); serrated wafers are covered on a card in Learn.
 
 Moving the pinched wafer past the middle pulls it in too far.
@@ -220,7 +224,7 @@ The lock is the same double-sided lock with five wafers and five steps as in Ope
 1. Under "Kind of key," choose the reversible key or the key cut on one edge per wafer.
 2. Under "Wafer to change," choose a wafer from 1 to 5.
 3. Press "Put it in upside down," "Lower the step," or "Raise the step."
-4. Compare the chosen wafer from the front in the two diagrams, "Original lock" and "Changed lock." Above each diagram, the side that wafer sticks out on and its step are shown (for example, "up, step 2").
+4. Compare the chosen wafer from the front in the two diagrams, "Original lock" and "Changed lock." Above each diagram, the side that wafer sticks out on and its step are shown (for example, "up, height 2").
 5. The status text below shows how many wafers line up with the original key, and why. "Back to the original lock" undoes the change.
 
 | Change | Reversible key | Key cut on one edge per wafer |
@@ -230,6 +234,8 @@ The lock is the same double-sided lock with five wafers and five steps as in Ope
 
 Only one wafer can be changed at a time.
 Choosing another number puts the earlier wafer back as it was, and the status text says so.
+Choosing the other kind of key keeps the wafer upside down, so both kinds can be compared on the same lock; the status text then starts with "The kind of key is changed; wafer N is still upside down."
+From 360 to 599 px wide, the two diagrams side by side are cut to the housing and drawn larger, without the names of the parts.
 If one wafer differs, the lock opens only with another key: it is a key differ.
 
 ### Count the key differs
@@ -240,7 +246,8 @@ The box at the top of the Count key differs tab defines the terms.
 - Number of key differs: how many key differs one design of lock can be built with. The more there are, the less likely it is that another lock happens to open with the same key
 
 Choose how the lock and the key are made with the buttons for "Lock," "Side the wafers stick out," and "Kind of key," and the boxes for "Steps" (2 to 5) and "Wafers" (3 to 6).
-The three choices affect the number of key differs as follows.
+Open "The three choices and key differs" below the buttons to read about the three choices.
+They affect the number of key differs as follows.
 
 | Choice | Options | Effect on the number of key differs |
 |---|---|---|

@@ -377,7 +377,10 @@ test('the guides lead from one tab to the next', () => {
   assert.ok(count.indexOf('<div class="define"') < count.indexOf('<p class="guide">'));
   assert.match(count, /<h3 id="define-title">鍵違いとは<\/h3>\s*<dl><dt>鍵違い<\/dt><dd>鍵山の並びが違うために、別の鍵でないと開かない錠前どうしの違い。/);
   assert.match(count, /<dt>鍵違い数<\/dt><dd>1つの作り方の錠前で組める、鍵違いの全部の数。/);
-  assert.match(count, /<h3>3つの選び方と鍵違い<\/h3>\s*<dl><dt>片面・両面<\/dt>[\s\S]*<dt>板が出る側<\/dt>[\s\S]*<dt>鍵の種類<\/dt><dd>片側ずつ刻んだ鍵は、上の溝へ出る板を下の縁で、下の溝へ出る板を上の縁で動かす/);
+  // The three choices are explained in a fold right after their buttons
+  // (closed at first), so the buttons come soon after the guide.
+  assert.match(count, /<details id="count-choices"><summary>3つの選び方と鍵違い<\/summary><div class="fold define">\s*<dl><dt>片面・両面<\/dt>[\s\S]*<dt>板が出る側<\/dt>[\s\S]*<dt>鍵の種類<\/dt><dd>片側ずつ刻んだ鍵は、上の溝へ出る板を下の縁で、下の溝へ出る板を上の縁で動かす/);
+  assert.ok(count.indexOf('id="count-wafers"') < count.indexOf('id="count-choices"') && count.indexOf('id="count-choices"') < count.indexOf('id="count-chart"'));
   assert.match(count, /<span class="count-label" id="count-label-orientation">板が出る側（上の溝か下の溝か）<\/span>/);
   // The longer note moved to the help.
   assert.match(helpOf(markup), /板を1枚逆さにした錠前で2種類の鍵がどう違うかは「鍵を比べる」、作れる錠前の種類の数は「鍵違いを数える」のタブで確かめられます。/);

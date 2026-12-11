@@ -178,6 +178,13 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .switch-track::after{background:ButtonText}
 .toggle-switch input:checked+.switch-track{forced-color-adjust:none;background:Highlight;border-color:Highlight}
 .toggle-switch input:checked+.switch-track::after{background:HighlightText}
+.wrench-toggle{forced-color-adjust:none}
+.wrench-toggle [data-part=wrench-toggle-label]{fill:CanvasText}
+.wrench-toggle [data-part=wrench-toggle-track]{fill:Canvas;stroke:ButtonText}
+.wrench-toggle [data-part=wrench-toggle-knob]{fill:ButtonText}
+.wrench-toggle[aria-checked=true] [data-part=wrench-toggle-track]{fill:Highlight;stroke:Highlight}
+.wrench-toggle[aria-checked=true] [data-part=wrench-toggle-knob]{fill:HighlightText}
+.wrench-toggle:focus-visible{outline:3px solid Highlight}
 }
 @media print{
 :root,:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--surface:#fff;--soft:#e3efec;--text:#172e36;--muted:#4b6169;--border:#74898f;--accent:#096963;--on-accent:#fff;--warn:#9b3e18;--shadow:none}

@@ -338,6 +338,44 @@ test('the tools side view: the hook points the way chosen by hand, its tip or it
   assert.equal(toolOf(state).tabindex, undefined);
 });
 
+test('the front view of the tools: the switch "Show wrench" hides the wrench there only', () => {
+  const context = load();
+  const D = context.WaferDiagrams, core = context.WaferCore;
+  const all = (svg, part) => { const out = []; const walk = list => list.forEach(c => { if (c.attrs['data-part'] === part) out.push(c); walk(c.childNodes); }); walk(svg.childNodes); return out; };
+  const model = core.sampleTool(core.createToolState({ tension: true }));
+  const front = extra => { const svg = node('svg'); D.renderToolFront(svg, Object.assign({ model, lang: 'ja', angle: 0, turn: model.turn }, extra)); return svg; };
+  const wrenchParts = ['wrench-leg', 'wrench-handle-front', 'wrench-leg-outline', 'wrench-joint-front'];
+  // On (the default): the legs and the handle, and the switch on when asked for.
+  const on = front({ wrenchSwitch: true });
+  assert.ok(wrenchParts.every(p => all(on, p).length > 0));
+  const toggle = on.querySelector('[data-part="wrench-toggle"]').attrs;
+  assert.deepEqual([toggle.role, toggle.tabindex, toggle['aria-checked'], toggle['aria-label']], ['switch', '0', 'true', 'レンチを表示']);
+  assert.equal(on.attrs['data-wrench'], 'shown');
+  // Off: none of the wrench in the front view; the side view keeps it.
+  const off = front({ wrenchSwitch: true, showWrench: false });
+  assert.ok(wrenchParts.every(p => all(off, p).length === 0));
+  assert.equal(off.querySelector('[data-part="wrench-toggle"]').attrs['aria-checked'], 'false');
+  assert.equal(off.attrs['data-wrench'], 'hidden');
+  const side = node('svg');
+  D.renderToolSide(side, { model, lang: 'ja', angle: 0, showWrench: false });
+  assert.ok(side.querySelector('[data-part="tension-wrench-side"]'));
+  // The plug and the wafer are drawn the same either way.
+  assert.deepEqual([off.attrs['data-end-shift'], off.attrs['data-wafer-state']], [on.attrs['data-end-shift'], on.attrs['data-wafer-state']]);
+  // English name; no switch without tension, nor in the drawings of "Learn".
+  const en = node('svg');
+  D.renderToolFront(en, { model, lang: 'en', angle: 0, turn: model.turn, wrenchSwitch: true });
+  assert.equal(en.querySelector('[data-part="wrench-toggle"]').attrs['aria-label'], 'Show wrench');
+  const loose = core.sampleTool(core.createToolState());
+  const none = node('svg');
+  D.renderToolFront(none, { model: loose, lang: 'ja', angle: 0, turn: 0, wrenchSwitch: true });
+  assert.equal(none.querySelector('[data-part="wrench-toggle"]'), null);
+  assert.equal(front({}).querySelector('[data-part="wrench-toggle"]'), null);
+  // The switch box stays right of the heading row and above the labels on
+  // the right (the first, "Groove", at y 100) and the enlarged box (y 292).
+  const hit = on.querySelector('[data-part="wrench-toggle-hit"]').attrs;
+  assert.ok(Number(hit.x) >= 300 && Number(hit.x) + Number(hit.width) <= 500 && Number(hit.y) + Number(hit.height) <= 100 - 23);
+});
+
 test('the half diamond and the diamond have the shapes of the real picks', () => {
   const context = load();
   const D = context.WaferDiagrams, core = context.WaferCore;

@@ -1065,7 +1065,11 @@
     // crosses it: it shows where it comes out beside the slot.
     const kw = c.KEYWAY, leg = 1.3, side = kw.halfWidth - .6;
     const legRect = function (k) { return { x: FX(-kw.halfWidth), y: n(FY(k > 0 ? kw.halfHeight : -kw.halfHeight + leg)), width: n(2 * kw.halfWidth * s), height: n(leg * s) }; };
-    if (m.tension) {
+    // "Show wrench" (state.showWrench, on unless false): off, the legs and
+    // the handle are left out of this view (the side view keeps them).
+    const showWrench = m.tension && state.showWrench !== false;
+    svg.setAttribute('data-wrench', showWrench ? 'shown' : m.tension ? 'hidden' : '');
+    if (showWrench) {
       const behind = el(moving, 'g', { 'data-part': 'tension-wrench-front' });
       [1, -1].forEach(function (k) { el(behind, 'rect', Object.assign({ fill: C.wrench, 'data-part': 'wrench-leg' }, legRect(k))); });
       [[C.wrenchCase, 11, 'wrench-handle-case'], [C.wrench, 6, 'wrench-handle-front']].forEach(function (p) {
@@ -1079,7 +1083,7 @@
       const r = (a === undefined ? angle : a) * Math.PI / 180, dx = x * s, dy = -y * s;
       return [n(cx + dx * Math.cos(r) - dy * Math.sin(r)), n(cy + dx * Math.sin(r) + dy * Math.cos(r))];
     };
-    if (m.tension) {
+    if (showWrench) {
       const over = el(moving, 'g', { 'data-part': 'tension-wrench-front-over' });
       [1, -1].forEach(function (k) { el(over, 'rect', Object.assign({ fill: 'none', stroke: C.wrench, 'stroke-width': 1.6, 'stroke-dasharray': '3 2', 'data-part': 'wrench-leg-outline' }, legRect(k))); });
       [[C.wrenchCase, 6.6], [C.wrench, 2.6]].forEach(function (p) {
@@ -1210,7 +1214,23 @@
       const p = turned(-1, shaft);
       line(svg, 22 + labelWidth(en ? 'Pick' : 'ピック'), 262, p[0], p[1], { stroke: C.toolEdge, 'stroke-width': 1.4 });
     }
+    // The switch "Show wrench", at the right of the heading row, only with
+    // tension and only when asked for (state.wrenchSwitch: the tab, not the
+    // drawings of "Learn"). One switch in the drawing (role switch, Space or
+    // Enter), clear of the labels on the right and of the enlarged box.
+    if (m.tension && state.wrenchSwitch) {
+      const on = showWrench, W = WRENCH_SWITCH;
+      const toggle = el(svg, 'g', { role: 'switch', tabindex: 0, 'aria-checked': String(on), 'aria-label': en ? 'Show wrench' : 'レンチを表示', class: 'pin-select-target wrench-toggle', 'data-part': 'wrench-toggle' });
+      el(toggle, 'rect', { x: W.x, y: W.y, width: W.w, height: W.h, rx: 6, fill: 'transparent', 'pointer-events': 'all', 'data-part': 'wrench-toggle-hit' });
+      const tx = W.x + W.w - 6 - W.track;
+      text(toggle, tx - 8, W.y + W.h / 2 + 7, en ? 'Show wrench' : 'レンチを表示', { 'font-size': 20, 'font-weight': 700, 'text-anchor': 'end', fill: C.text, 'aria-hidden': 'true', 'data-part': 'wrench-toggle-label' });
+      el(toggle, 'rect', { x: tx, y: W.y + (W.h - 24) / 2, width: W.track, height: 24, rx: 12, fill: on ? '#096963' : '#ffffff', stroke: on ? '#096963' : '#5b6f76', 'stroke-width': 2, 'data-part': 'wrench-toggle-track' });
+      el(toggle, 'circle', { cx: on ? tx + W.track - 12 : tx + 12, cy: W.y + W.h / 2, r: 8, fill: on ? '#ffffff' : '#5b6f76', 'data-part': 'wrench-toggle-knob' });
+    }
   }
+  // The switch "Show wrench" in the front view: its box (the hit area) and
+  // the width of its track, in the units of the drawing.
+  const WRENCH_SWITCH = Object.freeze({ x: 306, y: 6, w: 190, h: 48, track: 44 });
 
   // "Learn": the five wafers of layout A side by side, seen from the front,
   // each slot tilted by its offset made OFFSET_TILT times larger (degrees per

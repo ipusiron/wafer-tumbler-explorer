@@ -49,8 +49,8 @@
     open: { edit: false, slow: false, keyLegend: false, kind: false, compareLegend: false, toolOrder: false, toolLegend: false },
     // "Open with tools": the tension, the wafers that stay, and the pick
     // (in core), how far the plug is turned with "Turn the plug" (angle),
-    // the view, and the hint. None of this is saved.
-    tool: { mech: C.createToolState(), angle: 0, moving: null, lastMove: null, view: 'side', hint: false, order: [], lastSet: null, note: '' },
+    // the view, the hint, and whether the front view shows the wrench. None of this is saved.
+    tool: { mech: C.createToolState(), angle: 0, moving: null, lastMove: null, view: 'side', hint: false, wrench: true, order: [], lastSet: null, note: '' },
     // "Count key differs": the design of the lock and the key to count.
     count: { faces: 'double', orientation: 'fixed', keyType: 'reversible', steps: 5, wafers: 5 },
     // "Compare keys": the kind of key, and the lock with one wafer changed
@@ -734,6 +734,10 @@
     radioKeys(VIEWS.map(([id])=>'tool-view-'+id),id=>{state.tool.view=id.slice(10);autoToolFront=false;render();});
     on('tool-turn','click',turnTool);
     on('tool-reset','click',resetTool);
+    // "Show wrench" in the front view (drawn in the drawing): a click, or Space or Enter.
+    const toggleWrench=()=>{state.tool.wrench=!state.tool.wrench;render();};
+    on('tool-front','click',e=>{if(e.target.closest('[data-part="wrench-toggle"]'))toggleWrench();});
+    on('tool-front','keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest('[data-part="wrench-toggle"]')){e.preventDefault();toggleWrench();}});
     on('tool-direction','change',e=>{if(toolLocked()){e.target.value=state.tool.mech.direction;return;}configureTool({direction:e.target.value});});
     on('tool-layout','change',e=>{if(toolLocked()){e.target.value=state.tool.mech.layout;return;}configureTool({layout:e.target.value});});
     on('tool-order','toggle',e=>{state.open.toolOrder=e.target.open;});
@@ -1247,8 +1251,11 @@
     const focused=$('tool-side').contains(document.activeElement)?document.activeElement.closest('[data-tool-wafer]'):null;
     // How hard the ball is pressed, while it is dragged (steps of the drag).
     const press=toolDrag&&toolDrag.ball&&C.toolRakes(model.tool)&&model.ball.press?toolDrag.amount:null;
-    const draw={model,lang:state.lang,hint:t.hint,angle:t.angle,turn:toolTurn(model),tool:model.tool,crop:!wide.matches,tall:small.matches,tight:narrow.matches,press};
+    const draw={model,lang:state.lang,hint:t.hint,angle:t.angle,turn:toolTurn(model),tool:model.tool,crop:!wide.matches,tall:small.matches,tight:narrow.matches,press,showWrench:t.wrench,wrenchSwitch:true};
+    // The switch "Show wrench" is drawn again: keep the focus on it.
+    const wrenchFocused=$('tool-front').contains(document.activeElement)&&document.activeElement.closest('[data-part="wrench-toggle"]');
     D.renderToolSide($('tool-side'),draw);D.renderToolFront($('tool-front'),draw);
+    if(wrenchFocused){const again=$('tool-front').querySelector('[data-part="wrench-toggle"]');if(again)again.focus({preventScroll:true});}
     if(focused&&(wide.matches||t.view==='side')){const again=$('tool-side').querySelector(`[data-tool-wafer="${focused.dataset.toolWafer}"]`);if(again)again.focus({preventScroll:true});}
     $('tool-side').classList.toggle('is-dragging',!!toolDrag);
     $('tool-stage').dataset.view=t.view;
@@ -1286,7 +1293,7 @@
     Object.assign(panel.dataset,{tension:model.tension,hint:t.hint,direction:model.direction,layout:model.layout,binding:model.bindingIndex===null?'':model.bindingIndex+1,
       setCount:model.setCount,overset:model.oversetIndex===null?'':model.oversetIndex+1,angle:t.angle,playing:moving,pick:c.inserted===1?c.selected+1:'',
       out:c.inserted===1?model.wafers[c.selected].out:'',facing:c.facing,push:c.part&&model.wafers[c.selected].held?c.part:'',order:t.order.map(i=>i+1).join(' '),view:t.view,
-      tool:model.tool,strength:model.strength,force:model.force,ball:ballMode?model.ball.at:'',press:ballMode&&model.ball.press?model.ball.press:'',result:ballMode&&model.ball.result?model.ball.result.kind+' '+(model.ball.result.index+1):''});
+      tool:model.tool,wrench:t.wrench,strength:model.strength,force:model.force,ball:ballMode?model.ball.at:'',press:ballMode&&model.ball.press?model.ball.press:'',result:ballMode&&model.ball.result?model.ball.result.kind+' '+(model.ball.result.index+1):''});
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();render();}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(keyDrag||toolDrag)){event.preventDefault();finishKeyDrag();finishToolDrag(true);render();}});

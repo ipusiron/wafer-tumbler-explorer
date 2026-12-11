@@ -1084,6 +1084,27 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
 });
 
+test('tools: the switch "Show wrench" in the front view, on at first and not saved', () => {
+  const page = boot('ja', { reduce: true });
+  click(page, 'tab-tool');
+  const panel = page.elements.get('panel-tool');
+  const last = () => page.drawn.filter(s => !s.meter && 'wrenchSwitch' in s).at(-1);
+  assert.deepEqual([panel.dataset.wrench, last().showWrench, last().wrenchSwitch], [true, true, true]);
+  const toggle = { closest: selector => (selector === '[data-part="wrench-toggle"]' ? {} : null) };
+  page.listeners.get('tool-front:click')({ target: toggle });
+  assert.deepEqual([panel.dataset.wrench, last().showWrench], [false, false]);
+  // Space and Enter switch it too; other keys and other places do not.
+  page.listeners.get('tool-front:keydown')({ key: ' ', target: toggle, preventDefault() {} });
+  assert.equal(panel.dataset.wrench, true);
+  page.listeners.get('tool-front:keydown')({ key: 'Enter', target: toggle, preventDefault() {} });
+  assert.equal(panel.dataset.wrench, false);
+  page.listeners.get('tool-front:keydown')({ key: 'a', target: toggle, preventDefault() {} });
+  page.listeners.get('tool-front:click')({ target: { closest() { return null; } } });
+  assert.equal(panel.dataset.wrench, false);
+  // Only the language and the theme are saved.
+  assert.ok(Object.keys(page.saved).every(k => /^wafer-tumbler-(lang|theme)$/.test(k)), Object.keys(page.saved).join(' '));
+});
+
 test('tools, ball pick: the English status texts read as sentences', () => {
   const page = boot('en', { reduce: true });
   click(page, 'tab-tool');

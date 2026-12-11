@@ -80,8 +80,10 @@ function boot(lang, options = {}) {
 
 const idsIn = markup => [...markup.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
 const click = (page, id) => page.listeners.get(id + ':click')({ target: { closest() { return null; } } });
+// No key is chosen at first. The tests that only need a key to work with take key B first.
+const chooseB = page => { const panel = page.elements.get('panel-key'); if (panel && !panel.dataset.preset) click(page, 'key-B'); };
 const text = (page, id) => page.elements.get(id).textContent;
-const insert = page => page.listeners.get('insertion:input')({ target: { value: '1000' } });
+const insert = page => { chooseB(page); page.listeners.get('insertion:input')({ target: { value: '1000' } }); };
 const keyPanel = markup => markup.slice(markup.indexOf('<section id="panel-key"'), markup.indexOf('<section id="panel-tool"'));
 const countPanel = markup => markup.slice(markup.indexOf('<section id="panel-count"'), markup.indexOf('<section id="panel-learn"'));
 const comparePanel = markup => markup.slice(markup.indexOf('<section id="panel-compare"'), markup.indexOf('<section id="panel-count"'));
@@ -441,6 +443,7 @@ test('nothing about pins is left on the page, except the one comparison under th
 test('two views (side, front); the front view shows the wafer or the keyway with its own switch; the note tells how to recognize the lock', () => {
   for (const lang of ['ja', 'en']) {
     const page = boot(lang, { reduce: true });
+    chooseB(page);
     // The help is read in short pieces; read it joined up here.
     const markup = page.markup().replace(/。<br>/g, '。').replace(/ ?<br>/g, ' ').replace(/。<\/p><p>/g, '。').replace(/([.)”])<\/p><p>/g, '$1 ');
     assert.match(markup, lang === 'ja' ? /<div id="view-switch" class="view-switch" role="radiogroup" aria-label="図の向き"><button[^>]*id="view-side"[^>]*>横から<\/button><button[^>]*id="view-front"[^>]*>正面から<\/button><\/div>/ : /id="view-front"[^>]*>Front<\/button><\/div>/);
@@ -532,6 +535,7 @@ test('the title and the first mention of the wafer', () => {
 
 test('only the matching key all the way in lets the plug turn, and the screen says why not', () => {
   const page = boot('ja');
+  chooseB(page);
   const turn = page.elements.get('turn-action');
   for (const name of ['A', 'B', 'C']) assert.equal(text(page, 'key-result-' + name).replace(/​/g, ''), 'まだ試していません');
   assert.equal(text(page, 'alignment'), 'そろった板：0/5枚');
@@ -591,6 +595,7 @@ test('key B turns the plug 90°, the key cannot come out until it is turned back
 
 test('partway in, the status says which edge each wafer rests on', () => {
   const page = boot('ja');
+  chooseB(page);
   page.listeners.get('insertion:input')({ target: { value: '500' } });
   assert.equal(text(page, 'reason'), '鍵の鍵山に沿って、板が上下しています。');
   assert.equal(page.elements.get('aha-text').textContent, '上に出る板は鍵の下の縁に、下に出る板は鍵の上の縁に当たります。');
@@ -619,6 +624,7 @@ test('a key made by hand: the status names every wafer that does not fit', () =>
 
 test('the English status texts read as sentences', () => {
   const page = boot('en', { reduce: true });
+  chooseB(page);
   assert.equal(text(page, 'alignment'), 'Wafers lined up: 0/5');
   click(page, 'key-A'); insert(page);
   assert.equal(text(page, 'reason'), 'Cut 3 is too low to pull the wafer all the way in. Its upper end is in the upper groove, so the plug cannot turn, even with the other four lined up.');
@@ -1124,6 +1130,25 @@ test('tools: a wafer that was not pinched goes back, and the status keeps saying
 test('the first lines of "Open with tools" say what "set" (段差に乗る) means', () => {
   for (const lang of ['ja', 'en']) {
     assert.match(toolPanel(boot(lang).markup()), lang === 'ja' ? /<p class="guide">[^<]*板をちょうど真ん中にそろえると、板の端が溝の横の段差に乗り、ばねに押されても戻らなくなります（段差に乗る）。<\/p>/ : /<p class="guide">[^<]*so the spring cannot push it back \(the wafer is set\)\.<\/p>/);
+  }
+});
+
+test('open with a key: no key is chosen at first; "Insert key" says to choose one, and the three keys are there to try', () => {
+  for (const lang of ['ja', 'en']) {
+    const page = boot(lang, { reduce: true });
+    const panel = page.elements.get('panel-key');
+    assert.equal(panel.dataset.preset, null);
+    assert.equal(text(page, 'alignment'), lang === 'ja' ? '鍵を選んでください' : 'Choose a key');
+    assert.equal(text(page, 'key-why'), lang === 'ja' ? 'まず鍵A・B・Cから1本選んでください。' : 'First choose key A, B, or C.');
+    // The markup starts with no key checked.
+    assert.doesNotMatch(keyPanel(page.markup()), /id="key-[ABC]" class="key-choice" aria-checked="true"/);
+    // Pressing it does not move the key.
+    click(page, 'key-action');
+    assert.equal(panel.dataset.insertion, 0);
+    // Once a key is chosen, the button works.
+    click(page, 'key-A');
+    assert.equal(panel.dataset.preset, 'A');
+    assert.notEqual(text(page, 'key-why'), lang === 'ja' ? 'まず鍵A・B・Cから1本選んでください。' : 'First choose key A, B, or C.');
   }
 });
 

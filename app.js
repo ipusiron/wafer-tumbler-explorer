@@ -40,7 +40,8 @@
     lang: ['ja', 'en'].includes(query) ? query : read('lang', ['ja', 'en'], 'ja'),
     theme: read('theme', ['light', 'dark'], matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     speed: 'normal', tab: 'key',
-    key: [...presets.B], preset: 'B', insertion: 0, angle: 0, selected: 2,
+    // No key is chosen at first: the three keys are there to try.
+    key: [...presets.B], preset: null, insertion: 0, angle: 0, selected: 2,
     phase: 'insert', playing: false,
     view: 'side', frontSeen: false, tried: { A: false, B: false, C: false },
     // The kind of key, whether it goes in upside down, and what the front
@@ -307,6 +308,8 @@
   function canMoveKey() {
     return state.angle===0&&!(state.playing&&['rotate','return'].includes(state.phase));
   }
+  // A key is chosen (A, B, C, or one made by hand).
+  const keyChosen=()=>state.preset!==null;
   function finishKeyDrag() {
     if(!keyDrag)return;
     const drag=keyDrag;keyDrag=null;
@@ -703,6 +706,8 @@
   }
   function moveKey() {
     if(!canMoveKey())return;
+    // No key yet: the button says why, and the first key takes the focus.
+    if(!keyChosen()){render();$('key-A').focus();return;}
     if(state.playing){pause();render();return;}
     sideUnlessKeyway();start(keyDirection());
   }
@@ -738,7 +743,7 @@
     on('turn-action','click',turnPlug);
     // One stop for the Tab key; the arrow keys move between the two views.
     radioKeys(VIEWS.map(([id])=>'view-'+id),id=>{state.view=id.slice(5);autoFront=false;if(state.view==='front')state.frontSeen=true;render();});
-    on('insertion','input',e=>{if(!canMoveKey())return;pause();setKeyInsertion(Number(e.target.value)/1000);render();});
+    on('insertion','input',e=>{if(!canMoveKey()||!keyChosen())return;pause();setKeyInsertion(Number(e.target.value)/1000);render();});
     on('insertion','change',fullInsertion);
     on('reset','click',()=>{resetKey();render();});
     // The speed is not saved.
@@ -1007,6 +1012,8 @@
   // Title, up to three sentences, and an optional "aha" note for the key tab.
   function keyStatus(model) {
     const title=U(`そろった板：${model.alignedCount}/5枚`,`Wafers lined up: ${model.alignedCount}/5`);
+    if(!keyChosen())return {tone:'',title:U('鍵を選んでください','Choose a key'),
+      body:U('鍵A・B・Cの3本を試して、合う鍵を探します。まず上の3本から1本選んでください。','Try keys A, B, and C to find the one that fits. First choose one of the three above.'),aha:''};
     if(state.angle===C.TURN)return {tone:'open',title:U('開きました','Unlocked'),
       body:U('内筒が回りました（この模型では90°まで回ります）。外筒と溝は動きません。実物では、内筒の奥の部品が動いて、扉や引き出しを止めている爪が外れます。','The plug has turned (90° at most in this model). The housing and its grooves do not move. In a real lock, a part behind the plug moves and releases the catch that holds the door or drawer shut.'),
       aha:U('いまは鍵を抜けません。板の両端の外が外筒の壁になり、板が上下に動けないからです。','The key cannot come out now. The housing wall is right outside both ends of each wafer, so the wafers cannot move.')};
@@ -1072,8 +1079,8 @@
   function keywayShown() { return state.look==='keyway'&&(wide.matches||state.view==='front'); }
   function render() {
     const model=C.sample(state.key,state.insertion,cut()), turning=state.angle>0, keyMovable=canMoveKey();
-    const draw={key:state.key,cut:cut(),insertion:state.insertion,angle:state.angle,selected:state.selected,lang:state.lang,keyInteractive:keyMovable,
-      crop:!wide.matches,tall:small.matches,tight:narrow.matches,markSelected:wide.matches||state.frontSeen,showBlockers:state.insertion===1,markCuts:state.preset==='A'||state.preset==='C',hint:state.insertion===0&&keyMovable&&!state.playing};
+    const draw={key:state.key,cut:cut(),insertion:state.insertion,angle:state.angle,selected:state.selected,lang:state.lang,keyInteractive:keyMovable&&keyChosen(),
+      crop:!wide.matches,tall:small.matches,tight:narrow.matches,markSelected:wide.matches||state.frontSeen,showBlockers:state.insertion===1,markCuts:state.preset==='A'||state.preset==='C',hint:state.insertion===0&&keyMovable&&keyChosen()&&!state.playing};
     const panel=$('panel-key');
     panel.dataset.insertion=state.insertion;panel.dataset.angle=state.angle;panel.dataset.phase=state.phase;panel.dataset.playing=state.playing;panel.dataset.aligned=model.alignedCount;
     TABS.forEach(([tab])=>{$('panel-'+tab).hidden=tab!==state.tab;$('tab-'+tab).setAttribute('aria-selected',state.tab===tab);$('tab-'+tab).tabIndex=state.tab===tab?0:-1;});
@@ -1081,7 +1088,7 @@
     // the first one takes the Tab key).
     for(const name of Object.keys(presets)){
       $('key-'+name).setAttribute('aria-checked',String(state.preset===name));$('key-'+name).disabled=!keyMovable;
-      $('key-'+name).tabIndex=state.preset===name||(state.preset==='custom'&&name==='A')?0:-1;
+      $('key-'+name).tabIndex=state.preset===name||((state.preset==='custom'||state.preset===null)&&name==='A')?0:-1;
       setText('key-result-'+name,state.tried[name]?keyResult(presets[name]):U('まだ試して​いません','Not tried yet'));
       $('key-'+name).dataset.tried=state.tried[name];
     }
@@ -1099,7 +1106,7 @@
     KINDS.forEach(([id])=>{$('kind-'+id).setAttribute('aria-checked',String(state.keyType===id));$('kind-'+id).tabIndex=state.keyType===id?0:-1;$('kind-'+id).disabled=!keyMovable;});
     $('key-flip').checked=state.flipped;$('key-flip').disabled=!keyMovable;
     $('front-look').checked=state.look==='keyway';
-    $('insertion').value=Math.round(state.insertion*1000);$('insertion').disabled=!keyMovable;
+    $('insertion').value=Math.round(state.insertion*1000);$('insertion').disabled=!keyMovable||!keyChosen();
     $('insertion-value').textContent=Math.round(state.insertion*100)+'%';
     $('speed').value=state.speed;
     const status=keyStatus(model);
@@ -1114,6 +1121,8 @@
     const turnBack=state.angle===C.TURN||(turning&&state.phase==='return');
     setText('key-action',moving?U('止める','Stop'):keyDirection()==='withdraw'?U('鍵を抜く','Pull key out'):U('鍵を入れる','Insert key'));
     $('key-action').disabled=!keyMovable;
+    // Before a key is chosen the button stays focusable and says why under it.
+    $('key-action').setAttribute('aria-disabled',String(!keyChosen()));
     setText('turn-action',rotating?U('止める','Stop'):turnBack?U('元に戻す','Turn back'):U('内筒を回す','Turn the plug'));
     // The button stays focusable while it cannot be used, so the reason
     // under it is read together with its name.
@@ -1121,7 +1130,7 @@
     $('turn-action').setAttribute('aria-disabled',String(turnLocked));$('turn-action').dataset.locked=turnLocked;
     const turnNext=turning||rotating||(model.canTurn&&state.phase!=='ready');
     $('turn-action').classList.toggle('primary',turnNext);$('key-action').classList.toggle('primary',!turnNext);
-    setText('key-why',!keyMovable?(turnBack||state.angle===0?U('元に戻すと、鍵を抜けます。','Turn the plug back to pull the key out.'):U('最後まで回してから元に戻すと、鍵を抜けます。','Finish turning, then turn back to pull the key out.')):state.insertion<1?U('鍵を奥まで入れると回せます。','Insert the key all the way to turn the plug.'):!model.canTurn?U('板がそろっていないので回せません。','The wafers are not lined up, so the plug cannot turn.'):'');
+    setText('key-why',!keyChosen()?U('まず鍵A・B・Cから1本選んでください。','First choose key A, B, or C.'):!keyMovable?(turnBack||state.angle===0?U('元に戻すと、鍵を抜けます。','Turn the plug back to pull the key out.'):U('最後まで回してから元に戻すと、鍵を抜けます。','Finish turning, then turn back to pull the key out.')):state.insertion<1?U('鍵を奥まで入れると回せます。','Insert the key all the way to turn the plug.'):!model.canTurn?U('板がそろっていないので回せません。','The wafers are not lined up, so the plug cannot turn.'):'');
     $('stage').dataset.view=state.view;$('stage').dataset.look=state.look;
     VIEWS.forEach(([id])=>{$('view-'+id).setAttribute('aria-checked',String(state.view===id));$('view-'+id).tabIndex=state.view===id?0:-1;});
     // The switch for what the front view shows is there while the front

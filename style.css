@@ -216,7 +216,7 @@ button[aria-pressed=true],button[aria-selected=true],.primary,button[role=radio]
 .compare-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.2rem .75rem}
 .compare-grid>*{min-width:0}
 .compare-grid svg{width:100%;height:auto}
-@media(min-width:700px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column}}
+@media(min-width:360px){.compare-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column;gap:.2rem .4rem}}
 .compare-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 .5rem;font-size:.875rem;line-height:1.35;margin-top:.3rem}
 .compare-value{font-size:.8125rem;font-weight:400;color:var(--muted)}
 .front-wrap{background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--border)}

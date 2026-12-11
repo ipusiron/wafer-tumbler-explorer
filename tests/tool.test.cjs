@@ -540,10 +540,12 @@ test('the ball pick: taking the tension off lets every wafer go; a new tool take
   assert.ok(Object.isFrozen(before.ball));
   assert.equal(JSON.stringify(stroke(ballState(), 'down')), JSON.stringify(stroke(ballState(), 'down')));
 });
-// The half diamond moves as the hook does, and the diamond as the ball pick
-// does: the same actions give the same results (only the name of the tool differs).
+// One wafer at a time, the half diamond moves as the hook does, and the
+// diamond rakes as the ball pick does: the same actions give the same results
+// (only the name of the tool differs; the half diamond can also rake, so it
+// carries a ball).
 test('the half diamond gives the same results as the hook, and the diamond as the ball pick', () => {
-  const same = (a, b) => { const x = core.sampleTool(a), y = core.sampleTool(b); delete x.tool; delete y.tool; assert.deepEqual(x, y); };
+  const same = (a, b) => { const x = core.sampleTool(a), y = core.sampleTool(b); delete x.tool; delete y.tool; if (a.tool === 'hook') { delete x.ball; delete y.ball; } assert.deepEqual(x, y); };
   for (const [direction, layout] of [['cw', 'a'], ['ccw', 'a'], ['cw', 'b'], ['ccw', 'b']]) {
     // One wafer at a time: line up, push past the middle, push back, turn the tip over.
     let h = core.createToolState({ tension: true, direction, layout, tool: 'hook' });
@@ -578,7 +580,46 @@ test('the half diamond gives the same results as the hook, and the diamond as th
     ];
     for (const step of rakeSteps) { b = step(b); m = step(m); same(b, m); }
   }
-  // The diamond does not go into one window, and the half diamond does not rake.
+  // The diamond does not go into one window, and the hook does not rake.
   assert.throws(() => core.updateTool(core.createToolState({ tool: 'diamond' }), { type: 'face', facing: 'up' }), RangeError);
-  assert.throws(() => core.updateTool(core.createToolState({ tool: 'half-diamond' }), { type: 'ball', at: 10, press: null }), RangeError);
+  assert.throws(() => core.updateTool(core.createToolState({ tool: 'hook' }), { type: 'ball', at: 10, press: null }), RangeError);
+  assert.deepEqual(['hook', 'half-diamond', 'ball', 'diamond'].map(core.toolCanRake), [false, true, true, true]);
+});
+
+// The half diamond also rakes, as the ball pick does, but its peak is on one
+// side: a stroke touches only the edges on the side the peak points to.
+test('the half diamond rakes only the edges on the side of its peak; turned over, the other edges', () => {
+  for (const [direction, layout] of [['cw', 'a'], ['ccw', 'a'], ['cw', 'b'], ['ccw', 'b']]) {
+    const order = core.bindingOrder(direction, layout);
+    const first = order[0], way = core.SIDES[first] === 'up' ? 'down' : 'up';
+    // Facing the way that moves the pinched wafer: a light stroke sets it, as with the ball.
+    let hd = core.createToolState({ tension: true, direction, layout, tool: 'half-diamond' });
+    if (way === 'up') hd = core.updateTool(hd, { type: 'face', facing: 'up' });
+    let ball = core.createToolState({ tension: true, direction, layout, tool: 'ball' });
+    hd = core.rakeStroke(hd, way); ball = core.rakeStroke(ball, way);
+    assert.deepEqual(hd.set, ball.set);
+    assert.equal(hd.set[first], true);
+    // Facing the other way, the same stroke presses nothing: no wafer moves.
+    let other = core.createToolState({ tension: true, direction, layout, tool: 'half-diamond' });
+    if (way === 'down') other = core.updateTool(other, { type: 'face', facing: 'up' });
+    const pressed = core.updateTool(core.updateTool(other, { type: 'ball', at: 128, press: null }), { type: 'ball', at: 128, press: way });
+    assert.equal(pressed.ball.press, null);
+    assert.equal(core.sampleTool(pressed).raking, true);
+    const after = core.rakeStroke(other, way);
+    assert.ok(after.set.every(s => !s), direction + layout);
+    // Turned over, the other edges: the stroke that did nothing now sets it.
+    const turned = core.rakeStroke(core.updateTool(other, { type: 'face', facing: way }), way);
+    assert.equal(turned.set[first], true);
+  }
+  // A numbered circle puts it into one window again (it stops raking); raking takes it out of the window.
+  let s = core.createToolState({ tension: true, tool: 'half-diamond' });
+  s = core.updateTool(s, { type: 'ball', at: 60, press: null });
+  assert.deepEqual([core.sampleTool(s).raking, s.contact.inserted], [true, 0]);
+  s = core.updateTool(s, { type: 'contact', selected: 2, inserted: 1, out: null });
+  assert.deepEqual([core.sampleTool(s).raking, s.ball.at, s.contact.inserted], [false, -12, 1]);
+  s = core.updateTool(s, { type: 'ball', at: 70, press: null });
+  assert.deepEqual([core.sampleTool(s).raking, s.contact.inserted], [true, 0]);
+  // Waiting outside the lock, it is not raking (drawn as waiting, as the hook).
+  assert.equal(core.sampleTool(core.createToolState({ tool: 'half-diamond' })).raking, false);
+  assert.equal(core.sampleTool(core.createToolState({ tool: 'ball' })).raking, true);
 });

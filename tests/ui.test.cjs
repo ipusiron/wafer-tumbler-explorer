@@ -1088,6 +1088,36 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
 });
 
+test('tools, half diamond: one wafer at a time as the hook, and raking on the side of its peak', () => {
+  const page = boot('ja', { reduce: true });
+  click(page, 'tab-tool');
+  click(page, 'tool-kind-half-diamond');
+  const panel = page.elements.get('panel-tool');
+  tension(page, true);
+  // The switch for the tip stays; no meter, no force of the tension (that of the ball works).
+  assert.deepEqual([page.elements.get('tool-facing-row').hidden, page.elements.get('tool-meter').hidden, page.elements.get('tool-band-wrench').hidden], [false, true, true]);
+  // The arrow key toward the peak (down at first) rakes the lower edges: wafer 3 is set.
+  rakeKey(page, 'ArrowDown');
+  assert.equal(panel.dataset.setCount, 1);
+  assert.match(text(page, 'tool-body'), /ハーフダイヤモンド|3番の板がそろって/);
+  assert.doesNotMatch(toolText(page).join(''), /ボール/);
+  // Toward its flat back (up), it presses nothing, and the status says so.
+  rakeKey(page, 'ArrowUp');
+  assert.equal(panel.dataset.setCount, 1);
+  assert.match(text(page, 'tool-body'), /^ハーフダイヤモンドの山は下を向いているので、平らな背の側（上の縁）はかけません。/);
+  // Turned over (up), the up arrow rakes the upper edges: wafer 1, pinched next, needs the lower ones.
+  page.listeners.get('tool-facing-up:click')({ target: { closest() { return null; } } });
+  rakeKey(page, 'ArrowUp');
+  assert.equal(panel.dataset.result, 'wrong 1');
+  assert.equal(page.elements.get('tool-aha-text').textContent, 'ハーフダイヤモンドは山の向いた側の縁だけをかきます。反対の縁は「先」を切り替えてかきます。');
+  page.listeners.get('tool-facing-down:click')({ target: { closest() { return null; } } });
+  rakeKey(page, 'ArrowDown');
+  assert.equal(panel.dataset.setCount, 2);
+  // A numbered circle puts it into one window, as the hook.
+  page.listeners.get('tool-side:click')({ target: waferTarget(3) });
+  assert.deepEqual([panel.dataset.raking, panel.dataset.pick], [false, 4]);
+});
+
 test('tools: the switch "Show wrench" in the front view, on at first and not saved', () => {
   const page = boot('ja', { reduce: true });
   click(page, 'tab-tool');

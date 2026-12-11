@@ -50,8 +50,8 @@ for (const lang of ['ja', 'en']) {
   test('Learn: the four cards on the tools are separate cards, in ' + lang, () => {
     const titles = cardsOf(T.learning(lang)).map(m => textOf(m[0].match(/<h3>([\s\S]*?)<\/h3>/)[1]).replace(/\s+/g, ' ').trim());
     const want = lang === 'ja'
-      ? [/フックピックで1枚ずつ（シングルピッキング）/, /ボール・ハーフダイヤモンドでかく（レーキング）/, /ボール・ダイヤモンドは裏返しがいらない/, /ピンテンションとダブルサイドテンション/]
-      : [/One at a time with a hook pick \(single picking\)/, /Raking with a ball or a half diamond/, /No need to turn a ball or a diamond over/, /L-shaped and double-sided tension wrenches/];
+      ? [/フックピックで1枚ずつ（バインド＆フィール解錠）/, /ボール・ハーフダイヤモンド・ダイヤモンドでかく（レーキング）/, /ボール・ダイヤモンドは裏返しがいらない/, /ピンテンションとダブルサイドテンション/]
+      : [/One at a time with a hook pick \(single picking\)/, /Raking with a ball, a half diamond, or a diamond/, /No need to turn a ball or a diamond over/, /L-shaped and double-sided tension wrenches/];
     const found = want.map(re => titles.findIndex(t => re.test(t)));
     assert.ok(found.every(i => i >= 0), JSON.stringify(titles));
     assert.equal(new Set(found).size, 4);

@@ -176,8 +176,10 @@
     document.querySelectorAll('.theory-svg').forEach(el=>D.renderLearning(el,el.dataset.example,state.lang));
   }
 
-  // How to use the pick, under the status: the hook or the ball.
+  // How to use the pick, under the status: the hook, the ball, or the half
+  // diamond (which does both).
   function toolHow(kind) {
+    if(kind==='half-diamond')return U('番号の丸を押すと、ピックの先がその板の窓に入り、上下にドラッグして板を1枚ずつ動かします。錠前の外から奥へ差し込み、山の向いた側へ押し当てて手前へ引くと、板をかきます。','Select a numbered circle to put the tip into that wafer’s window and drag it up or down to move one wafer. Or drag the pick in from outside the lock, press it toward its peak, and draw it out to rake.');
     if(C.toolRakes(kind))return U('ピックを奥（右）へドラッグして差し込み、上か下へ押し当ててから手前（左）へ引くと、ピックの先が窓の縁をかいて板が動きます。大きく押し当てるほど強くかきます。','Drag the pick in (to the right), press it up or down, and draw it toward you (to the left): its tip rakes the edges of the windows and moves the wafers. The harder you press, the more firmly it rakes.');
     return U('番号の丸を押すと、ピックの先がその板の窓に入ります。ピックを上下にドラッグして板を動かし、1・3・5番は下へ、2・4番は上へ動かすとそろいます。','Select a numbered circle to put the tip of the pick into that wafer’s window. Drag the pick up or down to move the wafer: 1, 3, and 5 line up when moved down, 2 and 4 when moved up.');
   }
@@ -408,6 +410,13 @@
     setToolMech(C.updateTool(t.mech,{type:'contact',selected,inserted,out,edge:edge||'align'}));
   }
   const balled=()=>C.toolRakes(state.tool.mech.tool);
+  // Raking now: the ball and the diamond always; the half diamond while it is
+  // drawn along the wafers (not in one window).
+  const halfDiamond=()=>state.tool.mech.tool==='half-diamond';
+  const raking=()=>balled()||(halfDiamond()&&toolModel().raking);
+  // The half diamond pressed toward its flat back: its peak is on the other
+  // side, so it presses nothing; the status says so.
+  const backSide=press=>halfDiamond()&&press!==null&&press!==toolContact().facing;
   // Move the ball pick: where its middle is, which edges it presses, and how
   // hard (light or firm; left out while it does not press).
   function moveBall(at,press,force) {
@@ -423,18 +432,19 @@
   }
   // One whole stroke with the keyboard: up or down, light or (with Shift) firm.
   function rakeOnce(press,force) {
-    if(toolLocked()||!balled())return;
+    if(toolLocked()||!C.toolCanRake(state.tool.mech.tool))return;
     pause();
     const loose=!state.tool.mech.tension;
     state.tool.note='';
     setToolMech(C.rakeStroke(state.tool.mech,press,force));
-    if(loose)state.tool.note='loose';
+    if(backSide(press))state.tool.note='backside';
+    else if(loose)state.tool.note='loose';
     render();
   }
   // The pick stops pushing; it stays where it is along the keyway. Without
   // tension a wafer that was moved goes back, and the status says so.
   function restPick() {
-    if(balled()){restBall();return;}
+    if(raking()){restBall();return;}
     const c=toolContact(),m=toolModel(),w=c.inserted===1?m.wafers[c.selected]:null;
     const moved=w&&c.out!==null&&w.out!==C.REST;
     movePick(c.selected,c.inserted,null,'align');
@@ -495,8 +505,8 @@
       if(target)selectToolWafer(Number(target.dataset.toolWafer));
     });
     svg.addEventListener('keydown',event=>{
-      // The ball pick: the up and down arrow keys rake once, lightly; with Shift, firmly.
-      if(balled()&&event.target.closest('[data-part="tool-assembly"]')){
+      // The ball pick (and the half diamond): the up and down arrow keys rake once, lightly; with Shift, firmly.
+      if(C.toolCanRake(state.tool.mech.tool)&&event.target.closest('[data-part="tool-assembly"]')){
         if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();rakeOnce(event.key==='ArrowUp'?'up':'down',event.shiftKey?'firm':'light');}
         return;
       }
@@ -512,7 +522,9 @@
       const point=svgPoint(svg,event);if(!point||!onPick(svg,event.target,point))return;
       event.preventDefault();pause();toolGesture=true;
       const c=toolContact();
-      toolDrag=balled()?{svg,pointerId:event.pointerId,startPoint:point,startAt:state.tool.mech.ball.at,press:null,force:null,amount:0,ball:true}:{svg,pointerId:event.pointerId,startPoint:point,startX:-12+(C.POSITIONS[c.selected]+12)*c.inserted,snapped:null};
+      // The half diamond rakes when it is taken outside the lock or while it
+      // rakes; put into one window (a numbered circle), it moves that wafer.
+      toolDrag=balled()||(halfDiamond()&&c.inserted===0)?{svg,pointerId:event.pointerId,startPoint:point,startAt:state.tool.mech.ball.at,press:null,force:null,amount:0,ball:true}:{svg,pointerId:event.pointerId,startPoint:point,startX:-12+(C.POSITIONS[c.selected]+12)*c.inserted,snapped:null};
       svg.setPointerCapture(event.pointerId);svg.focus({preventScroll:true});
       svg.classList.add('is-dragging');
       moveToolDrag(point);
@@ -546,7 +558,9 @@
     const force=C.ballForce(amount,drag.press&&(lift>0)===(drag.press==='up')?drag.force:null);
     drag.amount=force?amount:0;
     drag.press=force?(lift>0?'up':'down'):null;drag.force=force;
-    moveBall(at,drag.press,force);render();
+    moveBall(at,drag.press,force);
+    if(backSide(drag.press))state.tool.note='backside';
+    render();
   }
   function moveToolDrag(point) {
     const drag=toolDrag,svg=drag.svg;
@@ -1128,7 +1142,7 @@
         aha:U('回す方向や配置を変えると、挟まれる順が変わります。下の「挟まれる順」の欄で試せます。','A different turning direction or layout changes the order of pinching. Try it under “Order of pinching” below.')};
       if(t.note==='released')return {tone:'',title,
         body:U('テンションを抜いたので、段差に乗っていた板はばねに押されて、すべて元の溝に戻りました。もう一度テンションをかけて、最初からやり直してください。','The tension is off, so springs have pushed every wafer that was set back into its groove. Apply tension again and start over.'),aha:none};
-      if(C.toolRakes(model.tool))return ballLoose(model,none);
+      if(model.raking)return ballLoose(model,none);
       if(t.note==='dropped')return {tone:'',title,
         body:U('ピックを離すと、板はばねに押されて元の溝に戻りました。上のスイッチでテンションをかけてから、もう一度動かしてください。','When the pick let go, the spring pushed the wafer back into its groove. Apply tension with the switch above, then move it again.'),aha:none};
       if(held&&w.out!==C.REST)return {tone:'',title,
@@ -1140,7 +1154,7 @@
         aha:none||U('1・3・5番は上の溝に出ているので下へ、2・4番は下の溝に出ているので上へ動かすと、そろいます。','Wafers 1, 3, and 5 stick out into the upper groove, so they line up when moved down; 2 and 4 stick out into the lower groove, so they line up when moved up.')};
     }
     const b=model.bindingIndex;
-    if(C.toolRakes(model.tool))return ballStatus(model);
+    if(model.raking)return ballStatus(model);
     if(model.oversetIndex!==null){
       const o=model.oversetIndex,ow=model.wafers[o];
       if(held&&chosen===o&&c.edge==='back'&&c.out>ow.out-1e-9)return {tone:'warn',title:U('引き込みすぎです','Pulled in too far'),
@@ -1192,20 +1206,29 @@
     inference:U('テンションが強いと挟まれた板が固くて動かない、というのは資料ではなく、この模型の推論です。','That heavy tension makes the pinched wafer too stiff to move is not from a source but an inference of this model.')
   });
   // The ball pick without tension.
+  // The half diamond rakes only on the side of its peak.
+  const peakOnly=()=>U('ハーフダイヤモンドは山の向いた側の縁だけをかきます。反対の縁は「先」を切り替えてかきます。','The half diamond rakes only the edges on the side of its peak. Turn the tip over to rake the other edges.');
+  function backSideStatus(model,title) {
+    const up=model.contact.facing==='up';
+    return {tone:'',title,
+      body:U(`ハーフダイヤモンドの山は${up?'上':'下'}を向いているので、平らな背の側（${up?'下':'上'}の縁）はかけません。${up?'下':'上'}の縁をかくには、「先」を切り替えてください。`,`The peak of the half diamond points ${up?'up':'down'}, so its flat back cannot rake the ${up?'lower':'upper'} edges. Turn the tip over to rake them.`),aha:''};
+  }
   function ballLoose(model,none) {
     const w=ballWords(),b=model.ball,title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
+    if(state.tool.note==='backside')return backSideStatus(model,title);
     if(b.press)return {tone:'',title,
       body:w.doing(b.press,model.force)+U('テンションをかけていないので、ボールが通りすぎると板は元に戻ります。上のスイッチでテンションをかけてください。',' No tension is applied, so each wafer goes back once the ball has passed. Apply tension with the switch above.'),aha:none};
     if(state.tool.note==='loose')return {tone:'',title,
       body:U('ボールでかきましたが、テンションをかけていないので、板はすべて元に戻りました。上のスイッチでテンションをかけてから、もう一度かいてください。','The ball raked the wafers, but with no tension they all went back. Apply tension with the switch above, then rake again.'),aha:none};
     return {tone:'',title,
       body:U('まず、上のスイッチでテンション（内筒を回す力）をかけてください。マゼンタのテンションレンチが、鍵穴の上下にかかります。そのあと、ボールを奥へ差し込んで板をかきます。','First, apply tension (a force that turns the plug) with the switch above. A magenta tension wrench rests on both ends of the keyway. Then put the ball in and rake the wafers.'),
-      aha:none||U('ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。','The ball is the same above and below, so unlike the hook it rakes both the upper and the lower edges without being turned over.')};
+      aha:none||(model.tool==='half-diamond'?peakOnly():U('ボールは上下に同じ形なので、フックのように向きを変えなくても、上の縁も下の縁もかけます。','The ball is the same above and below, so unlike the hook it rakes both the upper and the lower edges without being turned over.'))};
   }
   // The status texts are written for the hook and the ball pick; the half
   // diamond and the diamond move the same, so only the name changes.
   function renamed(status,kind){
-    const swap=kind==='diamond'?[[/ボール/g,'ダイヤモンド'],[/\bball\b/g,'diamond'],[/\bBall\b/g,'Diamond']]:kind==='half-diamond'?[[/フック/g,'ハーフダイヤモンド'],[/\bhook\b/g,'half diamond'],[/\bHook\b/g,'Half diamond']]:[];
+    // The half diamond rakes too: the ball's texts then carry its name.
+    const swap=kind==='diamond'?[[/ボール/g,'ダイヤモンド'],[/\bball\b/g,'diamond'],[/\bBall\b/g,'Diamond']]:kind==='half-diamond'?[[/フック/g,'ハーフダイヤモンド'],[/\bhook\b/g,'half diamond'],[/\bHook\b/g,'Half diamond'],[/ボール/g,'ハーフダイヤモンド'],[/\bball\b/g,'half diamond'],[/\bBall\b/g,'Half diamond']]:[];
     const fix=text=>swap.reduce((t,[from,to])=>t.replace(from,to),text||'');
     return Object.assign({},status,{title:fix(status.title),body:fix(status.body),aha:status.aha?fix(status.aha):status.aha});
   }
@@ -1213,6 +1236,7 @@
   function ballStatus(model) {
     const t=state.tool,hint=t.hint,w=ballWords(),b=model.ball,r=b.result,bind=model.bindingIndex;
     const title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
+    if(t.note==='backside')return backSideStatus(model,title);
     // With the hint: which wafer is pinched now and which edges move it.
     const next=bind===null||!hint?'':U(`いま挟まれているのは${w.num(bind)}で、窓の${w.edges(C.middleWay(bind))}をかくと真ん中へ動きます。`,` The pinched one now is ${w.num(bind)}; raking the ${w.edges(C.middleWay(bind))} moves it toward the middle.`);
     if(model.oversetIndex!==null){
@@ -1240,7 +1264,7 @@
       return {tone:'',title,
         body:hint?U(`いま挟まれている${w.num(i)}は${way==='up'?'上へ':'下へ'}動かす板なので、窓の${w.edges(pressed)}をかいても動きませんでした。今度は${w.edges(way)}をかいてください。`,`The pinched one, ${w.num(i)}, lines up when moved ${way}, so raking the ${w.edges(pressed)} did not move it. Rake the ${w.edges(way)} next.`)
           :U('このかきでは、そろった板はありませんでした。いま挟まれている板は、反対の縁をかくと動く板です。上と下を交互にかいてみてください。','No wafer lined up with this stroke. The pinched wafer is one that the other edges move. Try raking up and down in turn.'),
-        aha:U('上の溝へ出る板と下の溝へ出る板は、かく向きが逆です。上と下を交互にかく意味は、ここにあります。','Wafers in the upper groove and in the lower groove need strokes the opposite way. That is why raking up and down in turn helps.')};
+        aha:model.tool==='half-diamond'?peakOnly():U('上の溝へ出る板と下の溝へ出る板は、かく向きが逆です。上と下を交互にかく意味は、ここにあります。','Wafers in the upper groove and in the lower groove need strokes the opposite way. That is why raking up and down in turn helps.')};
     }
     return {tone:'',title,
       body:U('まだ段差に乗っていない板の1枚が、端を溝の側面に押し付けられて、挟まれています。ボールで板をかきます。','One of the wafers not set yet has its end pressed against the side of its groove: it is pinched. Rake the wafers with the ball.')+next,
@@ -1293,7 +1317,7 @@
     Object.assign(panel.dataset,{tension:model.tension,hint:t.hint,direction:model.direction,layout:model.layout,binding:model.bindingIndex===null?'':model.bindingIndex+1,
       setCount:model.setCount,overset:model.oversetIndex===null?'':model.oversetIndex+1,angle:t.angle,playing:moving,pick:c.inserted===1?c.selected+1:'',
       out:c.inserted===1?model.wafers[c.selected].out:'',facing:c.facing,push:c.part&&model.wafers[c.selected].held?c.part:'',order:t.order.map(i=>i+1).join(' '),view:t.view,
-      tool:model.tool,wrench:t.wrench,strength:model.strength,force:model.force,ball:ballMode?model.ball.at:'',press:ballMode&&model.ball.press?model.ball.press:'',result:ballMode&&model.ball.result?model.ball.result.kind+' '+(model.ball.result.index+1):''});
+      tool:model.tool,wrench:t.wrench,strength:model.strength,force:model.force,ball:model.raking?model.ball.at:'',press:model.raking&&model.ball.press?model.ball.press:'',result:model.raking&&model.ball.result?model.ball.result.kind+' '+(model.ball.result.index+1):'',raking:model.raking});
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();render();}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(keyDrag||toolDrag)){event.preventDefault();finishKeyDrag();finishToolDrag(true);render();}});

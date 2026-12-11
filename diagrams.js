@@ -867,7 +867,8 @@
     svg.setAttribute('data-tool-scale-y', sy);
     const pose = m.contact, inserted = clamp(pose.inserted, 0, 1), selected = pose.selected;
     // The ball pick rakes along the wafers: no numbered circle puts it in.
-    const ball = c.toolRakes(m.tool) ? m.ball : null;
+    // The half diamond rakes too: then it moves as the ball does.
+    const ball = m.raking ? m.ball : null, hdRake = Boolean(ball) && m.tool === 'half-diamond';
     const label = sideBase(svg, X, Y, sy, m.wafers, ball ? (ball.under && ball.press ? ball.nearest : null) : inserted === 1 ? selected : null, !cropped, en, false);
     svg.setAttribute('data-tool', m.tool);
     // The double-sided tension wrench (its end split in two): two short legs go a little way
@@ -892,16 +893,20 @@
     const tipX = ball ? X(ball.at) : X(target) - (target + 12) * sx * (1 - inserted);
     const snapped = !ball && inserted === 1 && pose.at !== null;
     const up = pose.facing === 'up';
-    const tipY = Y(ball ? ball.height : snapped ? pickPose(pose, BACK_INSET).tip : PICK_TRAVEL_SHAFT + (up ? HOOK : -HOOK));
+    // Raking with the half diamond, its peak is on the edge it presses (the
+    // ball's middle is BALL_R from that edge).
+    const tipY = Y(hdRake ? ball.height + (up ? c.BALL_R : -c.BALL_R) : ball ? ball.height : snapped ? pickPose(pose, BACK_INSET).tip : PICK_TRAVEL_SHAFT + (up ? HOOK : -HOOK));
     const tool = previous || el(svg, 'g', {});
-    const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': m.tool, 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': ball ? '' : up ? 'up' : 'down', 'data-push': ball ? ball.press || '' : snapped ? pose.part : '', 'data-force': ball && ball.press ? m.force : '', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
+    const attributes = { transform: 'translate(' + n(tipX) + ' ' + n(tipY) + ')', 'data-part': 'tool-assembly', 'data-tool': m.tool, 'data-tip-x': n(tipX), 'data-tip-y': n(tipY), 'data-hook': ball && !hdRake ? '' : up ? 'up' : 'down', 'data-raking': ball ? 'true' : 'false', 'data-push': ball ? ball.press || '' : snapped ? pose.part : '', 'data-force': ball && ball.press ? m.force : '', class: 'tool-drag-target', 'data-tool-drag': 'true', 'aria-disabled': String(rotated) };
     Object.keys(attributes).forEach(function (key) { tool.setAttribute(key, String(attributes[key])); });
-    // The ball pick takes the keyboard itself (the up and down arrow keys rake).
-    if (ball) {
+    // The ball pick takes the keyboard itself (the up and down arrow keys
+    // rake); so does the half diamond, which rakes only on the side of its peak.
+    if (c.toolCanRake(m.tool)) {
       tool.setAttribute('role', 'button');
       tool.setAttribute('tabindex', rotated ? '-1' : '0');
       const diamond = m.tool === 'diamond';
-      tool.setAttribute('aria-label', en ? (diamond ? 'Diamond pick' : 'Ball pick') + '. The up or down arrow key rakes the upper or lower edges of the windows once, lightly; with Shift, firmly.' : (diamond ? 'ダイヤモンドピック' : 'ボールピック') + '。上下の矢印キーで窓の上の縁か下の縁を1回弱くかく。Shiftキーを押しながらだと強くかく');
+      if (m.tool === 'half-diamond') tool.setAttribute('aria-label', en ? 'Half diamond pick. The arrow key toward its peak (now ' + (up ? 'up' : 'down') + ') rakes the edges on that side once, lightly; with Shift, firmly. Turn the tip over to rake the other edges.' : 'ハーフダイヤモンドピック。山の向いた側（いまは' + (up ? '上' : '下') + '）の矢印キーで、その側の縁を1回弱くかく。Shiftキーを押しながらだと強くかく。反対の縁は先を切り替えてかく');
+      else tool.setAttribute('aria-label', en ? (diamond ? 'Diamond pick' : 'Ball pick') + '. The up or down arrow key rakes the upper or lower edges of the windows once, lightly; with Shift, firmly.' : (diamond ? 'ダイヤモンドピック' : 'ボールピック') + '。上下の矢印キーで窓の上の縁か下の縁を1回弱くかく。Shiftキーを押しながらだと強くかく');
     } else ['role', 'tabindex', 'aria-label'].forEach(function (name) { tool.removeAttribute(name); });
     if (previous) Array.from(svg.childNodes).forEach(function (node) { if (node !== tool) svg.insertBefore(node, tool); });
     const part = function (tag, name, attrs) {
@@ -915,13 +920,14 @@
     // The half diamond and the diamond are solid pieces with sharp corners,
     // in a thin outline: the diamond's outline is BALL_R high, as the ball's.
     if (m.tool === 'diamond') part('path', 'tool', { d: PICK_SHAPES.diamond(c.BALL_R * sy - 1), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
-    else if (ball) part('path', 'tool', { d: PICK_SHAPES[m.tool](c.BALL_R * sy - 2.5), fill: C.tool, stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
+    else if (ball && !hdRake) part('path', 'tool', { d: PICK_SHAPES[m.tool](c.BALL_R * sy - 2.5), fill: C.tool, stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
     else if (m.tool === 'half-diamond') part('path', 'tool', { d: PICK_SHAPES['half-diamond'](h, flip), fill: C.tool, stroke: C.tool, 'stroke-width': 1.5, 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', 'data-shape': m.tool });
     else part('path', 'tool', { d: PICK_SHAPES[m.tool](h, flip), fill: 'none', stroke: C.tool, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-shape': m.tool });
-    part('rect', 'tool-handle', { x: -445, y: n(ball ? -9 : flip * h - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
+    const shaftY = ball && !hdRake ? 0 : flip * h;
+    part('rect', 'tool-handle', { x: -445, y: n(shaftY - 9), width: 80, height: 18, rx: 7, fill: '#798597', stroke: '#414f62', 'stroke-width': 2 });
     // Which way the ball presses: a small arrow on the shaft, behind the ball.
     const pressed = ball && ball.press ? (ball.press === 'up' ? -1 : 1) : 0;
-    part('polygon', 'ball-press', { points: pressed ? [[-48, 7 * -pressed], [-32, 7 * -pressed], [-40, 9 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });
+    part('polygon', 'ball-press', { points: pressed ? [[-48, shaftY + 7 * -pressed], [-32, shaftY + 7 * -pressed], [-40, shaftY + 9 * pressed]].map(function (p) { return n(p[0]) + ',' + n(p[1]); }).join(' ') : '0,0', fill: C.toolEdge, visibility: pressed ? 'visible' : 'hidden', 'data-press': ball && ball.press ? ball.press : '' });
     // Pressed firmly, the small arrow turns red-brown.
     if (pressed && m.force === 'firm') tool.querySelector('[data-part="ball-press"]').setAttribute('fill', C.blocked);
     // One band around the shaft and the hook takes a touch, tall enough for a
@@ -944,7 +950,7 @@
       const here = !ball && inserted === 1 && i === selected;
       const note = wafer.set ? (en ? ' (set)' : '（段差に乗っている）') : wafer.overset ? (en ? ' (pulled in too far)' : '（引き込みすぎ）') : pinched ? (en ? ' (pinched now)' : '（いま挟まれている）') : '';
       // With the ball pick the circles only show the numbers and the marks.
-      const target = el(svg, 'g', ball ? { 'data-tool-wafer': i, 'data-number-only': 'true', 'aria-hidden': 'true', class: 'tool-wafer-number' } : {
+      const target = el(svg, 'g', c.toolRakes(m.tool) ? { 'data-tool-wafer': i, 'data-number-only': 'true', 'aria-hidden': 'true', class: 'tool-wafer-number' } : {
         'data-tool-wafer': i, role: 'button', tabindex: rotated ? -1 : 0, 'aria-pressed': String(here), 'aria-disabled': String(rotated),
         'aria-label': (en ? 'Put the pick into the window of wafer ' + (i + 1) : (i + 1) + '番の板の窓にピックを入れる') + note,
         class: 'pin-select-target tool-wafer-target'
@@ -1016,7 +1022,7 @@
   function renderToolFront(svg, state) {
     const c = core(), m = state.model, en = state.lang === 'en';
     // The ball pick: the wafer nearest to the ball.
-    const i = c.toolRakes(m.tool) && m.ball ? m.ball.nearest : m.contact.selected, wafer = m.wafers[i];
+    const i = m.raking && m.ball ? m.ball.nearest : m.contact.selected, wafer = m.wafers[i];
     const angle = Number(state.turn) || 0;
     const cx = FACE.cx, cy = FACE.cy, s = FACE.s;
     const FX = function (x) { return cx + x * s; };
@@ -1112,7 +1118,7 @@
         el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(tip, shaft))), width: n(1.1 * s), height: n(HOOK * s), rx: 3, fill: C.tool, 'data-part': 'pick-front-tip' });
         el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(1.2 * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5 });
       }
-    } else if (c.toolRakes(m.tool) && m.ball && m.ball.under) {
+    } else if (m.raking && m.ball && m.ball.under) {
       // The ball (or the diamond) in the window, seen end on (the shaft behind it).
       shaft = m.ball.height;
       const pick = el(moving, 'g', { 'data-part': 'pick-front', 'data-tool': m.tool, 'data-push': m.ball.press || '' });
@@ -1120,7 +1126,12 @@
       // The diamond is a flat blade: seen end on, a thin upright bar from its
       // lower corner to its upper corner, as high as the ball.
       if (m.tool === 'diamond') el(pick, 'rect', { x: FX(-.45), y: n(FY(shaft + r)), width: n(.9 * s), height: n(2 * r * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
-      else el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(r * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
+      else if (m.tool === 'half-diamond') {
+        // Raking with the half diamond: the same thin upright bar as in one
+        // window, from its peak (on the edge it presses) back to its flat back.
+        const down = m.contact.facing === 'down', peak = shaft + (down ? -r : r), back = peak + (down ? 1 : -1) * (HOOK + 1.2);
+        el(pick, 'rect', { x: FX(-.55), y: n(FY(Math.max(peak, back))), width: n(1.1 * s), height: n(Math.abs(peak - back) * s), rx: 1.5, fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
+      } else el(pick, 'circle', { cx: FX(0), cy: n(FY(shaft)), r: n(r * s), fill: C.tool, stroke: C.toolEdge, 'stroke-width': 1.5, 'data-part': 'pick-front-tip' });
     }
     // Where the ends of this wafer are now (top +1, bottom -1), and which way
     // the rim of the plug moves there.

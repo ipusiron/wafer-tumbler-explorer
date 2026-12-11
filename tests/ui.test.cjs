@@ -1097,6 +1097,16 @@ test('tools, ball pick: a new tool keeps what stays; the controls stay at ten', 
   assert.equal(shownControls(toolPanel(page.markup()).replace(/<div class="facing-row" id="tool-strength-row"[\s\S]*?<\/div><\/div>/, '')) + 2, 10);
 });
 
+test('the first lines say what the purple shear lines are, on the first tab and on card 01', () => {
+  for (const lang of ['ja', 'en']) {
+    const markup = boot(lang).markup();
+    assert.match(keyPanel(markup), lang === 'ja' ? /<p class="guide">[^<]*紫の点線はシアライン（内筒と外筒の境目）で、板がこの線をまたいでいると内筒は回りません。<\/p>/ : /<p class="guide">[^<]*The purple dashes are the shear lines \(the boundaries between the plug and the housing\); while a wafer crosses one, the plug cannot turn\.<\/p>/);
+  }
+  const ctx = {}; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(read('content.js'), ctx);
+  const card = ctx.WaferContent.learning('ja').match(/<article class="card theory-card" id="theory-01"[\s\S]*?<\/article>/)[0];
+  assert.match(card, /<p class="small">図の紫の点線はシアライン（内筒と外筒の境目）です。板がこの線をまたいでいると、内筒は回りません。<\/p>/);
+});
+
 test('tools: the order of pinching is chosen by the turning direction and the variation of the lock (examples 1 and 2)', () => {
   for (const lang of ['ja', 'en']) {
     const tool = toolPanel(boot(lang).markup());

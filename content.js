@@ -47,7 +47,8 @@
     ja: [
       ['ディスクタンブラー錠の|作り', 'parts',
         ['ディスクタンブラー錠は、ロッカーや机などに使われている錠前です。薄い板（ディスク）の真ん中に鍵が通る窓があり、板は内筒の中で上下にだけ動きます。ばねに押された板の端が外筒の溝に入り、内筒が回らないように止めます。両面の錠前では、外筒の上と下の両方に溝があります。'],
-        '1枚の板を正面から見た図。板の真ん中に窓があり、横のばねが板を押して、板の端が外筒の溝に入っている', null, ''],
+        '1枚の板を正面から見た図。板の真ん中に窓があり、横のばねが板を押して、板の端が外筒の溝に入っている', null,
+        '図の紫の点線はシアライン（内筒と外筒の境目）です。板がこの線をまたいでいると、内筒は回りません。'],
       ['上に出る板と|下に出る板', 'sides',
         ['両面の錠前では、上の溝へ出る板と下の溝へ出る板が混ざっています。この模型では、入口から上・下・上・下・上と交互に並べました。交互に並べたのはこの模型の決め事で、実物の並び方は錠前ごとに違います。'],
         '鍵を入れていない錠前を横から見た図。1・3・5番の板は上の溝へ、2・4番の板は下の溝へ出ている', null, ''],
@@ -146,7 +147,8 @@
     en: [
       ['How a wafer tumbler lock is built', 'parts',
         ['A wafer tumbler lock is a lock used on lockers, desks, and the like. Each thin wafer has a window in the middle for the key, and it moves only up and down inside the plug. A spring pushes the end of the wafer into a groove in the housing, which stops the plug from turning. A double-sided lock has grooves both above and below.'],
-        'One wafer seen from the front. The window is in the middle of the wafer, and the spring beside it pushes the end of the wafer into a groove in the housing', null, ''],
+        'One wafer seen from the front. The window is in the middle of the wafer, and the spring beside it pushes the end of the wafer into a groove in the housing', null,
+        'The purple dashes in the drawing are the shear lines (the boundaries between the plug and the housing). While a wafer crosses one, the plug cannot turn.'],
       ['Wafers that stick out up or down', 'sides',
         ['In a double-sided lock, some wafers stick out into the upper groove and some into the lower one. In this model they take turns from the front: up, down, up, down, up. That is only how this model is set up; real locks place them in their own ways.'],
         'The lock with no key, seen from the side. Wafers 1, 3, and 5 stick out into the upper groove; wafers 2 and 4, into the lower groove', null, ''],

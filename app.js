@@ -476,6 +476,18 @@
     drag.svg.classList.remove('is-dragging');
     if(drag.svg.hasPointerCapture(drag.pointerId))drag.svg.releasePointerCapture(drag.pointerId);
     if(rest)restPick();
+    if(rest&&drag.ball&&drag.press)strokeReach(drag.span);
+  }
+  // A stroke of the ball that moved no wafer, with tension: if it did not
+  // reach some wafers (not put in far enough, or let go before it was drawn
+  // out), say which, as the pinched one may be among them. span: the part
+  // of the keyway the ball went along while pressed.
+  function strokeReach(span) {
+    const m=toolModel();
+    if(!span||!m.tension||!m.ball||m.ball.result||m.canTurn||state.tool.note==='backside')return;
+    const deep=C.POSITIONS.findIndex(x=>x>span[1]+C.BALL_REACH),shallow=C.POSITIONS.filter(x=>x<span[0]-C.BALL_REACH).length;
+    if(deep>=0)Object.assign(state.tool,{note:'short',short:deep});
+    else if(shallow>0)Object.assign(state.tool,{note:'notout',short:shallow-1});
   }
   const toolLocked=()=>state.tool.angle>0||Boolean(state.tool.moving);
   // A numbered circle: the tip of the pick goes into the window of that wafer.
@@ -580,10 +592,17 @@
     const lift=(drag.startPoint.y-point.y)/sy,amount=Math.abs(lift)/step;
     // The side it presses is kept until it lets go.
     const force=C.ballForce(amount,drag.press&&(lift>0)===(drag.press==='up')?drag.force:null);
+    const was=drag.press,from=state.tool.mech.ball.at;
     drag.amount=force?amount:0;
     drag.press=force?(lift>0?'up':'down'):null;drag.force=force;
+    // The part of the keyway the ball goes along while pressed (a new
+    // stroke starts where it is pressed, or pressed the other way).
+    if(drag.press&&drag.press!==was)drag.span=[at,at];
+    else if(drag.press)drag.span=[Math.min(drag.span[0],from,at),Math.max(drag.span[1],from,at)];
     moveBall(at,drag.press,force);
     if(backSide(drag.press))state.tool.note='backside';
+    // Let go of the edges in the middle of a drag: the stroke ends here.
+    if(was&&!drag.press)strokeReach(drag.span);
     render();
   }
   function moveToolDrag(point) {
@@ -1296,6 +1315,13 @@
     const t=state.tool,hint=t.hint,w=ballWords(),b=model.ball,r=b.result,bind=model.bindingIndex;
     const title=U(`段差に乗った板：${model.setCount}/5枚`,`Wafers set: ${model.setCount}/5`);
     if(t.note==='backside')return backSideStatus(model,title);
+    // A stroke that did not reach every wafer and moved none.
+    if(t.note==='short')return {tone:'warn',title,
+      body:U(`ピックが${w.num(t.short)}の板まで届いていません。もっと奥（右）まで差し込んでから押し当て、手前へ引いてください。`,`The pick did not reach ${w.num(t.short)}. Put it in further (to the right) before you press it, then draw it out.`),
+      aha:U('ボールは、押し当てたまま通った所の板しか動かしません。','The ball moves only the wafers it passes while pressed.')};
+    if(t.note==='notout')return {tone:'warn',title,
+      body:U(`${t.short?`1〜${t.short+1}番`:'1番'}の板まで引ききる前に離しました。押し当てたまま、手前（左）まで引いてください。`,`You let go before drawing it past ${t.short?`wafers 1 to ${t.short+1}`:'wafer 1'}. Keep it pressed and draw it out (to the left).`),
+      aha:U('ボールは、押し当てたまま通った所の板しか動かしません。','The ball moves only the wafers it passes while pressed.')};
     // With the hint: which wafer is pinched now and which edges move it.
     const next=bind===null||!hint?'':U(`いま挟まれているのは${w.num(bind)}で、窓の${w.edges(C.middleWay(bind))}をかくと真ん中へ動きます。`,` The pinched one now is ${w.num(bind)}; raking the ${w.edges(C.middleWay(bind))} moves it toward the middle.`);
     if(model.oversetIndex!==null){

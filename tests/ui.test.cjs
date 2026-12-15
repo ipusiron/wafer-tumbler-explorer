@@ -42,6 +42,7 @@ function boot(lang, options = {}) {
       get innerHTML() { return id === 'app' ? markup : ''; },
       set innerHTML(value) { if (id === 'app') markup = String(value); },
       textContent: '', dataset: {}, hidden: false, disabled: false,
+      attributes: {}, setAttribute(name, value) { this.attributes[name] = String(value); },
       // What setRich() draws: strings, spans that do not break, and <wbr>.
       parts: [], replaceChildren(...nodes) { own.parts = nodes; }
     };
@@ -160,6 +161,26 @@ for (const lang of ['ja', 'en']) {
     assert.equal((markup.match(/role="tab"/g) || []).length, 6);
   });
 }
+
+test('Quiz: solved choices are unavailable and reset clears all previous announcements', () => {
+  for (const lang of ['ja', 'en']) {
+    const page = boot(lang);
+    click(page, 'tab-quiz');
+    click(page, 'quiz-opt-0-0');
+    const disabled = j => page.elements.get('quiz-opt-0-' + j).attributes['aria-disabled'];
+    assert.deepEqual([0, 1, 2].map(disabled), ['true', 'true', 'true']);
+    // The stand-in document does not parse the feedback paragraphs.
+    for (const q of [0, 1]) {
+      if (q) click(page, 'quiz-opt-1-0');
+      page.elements.get('quiz-feedback-' + q).textContent = 'previous feedback';
+    }
+    click(page, 'quiz-reset');
+    for (const q of [0, 1]) assert.equal(text(page, 'quiz-feedback-' + q), '');
+    assert.deepEqual([0, 1, 2].map(disabled), ['false', 'false', 'false']);
+    click(page, 'quiz-opt-0-1');
+    assert.equal(page.elements.get('quiz-q-0').dataset.result, 'wrong');
+  }
+});
 
 test('Quiz: a wrong answer leads to its card, the card leads back, and the score counts the first tries', () => {
   for (const lang of ['ja', 'en']) {

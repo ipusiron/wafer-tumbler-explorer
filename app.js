@@ -839,7 +839,11 @@
       on('quiz-review-'+q,'click',event=>{event.preventDefault();state.quizBack={card:answer.card,q};switchTab('learn');renderQuiz();showCard(answer.card);});
     });
     on('quiz-reset','click',()=>{
-      state.quiz.forEach(record=>{record.wrong=[];record.right=false;record.first=false;});state.quizBack=null;renderQuiz();
+      state.quiz.forEach((record,q)=>{
+        record.wrong=[];record.right=false;record.first=false;
+        setText('quiz-feedback-'+q,'');
+      });
+      state.quizBack=null;renderQuiz();
       $('quiz-title').scrollIntoView({block:'start'});$('quiz-title').focus({preventScroll:true});
     });
     on('panel-learn','click',event=>{
@@ -868,7 +872,7 @@
       for(let j=0;j<3;j++){
         const option=$(`quiz-opt-${q}-${j}`),right=record.right&&j===answer.correct,wrong=record.wrong.includes(j);
         option.setAttribute('aria-pressed',String(right));
-        option.setAttribute('aria-disabled',String(wrong||(record.right&&!right)));
+        option.setAttribute('aria-disabled',String(wrong||record.right));
         option.dataset.mark=right?'right':wrong?'wrong':'none';
         // A mark as well as a color: a circle or check for right, a cross for wrong.
         // The chosen answer gets a mark inside its circle: a check when right, × when wrong.

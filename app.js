@@ -319,6 +319,8 @@
   }
   // A key is chosen (A, B, C, or one made by hand).
   const keyChosen=()=>state.preset!==null;
+  // The key in the diagram moves only once a key is chosen (as the slider and the button).
+  const keyDraggable=()=>canMoveKey()&&keyChosen();
   function finishKeyDrag() {
     if(!keyDrag)return;
     const drag=keyDrag;keyDrag=null;
@@ -367,7 +369,7 @@
         if(event.key==='Enter'||event.key===' '){event.preventDefault();selectWafer(Number(wafer.dataset.waferSelect));}
         return;
       }
-      if(!event.target.closest('[data-key-drag]')||!canMoveKey())return;
+      if(!event.target.closest('[data-key-drag]')||!keyDraggable())return;
       // The key works as a slider: 5% per arrow key, Home and End for the ends.
       const twentieths=state.insertion*20;
       const value=event.key==='ArrowRight'?(Math.floor(twentieths+1e-7)+1)/20:
@@ -377,11 +379,11 @@
       event.preventDefault();pause();setKeyInsertion(value);render();
     });
     svg.addEventListener('touchstart',event=>{
-      if(event.cancelable&&canMoveKey()&&event.touches.length===1&&onKey(event.target,svgPoint(svg,event.touches[0])))event.preventDefault();
+      if(event.cancelable&&keyDraggable()&&event.touches.length===1&&onKey(event.target,svgPoint(svg,event.touches[0])))event.preventDefault();
     },{passive:false});
     svg.addEventListener('pointerdown',event=>{
       keyGesture=false;
-      if(keyDrag||!canMoveKey()||event.button!==0||event.isPrimary===false)return;
+      if(keyDrag||!keyDraggable()||event.button!==0||event.isPrimary===false)return;
       const point=svgPoint(svg,event);if(!point||!onKey(event.target,point))return;
       event.preventDefault();pause();keyGesture=true;
       setKeyInsertion(state.insertion);

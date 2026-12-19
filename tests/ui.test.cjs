@@ -1214,6 +1214,24 @@ test('open with a key: no key is chosen at first; "Insert key" says to choose on
   }
 });
 
+test('open with a key: before a key is chosen, the key in the diagram does not move by the keyboard, a drag, or a touch', () => {
+  const page = boot('ja', { reduce: true });
+  const panel = page.elements.get('panel-key');
+  const onKeyShape = { closest(selector) { return selector === '[data-key-drag]' ? {} : null; } };
+  let prevented = false;
+  const ev = extra => Object.assign({ target: onKeyShape, preventDefault() { prevented = true; } }, extra);
+  for (const key of ['End', 'ArrowRight']) page.listeners.get('side:keydown')(ev({ key }));
+  assert.equal(panel.dataset.insertion, 0);
+  page.listeners.get('side:pointerdown')(ev({ button: 0, isPrimary: true, pointerId: 1, clientX: 0, clientY: 0 }));
+  assert.equal(prevented, false, 'a press on the key starts no drag');
+  page.listeners.get('side:touchstart')(ev({ cancelable: true, touches: [{ clientX: 0, clientY: 0 }] }));
+  assert.equal(prevented, false, 'a touch on the key still scrolls the page');
+  // Once a key is chosen, the same keys move it.
+  click(page, 'key-B');
+  page.listeners.get('side:keydown')(ev({ key: 'End' }));
+  assert.equal(panel.dataset.insertion, 1);
+});
+
 test('the first lines say what the purple shear lines are, on the first tab and on card 01', () => {
   for (const lang of ['ja', 'en']) {
     const markup = boot(lang).markup();
